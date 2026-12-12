@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-SSrPX/SXDfWc3R63jpws6CQxXJTTm/Xe7DOfnYQRCkQ='; style-src 'unsafe-inline'; connect-src https://api.anthropic.com; frame-src https://www.youtube.com https://open.spotify.com; img-src 'self' data:; manifest-src 'self'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-F5RNHz4AQpysa4oGK3beGzhdg1lRuVisdjIRoMmNS8M='; style-src 'unsafe-inline'; connect-src https://api.anthropic.com; frame-src https://www.youtube.com https://open.spotify.com; img-src 'self' data:; manifest-src 'self'; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
 <meta name="theme-color" content="#0D1018">
 <meta name="mobile-web-app-capable" content="yes">
@@ -727,7 +727,7 @@ function songHead(s){
 }
 function rawNotice(s){
   if(!s.rawChanged||!s.analysis)return '';
-  return `<div class="notice" style="margin-top:12px">가사를 고쳤지만 아직 분석에 반영되지 않았어요. 줄 수가 바뀌어서 곡 전체를 다시 분석해야 해요.<div class="row" style="margin-top:8px"><button class="btn sm" data-act="reanalyze">전체 다시 분석 (약 200~400원)</button></div></div>`;
+  return `<div class="notice" style="margin-top:12px">가사를 고쳤지만 아직 분석에 반영되지 않았어요. 바뀐 부분이 많아서 곡 전체를 다시 분석해야 해요.<div class="row" style="margin-top:8px"><button class="btn sm" data-act="reanalyze">전체 다시 분석 (약 200~400원)</button></div></div>`;
 }
 const YT_ID=/^[A-Za-z0-9_-]{11}$/,SP_ID=/^[A-Za-z0-9]{22}$/,SP_TYPE=/^(track|album|playlist)$/;
 function parseMedia(u){
@@ -1036,14 +1036,15 @@ function openCheck(target,draft){
 function applyLyrics(s,nr){
   if(!s.analysis){s.raw=nr;delete s.rawChanged;return true}
   const oldR=splitLines(s.raw),newR=splitLines(nr),all=allLines(s);
-  if(oldR.length===newR.length&&all.length===oldR.length){
-    const items=[];newR.forEach((x,i)=>{if(x!==oldR[i])items.push({line:all[i],text:x})});
+  const items=[];if(oldR.length===newR.length)newR.forEach((x,i)=>{if(x!==oldR[i])items.push({line:all[i],text:x})});
+  const mostly=items.length>Math.max(3,oldR.length/2);
+  if(oldR.length===newR.length&&all.length===oldR.length&&!mostly){
     s.raw=nr;save();
     if(items.length){if(!getKey())toast('키가 없어 가사만 저장했어요. 키를 넣은 뒤 각 줄의 "줄 고치기"로 다시 분석하세요.');else fixLines(s,items)}
     return true;
   }
-  if(confirm(`줄 수가 바뀌어서(${oldR.length}줄 → ${newR.length}줄) 곡 전체를 다시 분석해야 해요. 약 200~400원이 들고, 이 곡의 하이라이트·메모·Opus 해석은 초기화됩니다.\n\n지금 다시 분석할까요? 취소를 누르면 가사만 저장하고, 분석은 나중에 할 수 있어요.`)){
-    all.forEach(l=>{delete db.marks[l.id];delete db.notes[l.id]});s.raw=nr;s.analysis=null;save();if(getKey())analyze(s);return true;
+  if(confirm(`${mostly?`가사가 대부분(${items.length}줄) 바뀌어서`:`줄 수가 바뀌어서(${oldR.length}줄 → ${newR.length}줄)`} 곡 전체를 다시 분석해야 해요. 약 200~400원이 들고, 이 곡의 하이라이트·메모·Opus 해석은 초기화됩니다.\n\n지금 다시 분석할까요? 취소를 누르면 가사만 저장하고, 분석은 나중에 할 수 있어요.`)){
+    all.forEach(l=>{delete db.marks[l.id];delete db.notes[l.id]});s.raw=nr;s.analysis=null;if(s.wholes&&s.wholes.length)s.wholeStale=true;save();if(getKey())analyze(s);return true;
   }
   s.raw=nr;s.rawChanged=true;return true;
 }
