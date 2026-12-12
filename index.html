@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-+dlW3Ul5ugw5GIsSwRXVamssOU5smzTEKkNKXcO4Kvw='; style-src 'unsafe-inline'; connect-src https://api.anthropic.com; img-src 'self' data:; manifest-src 'self'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-pMp8LxfobYVvzj8y97NEmhuT7SFbG21Rnd2l+JozWf0='; style-src 'unsafe-inline'; connect-src https://api.anthropic.com; frame-src https://www.youtube-nocookie.com https://open.spotify.com; img-src 'self' data:; manifest-src 'self'; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
 <meta name="theme-color" content="#0D1018">
 <meta name="mobile-web-app-capable" content="yes">
@@ -79,6 +79,19 @@ textarea.input{min-height:180px;resize:vertical;line-height:1.6}
 .sorts button.on{background:var(--accentbg);border-color:var(--accentbg);color:var(--accent);font-weight:800}
 .libbar{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
 .editcard{border-color:var(--line)}
+.listen{display:flex;gap:6px;flex-wrap:wrap;margin-top:12px}
+a.btn{display:inline-flex;align-items:center;justify-content:center;text-decoration:none}
+.dock{position:fixed;right:8px;left:8px;bottom:calc(84px + env(safe-area-inset-bottom));background:var(--card2);border:1px solid var(--line);border-radius:14px;z-index:8;overflow:hidden;box-shadow:0 10px 30px rgba(0,0,0,.55)}
+.dock[hidden]{display:none}
+.dock .dhd{display:flex;align-items:center;gap:4px;padding:4px 6px 4px 12px}
+.dock .dt{flex:1;min-width:0;font-size:12px;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.dock .dhd button,.dock .dhd a{min-height:34px;padding:0 9px;border-radius:9px;font-size:12px;color:var(--soft);text-decoration:none;display:inline-flex;align-items:center}
+.dock iframe{display:block;width:100%;border:0}
+.dock .yt iframe{aspect-ratio:16/9;height:auto}
+.dock .sp iframe{height:152px}
+.dock.min .dbody{height:0;overflow:hidden}
+body.docked .content{padding-bottom:300px}
+body.docked.dockmin .content{padding-bottom:70px}
 .progress{display:flex;align-items:center;gap:10px;padding:14px;border-radius:14px;background:var(--accentbg);color:var(--accent);font-size:13px;font-weight:700}
 .spin{width:16px;height:16px;border-radius:50%;border:2px solid var(--accent);border-right-color:transparent;animation:sp 1s linear infinite;flex:none}
 @keyframes sp{to{transform:rotate(360deg)}}
@@ -173,6 +186,9 @@ hr.sep{border:0;border-top:1px solid var(--border);margin:6px 0}
   .inner.widein{max-width:1100px}
   .folders{grid-template-columns:repeat(4,minmax(0,1fr));gap:14px}
   .folder{padding:18px}
+  .dock{left:auto;right:16px;bottom:16px;width:380px}
+  body.docked .pane{padding-bottom:300px}
+  body.docked .content.split{padding-bottom:0}
   .selbar{grid-template-columns:1fr auto auto auto auto}
   .selbar .cnt{grid-column:auto}
 }
@@ -180,6 +196,7 @@ hr.sep{border:0;border-top:1px solid var(--border);margin:6px 0}
 </head>
 <body>
 <div class="app" id="app"><nav id="rail" aria-label="메뉴"></nav><header class="top" id="top"></header><main class="content" id="content"></main><div id="bottom"></div></div>
+<div class="dock" id="dock" hidden aria-label="플레이어"></div>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 <script>
 'use strict';
@@ -216,7 +233,7 @@ function save(){try{localStorage.setItem(DATA_STORE,JSON.stringify(db))}catch(e)
 const getKey=()=>{try{return localStorage.getItem(KEY_STORE)||''}catch(e){return ''}};
 const song=()=>db.songs.find(s=>s.id===ui.songId);
 const artistKey=n=>String(n||'').trim().toLowerCase();
-let ui={checkTarget:null,checkDraft:'',screen:'home',from:'home',songId:null,artist:null,tab:'lyrics',pane:'line',talk:'ask',opened:null,search:'',busy:{},progress:{},errors:{},chatLine:null,memoOpen:null,prev:null,songMenu:false,undo:null,lib:{view:'artist',sort:'recent',select:false,picked:[],visible:[]}};
+let ui={checkTarget:null,checkDraft:'',screen:'home',from:'home',songId:null,artist:null,tab:'lyrics',pane:'line',talk:'ask',opened:null,search:'',busy:{},progress:{},errors:{},chatLine:null,memoOpen:null,prev:null,songMenu:false,undo:null,mediaEdit:false,playing:null,lib:{view:'artist',sort:'recent',select:false,picked:[],visible:[],q:''}};
 
 /* ---------- Claude API ---------- */
 class AppError extends Error{}
@@ -297,7 +314,9 @@ const ARTIST_SCHEMA=obj({
 });
 const RULES=`모든 설명은 한국어 존댓말로 씁니다.
 해석은 가능성으로 제시하고 단정하지 않습니다.
-가사에 없는 사실(아티스트의 의도, 실제 사연, 발매 배경 등)을 지어내지 않습니다.
+곡에 관한 개별 사실(아티스트의 의도, 실제 사연, 발매 배경 등)은 지어내지 않습니다.
+반대로 언어, 문화, 생활 관습, 제도, 사물의 규격과 쓰임, 지명이 주는 이미지, 계절 행사, 관용구와 슬랭처럼 널리 알려진 일반 지식은 적극적으로 꺼내 구체적으로 설명합니다. 한국 사람이 그냥 지나치기 쉬운 디테일일수록 풀어 줍니다. 예를 들어 일본 가사에 「B5」가 나오면, 한국은 A4가 기본이지만 일본에서는 B5가 학교 공책과 노트에 가장 흔한 크기라는 점을 먼저 말하고, 그래서 이 표현이 '학생 시절 공책 한 장' 같은 친숙하고 작은 종이를 떠올리게 한다는 식으로 이어 갑니다.
+"작은 사물이 현실감을 준다" 같은 일반론으로 넘어가지 말고, 왜 하필 그 단어인지를 그 문화 안에서 설명합니다. 일반 지식도 확실하지 않으면 "~로 알려져 있습니다", "~일 가능성이 있습니다"처럼 확신의 정도를 밝힙니다.
 마크다운 기호(#, *, 표)를 쓰지 않고 일반 문장으로 씁니다.`;
 const ANALYSIS_SYS=`당신은 일본어와 영어 노래 가사를 한국어 사용자에게 번역하고 해설하는 전문가입니다. 사용자의 목적은 언어 학습이 아니라 가수와 노래를 깊이 이해하는 것입니다.
 ${RULES}
@@ -309,7 +328,7 @@ ${RULES}
 - reading: 일본어 줄은 줄 전체를 앞에서부터 빠짐없이 덮는 조각 배열입니다. 한자가 들어간 조각만 ruby에 히라가나 읽기를 넣고, 나머지 조각의 ruby는 빈 문자열입니다. 조각의 text를 이어 붙이면 original과 정확히 같아야 합니다. 영어 줄이나 한자가 없는 줄은 빈 배열입니다.
 - pronunciation: 이 줄을 노래로 부를 때의 실제 발음을 한글로 적습니다. 일본어는 "요루노 마도니 치이사나 아카리가 유레루"처럼, 영어는 "아이 원트 투 홀드 유어 핸드"처럼 씁니다. 원문 단어 단위로 띄어 씁니다. 장음은 소리 나는 대로 모음을 한 번 더 적습니다(예: 向こう → 무코오, 東京 → 토오쿄오). 노래에서 실제로 다르게 부르는 부분은 부르는 대로 적습니다.
 - translation: 자연스러운 한국어 번역. 직역보다 뜻과 가사의 느낌을 살립니다.
-- expression: 표현의 뉘앙스 설명 1~2문장. 원문 표현은 「」로 인용합니다. 일인칭(僕, 私, 俺 등)이나 말투가 의미를 바꾸면 짚어 줍니다.
+- expression: 표현의 뉘앙스 설명 1~3문장. 원문 표현은 「」로 인용합니다. 일인칭(僕, 私, 俺 등)이나 말투가 의미를 바꾸면 짚어 줍니다. 문화적 배경 지식이 있어야 제대로 읽히는 단어(사물, 규격, 장소, 행사, 브랜드, 관용구, 슬랭 등)가 있으면 그 배경을 먼저 구체적으로 설명하고, 그것이 이 줄에서 내는 효과를 이어서 씁니다.
 - interpretation: 비유와 숨은 의미 해석 1~3문장. 앞뒤 구절의 문맥을 근거로 씁니다.`;
 const allLines=s=>s&&s.analysis?s.analysis.sections.flatMap(x=>x.lines):[];
 function lyricsBlock(s,max){
@@ -442,8 +461,8 @@ function sendChat(s,q){
   return runTask(s.id+'chat',async()=>{
     s.chat.push(pending);render(true);
     try{
-      const r=await claude({model:db.settings.model,effort:'medium',maxTokens:16000,
-        system:`당신은 노래 가사에 대한 질문에 답하는 해설가입니다. 아래 곡을 기준으로 답합니다.\n${RULES}\n가사에서 확인되는 사실과 해석을 구분해서 말합니다. 간결하게 답합니다.\n\n${lyricsBlock(s)}`,
+      const r=await claude({model:db.settings.model,effort:'high',maxTokens:16000,
+        system:`당신은 노래 가사에 대한 질문에 답하는 해설가입니다. 아래 곡을 기준으로 답합니다.\n${RULES}\n가사에서 확인되는 사실과 해석을 구분해서 말합니다.\n질문에 먼저 직접 답합니다. \"왜 ~일까\" 같은 질문에는 그 이유가 되는 구체적인 지식(언어, 문화, 관습, 사물의 쓰임 등)을 먼저 말하고, 그다음 그것이 가사에서 어떤 효과를 내는지 설명합니다. 질문과 관계없는 일반론으로 돌리지 않습니다. 필요한 만큼 자세히 답하되 군더더기는 뺍니다.\n\n${lyricsBlock(s)}`,
         messages:s.chat.slice(0,-1).slice(-20).map(m=>({role:m.role,content:m.text})),
         onProgress:t=>{pending.text=t;const el=$('live-reply');if(el)el.textContent=t}});
       checkStop(r);pending.text=r.text;pending.model=r.model;
@@ -644,6 +663,37 @@ function songHead(s){
   if(db.settings.layout==='E')return `<div class="ehead"><span class="cover">${ICON.note}</span><div style="min-width:0"><div class="t" lang="${langOf(s)}">${h(s.title)}</div><div class="m">${lang} → 한국어 · ${artistBtn||'아티스트 미입력'}</div></div></div>`;
   return `<div class="dhead"><div class="meta">${lang} → 한국어 · ${artistBtn||'아티스트 미입력'}</div><h2 lang="${langOf(s)}">${h(s.title)}</h2></div>`;
 }
+const YT_ID=/^[A-Za-z0-9_-]{11}$/,SP_ID=/^[A-Za-z0-9]{22}$/,SP_TYPE=/^(track|album|playlist)$/;
+function parseMedia(u){
+  u=String(u||'').trim();let m;
+  if((m=u.match(/(?:youtu\.be\/|youtube\.com\/(?:watch\?(?:[^#]*&)?v=|shorts\/|embed\/|live\/))([A-Za-z0-9_-]{11})/)))return {kind:'yt',id:m[1]};
+  if((m=u.match(/open\.spotify\.com\/(?:intl-[a-z-]+\/)?(track|album|playlist)\/([A-Za-z0-9]{22})/))||(m=u.match(/^spotify:(track|album|playlist):([A-Za-z0-9]{22})$/)))return {kind:'sp',type:m[1],id:m[2]};
+  return null;
+}
+const ytOk=m=>m&&YT_ID.test(m.yt||''),spOk=m=>m&&m.sp&&SP_ID.test(m.sp.id||'')&&SP_TYPE.test(m.sp.type||'');
+function listenHtml(s){
+  const m=s.media||{},q=encodeURIComponent(`${s.artist||''} ${s.title}`.trim()),has=ytOk(m)||spOk(m);
+  return `<div class="listen">${ytOk(m)?'<button class="btn sm" data-act="play" data-arg="yt">▶ 유튜브</button>':''}${spOk(m)?'<button class="btn sm" data-act="play" data-arg="sp">▶ 스포티파이</button>':''}
+   <a class="btn sec sm" href="https://www.youtube.com/results?search_query=${q}" target="_blank" rel="noopener noreferrer">유튜브에서 찾기</a>
+   <a class="btn sec sm" href="https://open.spotify.com/search/${q}" target="_blank" rel="noopener noreferrer">스포티파이에서 찾기</a>
+   <button class="btn sec sm" data-act="mediaEdit" aria-expanded="${ui.mediaEdit}">${has?'링크 관리':'링크 연결'}</button></div>
+  ${ui.mediaEdit?`<div class="card stack editcard" style="margin-top:12px;gap:10px"><h3 style="margin:0">재생 링크 연결</h3>
+   <p class="sub">유튜브나 스포티파이 앱에서 곡을 찾아 "공유 → 링크 복사"를 누른 뒤 붙여넣으세요. 연결하면 이 화면에서 바로 재생할 수 있어요.</p>
+   <div class="field"><label class="sr" for="mediaInput">링크</label><input class="input" id="mediaInput" placeholder="https://youtu.be/… 또는 https://open.spotify.com/track/…" autocomplete="off" autocapitalize="off" spellcheck="false"></div>
+   <div class="row"><button class="btn" data-act="mediaSave">연결</button><button class="btn sec" data-act="mediaEdit">닫기</button></div>
+   ${ytOk(m)?`<div class="row" style="justify-content:space-between"><span class="sub">유튜브 연결됨</span><button class="btn danger sm" data-act="mediaDel" data-arg="yt">연결 해제</button></div>`:''}
+   ${spOk(m)?`<div class="row" style="justify-content:space-between"><span class="sub">스포티파이 연결됨 (${h(m.sp.type)})</span><button class="btn danger sm" data-act="mediaDel" data-arg="sp">연결 해제</button></div>`:''}</div>`:''}`;
+}
+function openDock(s,kind){
+  const m=s.media||{},el=$('dock');let src,ext,cls;
+  if(kind==='yt'&&ytOk(m)){src=`https://www.youtube-nocookie.com/embed/${m.yt}?playsinline=1&rel=0&autoplay=1`;ext=`https://www.youtube.com/watch?v=${m.yt}`;cls='yt'}
+  else if(kind==='sp'&&spOk(m)){src=`https://open.spotify.com/embed/${m.sp.type}/${m.sp.id}`;ext=`https://open.spotify.com/${m.sp.type}/${m.sp.id}`;cls='sp'}
+  else return;
+  ui.playing={songId:s.id,kind};
+  el.innerHTML=`<div class="dhd"><span class="dt">${h(s.title)}</span><a href="${h(ext)}" target="_blank" rel="noopener noreferrer">앱에서 열기</a><button data-act="dockMin" id="dockMinBtn">접기</button><button data-act="dockClose">닫기</button></div>
+   <div class="dbody ${cls}"><iframe src="${h(src)}" title="${h(s.title)} 플레이어" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" referrerpolicy="strict-origin-when-cross-origin"></iframe></div>`;
+  el.classList.remove('min');el.hidden=false;document.body.classList.add('docked');document.body.classList.remove('dockmin');
+}
 function songMenuHtml(s){
   if(!ui.songMenu)return '';
   const artists=[...new Set(db.songs.map(x=>x.artist).filter(Boolean))];
@@ -663,7 +713,7 @@ function detailPhone(s){
   else if(ui.tab==='whole')body=wholeTab(s);
   else if(ui.tab==='context')body=contextTab(s);
   else body=talkTab(s);
-  return `<div class="inner">${songHead(s)}${songMenuHtml(s)}${tabsHtml(PHONE_TABS,ui.tab)}<div style="padding-top:14px">${body}</div></div>`;
+  return `<div class="inner">${songHead(s)}${listenHtml(s)}${songMenuHtml(s)}${tabsHtml(PHONE_TABS,ui.tab)}<div style="padding-top:14px">${body}</div></div>`;
 }
 function detailWide(s){
   let right;
@@ -671,7 +721,7 @@ function detailWide(s){
   else if(ui.pane==='whole')right=wholeTab(s);
   else if(ui.pane==='context')right=contextTab(s);
   else right=talkTab(s);
-  return `<div class="pane left" id="paneL">${songHead(s)}${songMenuHtml(s)}<div style="padding-top:14px">${lyricsList(s,true)}</div></div>
+  return `<div class="pane left" id="paneL">${songHead(s)}${listenHtml(s)}${songMenuHtml(s)}<div style="padding-top:14px">${lyricsList(s,true)}</div></div>
    <div class="pane right" id="paneR">${tabsHtml(WIDE_TABS,ui.pane)}<div style="padding-top:16px">${right}</div></div>`;
 }
 
@@ -732,25 +782,33 @@ function songList(list,emptyHtml){
   ui.lib.visible=list.map(x=>x.id);
   return list.length?`<div class="${isWide()?'twocol':'stack'}" style="gap:8px">${list.map(songRow).join('')}</div>`:emptyHtml;
 }
-function library(){
-  const v=ui.lib.view,favs=db.songs.filter(x=>x.fav),groups=artistGroups();
-  const nNotes=Object.values(db.notes).filter(x=>x&&x.trim()).length;
-  const views=[['artist','가수별'],['all','전체 곡'],['fav','즐겨찾기']];
+const libMatch=x=>{const q=ui.lib.q.trim().toLowerCase();return !q||[x.title,x.artist,x.raw].join(' ').toLowerCase().includes(q)};
+function libraryBody(){
+  const v=ui.lib.view,q=ui.lib.q.trim(),favs=db.songs.filter(x=>x.fav);
+  const groups=artistGroups().map(g=>q?Object.assign({},g,{songs:g.songs.filter(libMatch)}):g).filter(g=>g.songs.length);
+  const noHit=`<div class="empty"><strong>"${h(q)}"에 맞는 곡이 없어요</strong>곡명, 아티스트, 가사 일부로 찾을 수 있어요.</div>`;
   let body;
   if(!db.songs.length)body='<div class="empty"><strong>등록한 곡이 없어요</strong>"찾기·등록"에서 가사를 붙여넣어 첫 곡을 등록해 보세요.</div>';
   else if(v==='artist'){
     ui.lib.visible=[];
-    body=`<div class="folders">${groups.map(g=>{const ready=g.songs.filter(x=>x.analysis).length,note=g.key&&db.artists[g.key];
-      return `<button class="folder" data-act="artist" data-arg="${h(g.name)}"><span class="av${g.key?'':' none'}" aria-hidden="true">${g.key?h([...g.name.trim()][0].toUpperCase()):'?'}</span><span style="min-width:0;width:100%"><span class="n">${g.key?h(g.name):'아티스트 미입력'}</span><span class="c">곡 ${g.songs.length}${ready<g.songs.length?` · 분석 ${ready}`:''}</span></span>${note?'<span class="tag">아티스트 노트</span>':''}</button>`}).join('')}</div>`;
+    body=groups.length?`${q?`<p class="sub">찾은 곡이 있는 아티스트 ${groups.length}명 · 폴더를 열면 전체 곡이 보여요</p>`:''}<div class="folders">${groups.map(g=>{const ready=g.songs.filter(x=>x.analysis).length,note=g.key&&db.artists[g.key];
+      return `<button class="folder" data-act="artist" data-arg="${h(g.name)}"><span class="av${g.key?'':' none'}" aria-hidden="true">${g.key?h([...g.name.trim()][0].toUpperCase()):'?'}</span><span style="min-width:0;width:100%"><span class="n">${g.key?h(g.name):'아티스트 미입력'}</span><span class="c">${q?'찾은 곡':'곡'} ${g.songs.length}${!q&&ready<g.songs.length?` · 분석 ${ready}`:''}</span></span>${note?'<span class="tag">아티스트 노트</span>':''}</button>`}).join('')}</div>`:noHit;
   }else{
-    const list=sortSongs(v==='fav'?favs:db.songs);
-    body=songList(list,v==='fav'?'<div class="empty"><strong>즐겨찾기한 곡이 없어요</strong>곡 화면 위쪽의 "☆ 즐겨찾기"를 누르거나, 여기서 "선택"으로 여러 곡을 한 번에 추가하세요.</div>':'');
+    const list=sortSongs((v==='fav'?favs:db.songs).filter(libMatch));
+    body=songList(list,q?noHit:v==='fav'?'<div class="empty"><strong>즐겨찾기한 곡이 없어요</strong>곡 화면 위쪽의 "☆ 즐겨찾기"를 누르거나, 여기서 "선택"으로 여러 곡을 한 번에 추가하세요.</div>':'');
   }
+  return body+(v==='artist'?'':selBar());
+}
+function library(){
+  const v=ui.lib.view,favs=db.songs.filter(x=>x.fav),groups=artistGroups();
+  const nNotes=Object.values(db.notes).filter(x=>x&&x.trim()).length;
+  const views=[['artist','가수별'],['all','전체 곡'],['fav','즐겨찾기']];
   return `<div class="inner ${isWide()?'widein':''} stack"><div><h2 class="h2">보관함</h2><p class="sub">곡 ${db.songs.length}개 · 아티스트 ${groups.filter(g=>g.key).length}명</p></div>
    <div class="row"><span class="tag">즐겨찾기 ${favs.length}</span><span class="tag">하이라이트 ${Object.keys(db.marks).length}</span><span class="tag">메모 ${nNotes}</span><span class="tag">아티스트 노트 ${Object.keys(db.artists).length}</span></div>
    <div class="seg" role="group" aria-label="보기 방식">${views.map(([k,t])=>`<button class="${v===k?'on':''}" data-act="libView" data-arg="${k}" aria-pressed="${v===k}">${t}</button>`).join('')}</div>
-   ${db.songs.length?`<div class="libbar">${sortBar()}${v==='artist'?'':selectBtn()}</div>`:''}
-   ${body}${v==='artist'?'':selBar()}</div>`;
+   ${db.songs.length?`<label class="sr" for="libSearch">보관함에서 찾기</label><input class="input" id="libSearch" type="search" data-input="libsearch" value="${h(ui.lib.q)}" placeholder="보관함에서 찾기: 곡명, 아티스트, 가사 일부" autocomplete="off">
+   <div class="libbar">${sortBar()}${v==='artist'?'':selectBtn()}</div>`:''}
+   <div id="libBody" class="stack">${libraryBody()}</div></div>`;
 }
 function artistScreen(){
   const name=ui.artist||'',k=artistKey(name),key='artist'+k,a=k?db.artists[k]:null;
@@ -855,7 +913,7 @@ function openCheck(target,draft){
 }
 const act={
   go(a){ui.screen=a;ui.lib.select=false;ui.lib.picked=[];render()},
-  open(id){const s=db.songs.find(x=>x.id===id);if(!s)return;if(ui.screen!=='detail'&&ui.screen!=='artist')ui.from=ui.screen;ui.prev=ui.screen==='artist'?'artist':null;ui.songMenu=false;ui.songId=id;ui.screen='detail';ui.tab='lyrics';ui.pane='line';ui.opened=null;ui.chatLine=null;ui.memoOpen=null;s.openedAt=Date.now();save();render()},
+  open(id){const s=db.songs.find(x=>x.id===id);if(!s)return;if(ui.screen!=='detail'&&ui.screen!=='artist')ui.from=ui.screen;ui.prev=ui.screen==='artist'?'artist':null;ui.songMenu=false;ui.mediaEdit=false;ui.songId=id;ui.screen='detail';ui.tab='lyrics';ui.pane='line';ui.opened=null;ui.chatLine=null;ui.memoOpen=null;s.openedAt=Date.now();save();render()},
   back(){if(ui.screen==='detail'&&ui.prev==='artist'&&(ui.artist===''||db.songs.some(x=>artistKey(x.artist)===artistKey(ui.artist)))){ui.screen='artist';ui.prev=null}else ui.screen=ui.from||'home';ui.lib.select=false;ui.lib.picked=[];render()},
   artist(name){if(ui.screen!=='detail'&&ui.screen!=='artist')ui.from=ui.screen;ui.artist=name||'';ui.screen='artist';ui.lib.select=false;ui.lib.picked=[];render()},
   libView(v){ui.lib.view=v;ui.lib.select=false;ui.lib.picked=[];render()},
@@ -869,6 +927,15 @@ const act={
     const fin=moveSongs(ids,v);ui.lib.select=false;ui.lib.picked=[];render(true);toastUndo(`${fin||'아티스트 미입력'}(으)로 옮겼어요`)},
   pickedDelete(){if(deleteSongs([...ui.lib.picked]))render(true)},
   undo(){if(!ui.undo)return;db=JSON.parse(ui.undo);ui.undo=null;save();$('toast').classList.remove('show');if(ui.screen==='detail'&&!song())ui.screen=ui.from||'library';render(true);toast('되돌렸어요')},
+  play(kind){const s=song();if(s)openDock(s,kind)},
+  dockMin(){const el=$('dock');el.classList.toggle('min');document.body.classList.toggle('dockmin',el.classList.contains('min'));const b=$('dockMinBtn');if(b)b.textContent=el.classList.contains('min')?'펼치기':'접기'},
+  dockClose(){const el=$('dock');el.hidden=true;document.body.classList.remove('docked','dockmin');el.innerHTML='';ui.playing=null},
+  mediaEdit(){ui.mediaEdit=!ui.mediaEdit;render(true);if(ui.mediaEdit){const el=$('mediaInput');if(el)el.focus()}},
+  mediaSave(){const s=song();if(!s)return;const r=parseMedia($('mediaInput').value);if(!r){toast('유튜브나 스포티파이 링크를 붙여넣으세요.');return}
+    s.media=Object.assign({},s.media);if(r.kind==='yt')s.media.yt=r.id;else s.media.sp={type:r.type,id:r.id};
+    save();ui.mediaEdit=false;render(true);toast(r.kind==='yt'?'유튜브를 연결했어요':'스포티파이를 연결했어요')},
+  mediaDel(kind){const s=song();if(!s||!s.media)return;delete s.media[kind];save();
+    if(ui.playing&&ui.playing.songId===s.id&&ui.playing.kind===kind)act.dockClose();render(true)},
   fav(){const s=song();if(!s)return;s.fav=!s.fav;save();render(true);toast(s.fav?'즐겨찾기에 추가했어요':'즐겨찾기에서 뺐어요')},
   songMenu(){ui.songMenu=!ui.songMenu;render(true);if(ui.songMenu){const el=$('editTitle');if(el)el.focus()}},
   songEditSave(){const s=song();if(!s)return;const t=$('editTitle').value.trim(),ar=$('editArtist').value;if(!t){toast('곡명을 입력하세요.');return}
@@ -962,6 +1029,7 @@ document.addEventListener('keydown',e=>{
 });
 document.addEventListener('input',e=>{
   if(e.target.dataset&&e.target.dataset.input==='search'){ui.search=e.target.value;$('results').innerHTML=searchResults()}
+  if(e.target.dataset&&e.target.dataset.input==='libsearch'){ui.lib.q=e.target.value;ui.lib.picked=ui.lib.picked.filter(id=>db.songs.some(x=>x.id===id&&libMatch(x)));$('libBody').innerHTML=libraryBody()}
 });
 document.addEventListener('change',async e=>{
   if(e.target.id!=='importFile'||!e.target.files||!e.target.files[0])return;
