@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-0zfcb/0ON0h3YViG0N6ZqZf+aJGXhFf2kbcqYrewzTA='; style-src 'unsafe-inline'; connect-src https://api.anthropic.com; frame-src https://www.youtube-nocookie.com https://open.spotify.com; img-src 'self' data:; manifest-src 'self'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-gs61DodY5kwUsQPtq0ouzOYSvDbx3jaf86AhnxxbXsU='; style-src 'unsafe-inline'; connect-src https://api.anthropic.com; frame-src https://www.youtube-nocookie.com https://open.spotify.com; img-src 'self' data:; manifest-src 'self'; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
 <meta name="theme-color" content="#0D1018">
 <meta name="mobile-web-app-capable" content="yes">
@@ -724,22 +724,22 @@ function listenHtml(s){
 function foundHtml(s,q){
   const f=ui.found[s.id];if(!f)return '';
   const cur=s.media||{};
-  const row=(m)=>{const linked=m.kind==='yt'?cur.yt===m.id:(cur.sp&&cur.sp.id===m.id);
-    return `<div class="frow"><span class="fk ${m.kind}">${m.kind==='yt'?'YouTube':'Spotify'}</span><span class="ft">${h(m.title||(m.kind==='yt'?'유튜브 영상':'스포티파이 '+m.type))}${m.verified?'':'<span class="fv">검색 결과에서 직접 확인되지 않음 · 미리 들어 보고 고르세요</span>'}</span>
-     <button class="btn sec sm" data-act="previewFound" data-arg="${m.kind}:${h(m.id)}">미리 듣기</button>${linked?'<span class="tag">연결됨</span>':`<button class="btn sm" data-act="linkFound" data-arg="${m.kind}:${h(m.id)}">연결</button>`}</div>`};
+  const row=(m)=>{const linked=m.kind==='yt'?cur.yt===m.id:(cur.sp&&cur.sp.id===m.id),playing=linked&&ui.playing&&ui.playing.songId===s.id&&ui.playing.kind===m.kind;
+    return `<div class="frow"><span class="fk ${m.kind}">${m.kind==='yt'?'YouTube':'Spotify'}</span><span class="ft">${h(m.title||(m.kind==='yt'?'유튜브 영상':'스포티파이 '+m.type))}${m.verified?'':'<span class="fv">검색 결과에서 직접 확인되지 않음 · 들어 보고 아니면 다른 걸 고르세요</span>'}</span>
+     ${playing?'<span class="tag">재생 중</span>':`<button class="btn sm" data-act="playFound" data-arg="${m.kind}:${h(m.id)}">▶ 재생</button>`}</div>`};
   return `<div class="card stack editcard" style="margin-top:12px;gap:8px"><div class="row" style="justify-content:space-between"><h3 style="margin:0">찾은 곡</h3><button class="btn sec sm" data-act="foundClose">닫기</button></div>
    ${[...f.yt,...f.sp].map(row).join('')}
    <p class="basis">원하는 영상이 없으면 <a href="https://www.youtube.com/results?search_query=${q}" target="_blank" rel="noopener noreferrer">유튜브 앱</a>이나 <a href="https://open.spotify.com/search/${q}" target="_blank" rel="noopener noreferrer">스포티파이 앱</a>에서 찾은 뒤 "링크 직접 연결"을 쓰세요.</p></div>`;
 }
 const foundItem=(s,arg)=>{const f=ui.found[s.id];if(!f)return null;const [kind,id]=String(arg).split(':');return [...f.yt,...f.sp].find(x=>x.kind===kind&&x.id===id)||null};
 const mediaFrom=m=>m.kind==='yt'?{yt:m.id}:{sp:{type:m.type,id:m.id}};
-function openDock(s,kind,media,label){
+function openDock(s,kind,media){
   const m=media||s.media||{},el=$('dock');let src,ext,cls;
   if(kind==='yt'&&ytOk(m)){src=`https://www.youtube-nocookie.com/embed/${m.yt}?playsinline=1&rel=0&autoplay=1`;ext=`https://www.youtube.com/watch?v=${m.yt}`;cls='yt'}
   else if(kind==='sp'&&spOk(m)){src=`https://open.spotify.com/embed/${m.sp.type}/${m.sp.id}`;ext=`https://open.spotify.com/${m.sp.type}/${m.sp.id}`;cls='sp'}
   else return;
   ui.playing={songId:s.id,kind};
-  el.innerHTML=`<div class="dhd"><span class="dt">${label?'미리 듣기 · ':''}${h(s.title)}</span><a href="${h(ext)}" target="_blank" rel="noopener noreferrer">앱에서 열기</a><button data-act="dockMin" id="dockMinBtn">접기</button><button data-act="dockClose">닫기</button></div>
+  el.innerHTML=`<div class="dhd"><span class="dt">♪ ${h(s.title)}</span><a href="${h(ext)}" target="_blank" rel="noopener noreferrer">앱에서 열기</a><button data-act="dockMin" id="dockMinBtn">접기</button><button data-act="dockClose">닫기</button></div>
    <div class="dbody ${cls}"><iframe src="${h(src)}" title="${h(s.title)} 플레이어" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" referrerpolicy="strict-origin-when-cross-origin"></iframe></div>`;
   el.classList.remove('min');el.hidden=false;document.body.classList.add('docked');document.body.classList.remove('dockmin');
 }
@@ -979,10 +979,9 @@ const act={
   play(kind){const s=song();if(s)openDock(s,kind)},
   findMedia(){const s=song();if(!s)return;if(!getKey()){toast('설정에서 API 키를 먼저 입력하세요.');return}findMedia(s)},
   foundClose(){const s=song();if(s){delete ui.found[s.id];render(true)}},
-  previewFound(arg){const s=song(),m=s&&foundItem(s,arg);if(m)openDock(s,m.kind,mediaFrom(m),true)},
-  linkFound(arg){const s=song(),m=s&&foundItem(s,arg);if(!m)return;s.media=Object.assign({},s.media,mediaFrom(m));save();render(true);toast(m.kind==='yt'?'유튜브를 연결했어요':'스포티파이를 연결했어요')},
+  playFound(arg){const s=song(),m=s&&foundItem(s,arg);if(!m)return;s.media=Object.assign({},s.media,mediaFrom(m));save();openDock(s,m.kind);render(true);toast('재생할게요. 다음부터는 곡 화면의 ▶ 버튼으로 바로 들을 수 있어요')},
   dockMin(){const el=$('dock');el.classList.toggle('min');document.body.classList.toggle('dockmin',el.classList.contains('min'));const b=$('dockMinBtn');if(b)b.textContent=el.classList.contains('min')?'펼치기':'접기'},
-  dockClose(){const el=$('dock');el.hidden=true;document.body.classList.remove('docked','dockmin');el.innerHTML='';ui.playing=null},
+  dockClose(){const el=$('dock');el.hidden=true;document.body.classList.remove('docked','dockmin');el.innerHTML='';ui.playing=null;if(ui.screen==='detail')render(true)},
   mediaEdit(){ui.mediaEdit=!ui.mediaEdit;render(true);if(ui.mediaEdit){const el=$('mediaInput');if(el)el.focus()}},
   mediaSave(){const s=song();if(!s)return;const r=parseMedia($('mediaInput').value);if(!r){toast('유튜브나 스포티파이 링크를 붙여넣으세요.');return}
     s.media=Object.assign({},s.media);if(r.kind==='yt')s.media.yt=r.id;else s.media.sp={type:r.type,id:r.id};
