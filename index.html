@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-ZXJ/mvPSU3OCYv5M7lTqHXaXj7cO7JYAE1yd3DxYLpQ='; style-src 'unsafe-inline'; connect-src https://api.anthropic.com; frame-src https://www.youtube.com https://open.spotify.com; img-src 'self' data:; manifest-src 'self'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-SSrPX/SXDfWc3R63jpws6CQxXJTTm/Xe7DOfnYQRCkQ='; style-src 'unsafe-inline'; connect-src https://api.anthropic.com; frame-src https://www.youtube.com https://open.spotify.com; img-src 'self' data:; manifest-src 'self'; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
 <meta name="theme-color" content="#0D1018">
 <meta name="mobile-web-app-capable" content="yes">
@@ -240,7 +240,7 @@ function save(){try{localStorage.setItem(DATA_STORE,JSON.stringify(db))}catch(e)
 const getKey=()=>{try{return localStorage.getItem(KEY_STORE)||''}catch(e){return ''}};
 const song=()=>db.songs.find(s=>s.id===ui.songId);
 const artistKey=n=>String(n||'').trim().toLowerCase();
-let ui={checkTarget:null,checkDraft:'',screen:'home',from:'home',songId:null,artist:null,tab:'lyrics',pane:'line',talk:'ask',opened:null,search:'',busy:{},progress:{},errors:{},chatLine:null,memoOpen:null,prev:null,songMenu:false,undo:null,mediaEdit:false,linkEdit:null,playing:null,found:{},lib:{view:'artist',sort:'recent',select:false,picked:[],visible:[],q:''}};
+let ui={checkTarget:null,checkDraft:'',screen:'home',from:'home',songId:null,artist:null,tab:'lyrics',pane:'line',talk:'ask',opened:null,search:'',busy:{},progress:{},errors:{},chatLine:null,memoOpen:null,prev:null,songMenu:false,undo:null,mediaEdit:false,linkEdit:null,lineFix:null,playing:null,found:{},lib:{view:'artist',sort:'recent',select:false,picked:[],visible:[],q:''}};
 
 /* ---------- Claude API ---------- */
 class AppError extends Error{}
@@ -364,11 +364,28 @@ function analyze(s){
       onProgress:t=>showProgress(key,'가사 분석 중',t)});
     checkStop(r);
     const d=parseJSON(r.text);
-    s.lang=d.language;
+    s.lang=d.language;delete s.rawChanged;delete s.wholeStale;
     s.analysis={model:r.model,at:Date.now(),sections:(d.sections||[]).map((sec,si)=>({label:sec.label,lines:(sec.lines||[]).map((l,li)=>{
       const joined=(l.reading||[]).map(x=>x.text).join('');
       return {id:`${s.id}-${si}-${li}`,original:l.original,reading:joined===l.original?l.reading:[],pronunciation:l.pronunciation||'',translation:l.translation,expression:l.expression,interpretation:l.interpretation,alts:[]};
     })}))};
+  });
+}
+const FIX_SCHEMA=obj({lines:ARR(obj({original:STR,reading:ARR(obj({text:STR,ruby:STR})),pronunciation:STR,translation:STR,expression:STR,interpretation:STR}))});
+const splitLines=t=>String(t||'').split('\n').map(x=>x.trim()).filter(Boolean);
+function fixLines(s,items){
+  const key=items.length===1?items[0].line.id+'fix':s.id+'fix';
+  return runTask(key,async()=>{
+    const r=await claude({model:db.settings.model,effort:'high',schema:FIX_SCHEMA,maxTokens:32000,
+      system:`${ANALYSIS_SYS}\n\n이번에는 곡 전체가 아니라 사용자가 고친 줄만 다시 분석합니다. lines에는 지정한 줄을 지정한 순서대로 하나씩 넣고, original에는 지정한 문장을 글자 하나 바꾸지 않고 넣습니다. 곡 전체 가사를 문맥으로 참고합니다.`,
+      messages:[{role:'user',content:`곡명: ${s.title}\n아티스트: ${s.artist||'모름'}\n\n전체 가사(수정 후):\n${s.raw}\n\n다시 분석할 줄:\n${items.map((x,i)=>`${i+1}. ${x.text}`).join('\n')}`}],
+      onProgress:t=>showProgress(key,'고친 줄 분석 중',t)});
+    checkStop(r);
+    const d=parseJSON(r.text);
+    if(!Array.isArray(d.lines)||d.lines.length!==items.length)throw new AppError('고친 줄의 분석 결과가 맞지 않아요. 다시 시도하세요.');
+    items.forEach((x,i)=>{const n=d.lines[i],l=x.line,joined=(n.reading||[]).map(y=>y.text).join('');
+      Object.assign(l,{original:x.text,reading:joined===x.text?n.reading:[],pronunciation:n.pronunciation||'',translation:n.translation,expression:n.expression,interpretation:n.interpretation,alts:[],fixedAt:Date.now()})});
+    s.wholeStale=true;
   });
 }
 function reinterpretLine(s,line){
@@ -572,10 +589,17 @@ function explainHtml(s,l){
     ${busyHtml(l.id+'alt','Opus가 해석 중')}${errHtml(l.id+'alt')}
   </div>`;
 }
+function fixHtml(l){
+  const k=l.id+'fix';
+  if(ui.lineFix!==l.id)return busyHtml(k,'고친 줄 분석 중')+errHtml(k);
+  return `<div class="card stack editcard" style="gap:10px;margin-top:8px"><div class="field"><label for="fixInput">이 줄 고치기</label><input class="input" id="fixInput" value="${h(l.original)}" autocomplete="off" spellcheck="false"></div>
+   <p class="basis">이 줄만 다시 분석해요(약 10~30원). 하이라이트와 메모는 그대로 남아요.</p>
+   <div class="row"><button class="btn" data-act="lineFixSave" data-arg="${h(l.id)}">저장하고 다시 분석</button><button class="btn sec" data-act="lineFix" data-arg="">취소</button></div></div>`;
+}
 function lineActions(l,style){
   const busy=ui.busy[l.id+'alt']?'disabled':'';
-  if(style==='links')return `<div class="links"><button class="lk" data-act="mark" data-arg="${h(l.id)}">${db.marks[l.id]?'하이라이트 해제':'하이라이트'}</button><button class="lk" data-act="memo" data-arg="${h(l.id)}">메모</button><button class="lk" data-act="askLine" data-arg="${h(l.id)}">질문</button><button class="lk" data-act="checkLine" data-arg="${h(l.id)}">다른 해석 검증</button><button class="pill" data-act="alt" data-arg="${h(l.id)}" ${busy}>Opus로 다시 해석</button></div>`;
-  return `<div class="eacts"><button class="sq ${db.marks[l.id]?'on':''}" data-act="mark" data-arg="${h(l.id)}" aria-label="하이라이트" aria-pressed="${!!db.marks[l.id]}">${ICON.star}</button><button class="sq" data-act="memo" data-arg="${h(l.id)}" aria-label="메모">${ICON.pen}</button><button class="wbtn" data-act="checkLine" data-arg="${h(l.id)}">다른 해석 검증</button><button class="wbtn" data-act="alt" data-arg="${h(l.id)}" ${busy}>Opus로 다시 해석</button></div>`;
+  if(style==='links')return `<div class="links"><button class="lk" data-act="mark" data-arg="${h(l.id)}">${db.marks[l.id]?'하이라이트 해제':'하이라이트'}</button><button class="lk" data-act="memo" data-arg="${h(l.id)}">메모</button><button class="lk" data-act="askLine" data-arg="${h(l.id)}">질문</button><button class="lk" data-act="checkLine" data-arg="${h(l.id)}">다른 해석 검증</button><button class="lk" data-act="lineFix" data-arg="${h(l.id)}">줄 고치기</button><button class="pill" data-act="alt" data-arg="${h(l.id)}" ${busy}>Opus로 다시 해석</button></div>${fixHtml(l)}`;
+  return `<div class="eacts"><button class="sq ${db.marks[l.id]?'on':''}" data-act="mark" data-arg="${h(l.id)}" aria-label="하이라이트" aria-pressed="${!!db.marks[l.id]}">${ICON.star}</button><button class="sq" data-act="memo" data-arg="${h(l.id)}" aria-label="메모">${ICON.pen}</button><button class="wbtn" data-act="checkLine" data-arg="${h(l.id)}">다른 해석 검증</button><button class="wbtn" data-act="alt" data-arg="${h(l.id)}" ${busy}>Opus로 다시 해석</button><button class="wbtn" data-act="lineFix" data-arg="${h(l.id)}">줄 고치기</button></div>${fixHtml(l)}`;
 }
 function memoHtml(l){
   if(ui.memoOpen!==l.id&&!db.notes[l.id])return '';
@@ -623,7 +647,7 @@ function wholeTab(s){
   const key=s.id+'whole',w=s.wholes||[];
   if(!s.analysis)return analysisGate(s);
   const pk=s.id+'persp',ps=s.perspectives||[];
-  return `<div class="stack">${busyHtml(key,'곡 전체 분석 중')}${errHtml(key)}
+  return `<div class="stack">${busyHtml(key,'곡 전체 분석 중')}${errHtml(key)}${s.wholeStale&&w.length?'<div class="notice">가사를 고친 뒤라 아래 곡 해석에는 고친 내용이 반영되지 않았을 수 있어요. 필요하면 다시 분석하세요.</div>':''}
    ${w.length?w.map((x,i)=>`<div class="card"><div class="row" style="margin-bottom:8px"><span class="tag">${h(modelName(x.model))}</span><span class="caps">MAIN MESSAGE</span></div><h3>${h(x.headline)}</h3><p>${h(x.message)}</p></div>
      ${x.speaker?`<div class="card"><h3>화자와 말투</h3><p>${h(x.speaker)}</p></div>`:''}
      <div class="card"><h3>감정의 흐름</h3><p>${h(x.flow)}</p></div>
@@ -700,6 +724,10 @@ function songHead(s){
   const artistBtn=s.artist?`<button class="artistlink" data-act="artist" data-arg="${h(s.artist)}">${h(s.artist)} 노트 ›</button>`:'';
   if(db.settings.layout==='E')return `<div class="ehead"><span class="cover">${ICON.note}</span><div style="min-width:0"><div class="t" lang="${langOf(s)}">${h(s.title)}</div><div class="m">${lang} → 한국어 · ${artistBtn||'아티스트 미입력'}</div></div></div>`;
   return `<div class="dhead"><div class="meta">${lang} → 한국어 · ${artistBtn||'아티스트 미입력'}</div><h2 lang="${langOf(s)}">${h(s.title)}</h2></div>`;
+}
+function rawNotice(s){
+  if(!s.rawChanged||!s.analysis)return '';
+  return `<div class="notice" style="margin-top:12px">가사를 고쳤지만 아직 분석에 반영되지 않았어요. 줄 수가 바뀌어서 곡 전체를 다시 분석해야 해요.<div class="row" style="margin-top:8px"><button class="btn sm" data-act="reanalyze">전체 다시 분석 (약 200~400원)</button></div></div>`;
 }
 const YT_ID=/^[A-Za-z0-9_-]{11}$/,SP_ID=/^[A-Za-z0-9]{22}$/,SP_TYPE=/^(track|album|playlist)$/;
 function parseMedia(u){
@@ -792,6 +820,8 @@ function songMenuHtml(s){
   return `<div class="card stack editcard" style="margin-top:14px;gap:12px"><h3 style="margin:0">곡 정보</h3>
    <div class="field"><label for="editTitle">곡명</label><input class="input" id="editTitle" value="${h(s.title)}" autocomplete="off"></div>
    <div class="field"><label for="editArtist">아티스트</label><input class="input" id="editArtist" list="editArtistList" value="${h(s.artist||'')}" placeholder="비워 두면 '아티스트 미입력' 폴더로 가요" autocomplete="off"><datalist id="editArtistList">${artists.map(a=>`<option value="${h(a)}"></option>`).join('')}</datalist></div>
+   <div class="field"><label for="editLyrics">가사</label><textarea class="input" id="editLyrics" spellcheck="false">${h(s.raw)}</textarea></div>
+   <p class="basis">${s.analysis?'가사를 고치면 바뀐 줄만 다시 분석해요(한 줄에 약 10~30원). 줄을 더하거나 빼면 곡 전체를 다시 분석해야 해요.':'아직 분석 전이라 비용 없이 고칠 수 있어요.'}</p>
    <div class="row"><button class="btn" data-act="songEditSave">저장</button><button class="btn sec" data-act="songMenu">닫기</button></div>
    <hr class="sep" style="margin:2px 0"><div class="row" style="justify-content:space-between"><p class="sub" style="flex:1;min-width:160px">분석, 하이라이트, 메모, 질문·검증 기록이 함께 지워져요.</p><button class="btn danger sm" data-act="songDelete">이 곡 삭제</button></div></div>`;
 }
@@ -805,7 +835,7 @@ function detailPhone(s){
   else if(ui.tab==='whole')body=wholeTab(s);
   else if(ui.tab==='context')body=contextTab(s);
   else body=talkTab(s);
-  return `<div class="inner">${songHead(s)}${listenHtml(s)}${songMenuHtml(s)}${tabsHtml(PHONE_TABS,ui.tab)}<div style="padding-top:14px">${body}</div></div>`;
+  return `<div class="inner">${songHead(s)}${listenHtml(s)}${songMenuHtml(s)}${rawNotice(s)}${tabsHtml(PHONE_TABS,ui.tab)}<div style="padding-top:14px">${body}</div></div>`;
 }
 function detailWide(s){
   let right;
@@ -813,7 +843,7 @@ function detailWide(s){
   else if(ui.pane==='whole')right=wholeTab(s);
   else if(ui.pane==='context')right=contextTab(s);
   else right=talkTab(s);
-  return `<div class="pane left" id="paneL">${songHead(s)}${listenHtml(s)}${songMenuHtml(s)}<div style="padding-top:14px">${lyricsList(s,true)}</div></div>
+  return `<div class="pane left" id="paneL">${songHead(s)}${listenHtml(s)}${songMenuHtml(s)}${rawNotice(s)}<div style="padding-top:14px">${lyricsList(s,true)}</div></div>
    <div class="pane right" id="paneR">${tabsHtml(WIDE_TABS,ui.pane)}<div style="padding-top:16px">${right}</div></div>`;
 }
 
@@ -1003,9 +1033,23 @@ function openCheck(target,draft){
   render(isWide()?'left':false);
   setTimeout(()=>{const el=$('checkInput');if(el){el.focus();el.setSelectionRange(el.value.length,el.value.length)}},60);
 }
+function applyLyrics(s,nr){
+  if(!s.analysis){s.raw=nr;delete s.rawChanged;return true}
+  const oldR=splitLines(s.raw),newR=splitLines(nr),all=allLines(s);
+  if(oldR.length===newR.length&&all.length===oldR.length){
+    const items=[];newR.forEach((x,i)=>{if(x!==oldR[i])items.push({line:all[i],text:x})});
+    s.raw=nr;save();
+    if(items.length){if(!getKey())toast('키가 없어 가사만 저장했어요. 키를 넣은 뒤 각 줄의 "줄 고치기"로 다시 분석하세요.');else fixLines(s,items)}
+    return true;
+  }
+  if(confirm(`줄 수가 바뀌어서(${oldR.length}줄 → ${newR.length}줄) 곡 전체를 다시 분석해야 해요. 약 200~400원이 들고, 이 곡의 하이라이트·메모·Opus 해석은 초기화됩니다.\n\n지금 다시 분석할까요? 취소를 누르면 가사만 저장하고, 분석은 나중에 할 수 있어요.`)){
+    all.forEach(l=>{delete db.marks[l.id];delete db.notes[l.id]});s.raw=nr;s.analysis=null;save();if(getKey())analyze(s);return true;
+  }
+  s.raw=nr;s.rawChanged=true;return true;
+}
 const act={
   go(a){ui.screen=a;ui.lib.select=false;ui.lib.picked=[];render()},
-  open(id){const s=db.songs.find(x=>x.id===id);if(!s)return;if(ui.screen!=='detail'&&ui.screen!=='artist')ui.from=ui.screen;ui.prev=ui.screen==='artist'?'artist':null;ui.songMenu=false;ui.mediaEdit=false;ui.linkEdit=null;ui.songId=id;ui.screen='detail';ui.tab='lyrics';ui.pane='line';ui.opened=null;ui.chatLine=null;ui.memoOpen=null;s.openedAt=Date.now();save();render()},
+  open(id){const s=db.songs.find(x=>x.id===id);if(!s)return;if(ui.screen!=='detail'&&ui.screen!=='artist')ui.from=ui.screen;ui.prev=ui.screen==='artist'?'artist':null;ui.songMenu=false;ui.mediaEdit=false;ui.linkEdit=null;ui.lineFix=null;ui.songId=id;ui.screen='detail';ui.tab='lyrics';ui.pane='line';ui.opened=null;ui.chatLine=null;ui.memoOpen=null;s.openedAt=Date.now();save();render()},
   back(){if(ui.screen==='detail'&&ui.prev==='artist'&&(ui.artist===''||db.songs.some(x=>artistKey(x.artist)===artistKey(ui.artist)))){ui.screen='artist';ui.prev=null}else ui.screen=ui.from||'home';ui.lib.select=false;ui.lib.picked=[];render()},
   artist(name){if(ui.screen!=='detail'&&ui.screen!=='artist')ui.from=ui.screen;ui.artist=name||'';ui.screen='artist';ui.lib.select=false;ui.lib.picked=[];render()},
   libView(v){ui.lib.view=v;ui.lib.select=false;ui.lib.picked=[];render()},
@@ -1046,10 +1090,13 @@ const act={
     save();render(true);toastUndo('링크를 삭제했어요')},
   fav(){const s=song();if(!s)return;s.fav=!s.fav;save();render(true);toast(s.fav?'즐겨찾기에 추가했어요':'즐겨찾기에서 뺐어요')},
   songMenu(){ui.songMenu=!ui.songMenu;render(true);if(ui.songMenu){const el=$('editTitle');if(el)el.focus()}},
-  songEditSave(){const s=song();if(!s)return;const t=$('editTitle').value.trim(),ar=$('editArtist').value;if(!t){toast('곡명을 입력하세요.');return}
+  songEditSave(){const s=song();if(!s)return;const t=$('editTitle').value.trim(),ar=$('editArtist').value,nr=$('editLyrics').value.replace(/\r\n/g,'\n').trim();if(!t){toast('곡명을 입력하세요.');return}
+    if(!nr){toast('가사를 비울 수는 없어요. 곡을 지우려면 아래 "이 곡 삭제"를 쓰세요.');return}
+    if(nr.length>12000){toast('가사가 너무 깁니다. 12,000자 이하로 줄여 주세요.');return}
+    const lyr=nr!==s.raw.trim();if(lyr&&!applyLyrics(s,nr))return;
     const changedArtist=artistKey(ar)!==artistKey(s.artist);
     if(changedArtist)moveSongs([s.id],ar);else{snapshot();s.artist=ar.trim()?canonicalArtist(ar,[s.id])||ar.trim():'';save()}
-    s.title=t;save();ui.songMenu=false;if(changedArtist){ui.artist=s.artist;}render(true);toastUndo('곡 정보를 저장했어요')},
+    s.title=t;save();ui.songMenu=false;if(changedArtist){ui.artist=s.artist;}render(true);if(lyr){ui.undo=null;toast(s.rawChanged?'가사를 저장했어요. 분석은 아직 반영 전이에요':'가사를 저장했어요')}else toastUndo('곡 정보를 저장했어요')},
   songDelete(){const s=song();if(!s)return;if(deleteSongs([s.id])){ui.songMenu=false;ui.screen=ui.prev==='artist'&&db.songs.some(x=>artistKey(x.artist)===artistKey(ui.artist))?'artist':(ui.from||'library');render()}},
   artistRename(){const old=ui.artist||'',k=artistKey(old);const v=prompt(k?`'${old}'의 새 이름을 입력하세요.
 이미 있는 아티스트 이름을 쓰면 두 폴더가 합쳐집니다.`:'이 곡들을 어느 아티스트로 옮길까요?',old);if(v===null)return;
@@ -1074,6 +1121,13 @@ const act={
     if(getKey())analyze(s);
   },
   analyze(){const s=song();if(s)analyze(s)},
+  lineFix(id){ui.lineFix=id||null;render(true);const el=$('fixInput');if(el){el.focus();el.setSelectionRange(el.value.length,el.value.length)}},
+  lineFixSave(id){const s=song(),l=s&&allLines(s).find(x=>x.id===id);if(!l)return;const v=$('fixInput').value.trim();if(!v){toast('내용을 입력하세요.');return}
+    ui.lineFix=null;if(v===l.original){render(true);return}
+    if(!getKey()){toast('설정에서 API 키를 먼저 입력하세요.');render(true);return}
+    const all=allLines(s),idx=all.indexOf(l),rl=s.raw.split('\n'),nonEmpty=rl.map((x,i)=>x.trim()?i:-1).filter(i=>i>=0);
+    let ri=nonEmpty.length===all.length?nonEmpty[idx]:rl.findIndex(x=>x.trim()===l.original.trim());
+    if(ri>=0)rl[ri]=v;s.raw=rl.join('\n');save();fixLines(s,[{line:l,text:v}])},
   reanalyze(){const s=song();if(!s||!confirm('가사 전체를 다시 분석할까요? 구절별 하이라이트, 메모, Opus 해석은 초기화됩니다.'))return;
     allLines(s).forEach(l=>{delete db.marks[l.id];delete db.notes[l.id]});s.analysis=null;save();analyze(s)},
   tab(t){ui.tab=t;render()},
