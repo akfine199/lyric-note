@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-14SPxlo704N+BBvUAWx1AeoNKvp8ox6D7eIWfqRq5nU='; style-src 'unsafe-inline'; connect-src https://api.anthropic.com; img-src 'self' data:; manifest-src 'self'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-+dlW3Ul5ugw5GIsSwRXVamssOU5smzTEKkNKXcO4Kvw='; style-src 'unsafe-inline'; connect-src https://api.anthropic.com; img-src 'self' data:; manifest-src 'self'; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
 <meta name="theme-color" content="#0D1018">
 <meta name="mobile-web-app-capable" content="yes">
@@ -61,6 +61,24 @@ textarea.input{min-height:180px;resize:vertical;line-height:1.6}
 .notice{border:1px solid var(--border);border-radius:12px;padding:12px;color:var(--muted);font-size:12px;line-height:1.75}
 .toast{position:fixed;left:50%;transform:translateX(-50%);width:min(440px,calc(100% - 32px));bottom:calc(84px + env(safe-area-inset-bottom));background:var(--text);color:var(--bg);border-radius:12px;padding:12px 14px;font-size:13px;text-align:center;z-index:9;display:none}
 .toast.show{display:block}
+.toast .tundo{margin-left:12px;font-weight:900;text-decoration:underline;text-underline-offset:3px;color:inherit;min-height:28px}
+.folders{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.folder{display:flex;flex-direction:column;align-items:flex-start;gap:10px;padding:14px;border-radius:16px;background:var(--card);border:1px solid var(--border);text-align:left;min-width:0}
+.folder .av{width:46px;height:46px;border-radius:13px;background:#2C3557;color:#DCE1FF;display:flex;align-items:center;justify-content:center;font-weight:900;font-size:19px}
+.folder .av.none{background:var(--card2);color:var(--muted)}
+.folder .n{display:block;width:100%;font-weight:800;font-size:15px;letter-spacing:-.3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.folder .c{display:block;font-size:12px;color:var(--muted);margin-top:2px}
+.chk{width:24px;height:24px;flex:none;border-radius:7px;border:2px solid var(--line);display:flex;align-items:center;justify-content:center;color:var(--on)}
+.chk.on{background:var(--accent);border-color:var(--accent)}
+.song.picked{border-color:var(--accent);background:var(--accentbg)}
+.favmark{color:var(--accent);font-size:13px;margin-left:4px}
+.selbar{position:sticky;bottom:8px;z-index:3;display:grid;grid-template-columns:1fr 1fr;align-items:center;gap:8px;padding:12px;background:var(--card);border:1px solid var(--accent);border-radius:14px;box-shadow:0 8px 24px rgba(0,0,0,.5)}
+.selbar .cnt{grid-column:1/-1;font-size:13px;font-weight:800;color:var(--accent)}
+.sorts{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+.sorts button{min-height:34px;padding:0 11px;border-radius:999px;border:1px solid var(--border);color:var(--muted);font-size:12px}
+.sorts button.on{background:var(--accentbg);border-color:var(--accentbg);color:var(--accent);font-weight:800}
+.libbar{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
+.editcard{border-color:var(--line)}
 .progress{display:flex;align-items:center;gap:10px;padding:14px;border-radius:14px;background:var(--accentbg);color:var(--accent);font-size:13px;font-weight:700}
 .spin{width:16px;height:16px;border-radius:50%;border:2px solid var(--accent);border-right-color:transparent;animation:sp 1s linear infinite;flex:none}
 @keyframes sp{to{transform:rotate(360deg)}}
@@ -153,6 +171,10 @@ hr.sep{border:0;border-top:1px solid var(--border);margin:6px 0}
   .pane .ptitle{font-size:12px;color:var(--muted);margin-bottom:10px}
   .twocol{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:24px;align-items:start}
   .inner.widein{max-width:1100px}
+  .folders{grid-template-columns:repeat(4,minmax(0,1fr));gap:14px}
+  .folder{padding:18px}
+  .selbar{grid-template-columns:1fr auto auto auto auto}
+  .selbar .cnt{grid-column:auto}
 }
 </style>
 </head>
@@ -178,6 +200,8 @@ const ICON={
  gear:'<svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1L7 17M17 7l2.1-2.1"/></svg>',
  star:'<svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9z"/></svg>',
  pen:'<svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h4L19 9l-4-4L4 16z"/></svg>',
+ check:'<svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l5 5 9-10"/></svg>',
+ more:'<svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="19" cy="12" r="1.8"/></svg>',
  up:'<svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5M5 12l7-7 7 7"/></svg>'
 };
 
@@ -192,7 +216,7 @@ function save(){try{localStorage.setItem(DATA_STORE,JSON.stringify(db))}catch(e)
 const getKey=()=>{try{return localStorage.getItem(KEY_STORE)||''}catch(e){return ''}};
 const song=()=>db.songs.find(s=>s.id===ui.songId);
 const artistKey=n=>String(n||'').trim().toLowerCase();
-let ui={checkTarget:null,checkDraft:'',screen:'home',from:'home',songId:null,artist:null,tab:'lyrics',pane:'line',talk:'ask',opened:null,search:'',busy:{},progress:{},errors:{},chatLine:null,memoOpen:null};
+let ui={checkTarget:null,checkDraft:'',screen:'home',from:'home',songId:null,artist:null,tab:'lyrics',pane:'line',talk:'ask',opened:null,search:'',busy:{},progress:{},errors:{},chatLine:null,memoOpen:null,prev:null,songMenu:false,undo:null,lib:{view:'artist',sort:'recent',select:false,picked:[],visible:[]}};
 
 /* ---------- Claude API ---------- */
 class AppError extends Error{}
@@ -467,7 +491,8 @@ function origHtml(s,l){const inner=rubyHtml(l);return `<p class="orig" lang="${l
 const pronHtml=l=>db.settings.pron&&l.pronunciation?`<p class="pron">${h(l.pronunciation)}</p>`:'';
 function lineText(s,l){const m=db.settings.mode;return `${m!=='tr'?origHtml(s,l)+pronHtml(l):''}${m!=='orig'?`<p class="tr">${h(l.translation)}</p>`:''}`}
 function songRow(s){
-  return `<button class="song" data-act="open" data-arg="${h(s.id)}"><span class="cover">${ICON.note}</span><span style="min-width:0;flex:1"><span class="t">${h(s.title)}</span><span class="m">${h(s.artist||'아티스트 미입력')}${s.lang?` · ${s.lang==='ja'?'일본어':s.lang==='en'?'영어':'기타'}`:''}${s.analysis?'':' · 분석 전'}</span></span><span aria-hidden="true" style="color:var(--muted2)">›</span></button>`;
+  const sel=ui.lib.select&&(ui.screen==='library'||ui.screen==='artist'),on=sel&&ui.lib.picked.includes(s.id);
+  return `<button class="song${on?' picked':''}" data-act="${sel?'pick':'open'}" data-arg="${h(s.id)}"${sel?` aria-pressed="${on}"`:''}>${sel?`<span class="chk${on?' on':''}">${on?ICON.check:''}</span>`:''}<span class="cover">${ICON.note}</span><span style="min-width:0;flex:1"><span class="t">${h(s.title)}${s.fav?'<span class="favmark" aria-label="즐겨찾기">★</span>':''}</span><span class="m">${h(s.artist||'아티스트 미입력')}${s.lang?` · ${s.lang==='ja'?'일본어':s.lang==='en'?'영어':'기타'}`:''}${s.analysis?'':' · 분석 전'}</span></span>${sel?'':'<span aria-hidden="true" style="color:var(--muted2)">›</span>'}</button>`;
 }
 function busyHtml(key,label){
   if(!ui.busy[key])return '';
@@ -619,6 +644,15 @@ function songHead(s){
   if(db.settings.layout==='E')return `<div class="ehead"><span class="cover">${ICON.note}</span><div style="min-width:0"><div class="t" lang="${langOf(s)}">${h(s.title)}</div><div class="m">${lang} → 한국어 · ${artistBtn||'아티스트 미입력'}</div></div></div>`;
   return `<div class="dhead"><div class="meta">${lang} → 한국어 · ${artistBtn||'아티스트 미입력'}</div><h2 lang="${langOf(s)}">${h(s.title)}</h2></div>`;
 }
+function songMenuHtml(s){
+  if(!ui.songMenu)return '';
+  const artists=[...new Set(db.songs.map(x=>x.artist).filter(Boolean))];
+  return `<div class="card stack editcard" style="margin-top:14px;gap:12px"><h3 style="margin:0">곡 정보</h3>
+   <div class="field"><label for="editTitle">곡명</label><input class="input" id="editTitle" value="${h(s.title)}" autocomplete="off"></div>
+   <div class="field"><label for="editArtist">아티스트</label><input class="input" id="editArtist" list="editArtistList" value="${h(s.artist||'')}" placeholder="비워 두면 '아티스트 미입력' 폴더로 가요" autocomplete="off"><datalist id="editArtistList">${artists.map(a=>`<option value="${h(a)}"></option>`).join('')}</datalist></div>
+   <div class="row"><button class="btn" data-act="songEditSave">저장</button><button class="btn sec" data-act="songMenu">닫기</button></div>
+   <hr class="sep" style="margin:2px 0"><div class="row" style="justify-content:space-between"><p class="sub" style="flex:1;min-width:160px">분석, 하이라이트, 메모, 질문·검증 기록이 함께 지워져요.</p><button class="btn danger sm" data-act="songDelete">이 곡 삭제</button></div></div>`;
+}
 function tabsHtml(list,cur){
   const E=db.settings.layout==='E';
   return `<nav class="${E?'tabsP':'tabsU'}" aria-label="곡 화면 탭">${list.map(([k,t])=>`<button class="${cur===k?'on':''}" data-act="${list===WIDE_TABS?'pane':'tab'}" data-arg="${k}">${t}</button>`).join('')}</nav>`;
@@ -629,7 +663,7 @@ function detailPhone(s){
   else if(ui.tab==='whole')body=wholeTab(s);
   else if(ui.tab==='context')body=contextTab(s);
   else body=talkTab(s);
-  return `<div class="inner">${songHead(s)}${tabsHtml(PHONE_TABS,ui.tab)}<div style="padding-top:14px">${body}</div></div>`;
+  return `<div class="inner">${songHead(s)}${songMenuHtml(s)}${tabsHtml(PHONE_TABS,ui.tab)}<div style="padding-top:14px">${body}</div></div>`;
 }
 function detailWide(s){
   let right;
@@ -637,7 +671,7 @@ function detailWide(s){
   else if(ui.pane==='whole')right=wholeTab(s);
   else if(ui.pane==='context')right=contextTab(s);
   else right=talkTab(s);
-  return `<div class="pane left" id="paneL">${songHead(s)}<div style="padding-top:14px">${lyricsList(s,true)}</div></div>
+  return `<div class="pane left" id="paneL">${songHead(s)}${songMenuHtml(s)}<div style="padding-top:14px">${lyricsList(s,true)}</div></div>
    <div class="pane right" id="paneR">${tabsHtml(WIDE_TABS,ui.pane)}<div style="padding-top:16px">${right}</div></div>`;
 }
 
@@ -669,32 +703,75 @@ function search(){
    <button class="btn full" data-act="create">${getKey()?'등록하고 분석하기':'등록하기 (키 입력 후 분석)'}</button></div>`;
   return isWide()?`<div class="inner widein twocol">${form}${list}</div>`:`<div class="inner stack">${form}<hr class="sep">${list}</div>`;
 }
+const SORTS=[['recent','최근 읽은 순'],['added','최근 등록 순'],['title','이름 순']];
+const songTime=x=>x.openedAt||x.createdAt||0;
+function sortSongs(list){
+  const k=ui.lib.sort;
+  return [...list].sort(k==='title'?(a,b)=>a.title.localeCompare(b.title,'ko'):k==='added'?(a,b)=>(b.createdAt||0)-(a.createdAt||0):(a,b)=>songTime(b)-songTime(a));
+}
+function artistGroups(){
+  const g={};
+  db.songs.forEach(x=>{const k=artistKey(x.artist);(g[k]=g[k]||{key:k,name:x.artist||'',songs:[]}).songs.push(x)});
+  const list=Object.values(g),k=ui.lib.sort;
+  const val=a=>k==='added'?Math.max(...a.songs.map(x=>x.createdAt||0)):Math.max(...a.songs.map(songTime));
+  list.sort((a,b)=>(a.key==='')-(b.key==='')||(k==='title'?a.name.localeCompare(b.name,'ko'):val(b)-val(a)));
+  return list;
+}
+const sortBar=()=>`<div class="sorts" role="group" aria-label="정렬">${SORTS.map(([k,t])=>`<button class="${ui.lib.sort===k?'on':''}" data-act="libSort" data-arg="${k}" aria-pressed="${ui.lib.sort===k}">${t}</button>`).join('')}</div>`;
+const selectBtn=()=>`<button class="btn sec sm" data-act="libSelect">${ui.lib.select?'선택 끝내기':'선택'}</button>`;
+function selBar(){
+  if(!ui.lib.select)return '';
+  const n=ui.lib.picked.length,allOn=n&&ui.lib.visible.every(id=>ui.lib.picked.includes(id));
+  return `<div class="selbar"><span class="cnt">${n}곡 선택됨</span>
+   <button class="btn sec sm" data-act="pickAll">${allOn?'선택 해제':'모두 선택'}</button>
+   <button class="btn sec sm" data-act="pickedFav" ${n?'':'disabled'}>★ 즐겨찾기</button>
+   <button class="btn sec sm" data-act="pickedMove" ${n?'':'disabled'}>아티스트 바꾸기</button>
+   <button class="btn danger sm" data-act="pickedDelete" ${n?'':'disabled'}>삭제</button></div>`;
+}
+function songList(list,emptyHtml){
+  ui.lib.visible=list.map(x=>x.id);
+  return list.length?`<div class="${isWide()?'twocol':'stack'}" style="gap:8px">${list.map(songRow).join('')}</div>`:emptyHtml;
+}
 function library(){
-  const saved=db.songs.filter(s=>s.saved);
-  const nNotes=Object.values(db.notes).filter(v=>v&&v.trim()).length;
-  const groups={};db.songs.forEach(s=>{const k=artistKey(s.artist)||'_';(groups[k]=groups[k]||{name:s.artist||'아티스트 미입력',songs:[]}).songs.push(s)});
-  return `<div class="inner ${isWide()?'widein':''} stack"><div><h2 class="h2">보관함</h2><p class="sub">저장한 노래와 아티스트별 노트를 이어서 읽으세요.</p></div>
-   <div class="row"><span class="tag">보관한 곡 ${saved.length}</span><span class="tag">하이라이트 ${Object.keys(db.marks).length}</span><span class="tag">메모 ${nNotes}</span><span class="tag">아티스트 노트 ${Object.keys(db.artists).length}</span></div>
-   ${saved.length?`<div class="${isWide()?'twocol':'stack'}" style="gap:8px">${saved.map(songRow).join('')}</div>`:'<div class="empty"><strong>보관한 노래가 없어요</strong>곡 화면 위쪽의 "보관하기"를 눌러 보세요.</div>'}
-   <hr class="sep"><h3 style="margin:0;font-size:15px">아티스트별</h3>
-   ${Object.entries(groups).map(([k,g])=>`<div class="card"><div class="row" style="justify-content:space-between"><h3 style="margin:0">${h(g.name)}</h3>${k!=='_'?`<button class="btn sec sm" data-act="artist" data-arg="${h(g.name)}">아티스트 노트${db.artists[k]?'':' 만들기'}</button>`:''}</div><p style="color:var(--muted);margin-top:4px">${g.songs.map(s=>h(s.title)).join(' · ')}</p></div>`).join('')||'<div class="empty">등록한 곡이 없어요.</div>'}</div>`;
+  const v=ui.lib.view,favs=db.songs.filter(x=>x.fav),groups=artistGroups();
+  const nNotes=Object.values(db.notes).filter(x=>x&&x.trim()).length;
+  const views=[['artist','가수별'],['all','전체 곡'],['fav','즐겨찾기']];
+  let body;
+  if(!db.songs.length)body='<div class="empty"><strong>등록한 곡이 없어요</strong>"찾기·등록"에서 가사를 붙여넣어 첫 곡을 등록해 보세요.</div>';
+  else if(v==='artist'){
+    ui.lib.visible=[];
+    body=`<div class="folders">${groups.map(g=>{const ready=g.songs.filter(x=>x.analysis).length,note=g.key&&db.artists[g.key];
+      return `<button class="folder" data-act="artist" data-arg="${h(g.name)}"><span class="av${g.key?'':' none'}" aria-hidden="true">${g.key?h([...g.name.trim()][0].toUpperCase()):'?'}</span><span style="min-width:0;width:100%"><span class="n">${g.key?h(g.name):'아티스트 미입력'}</span><span class="c">곡 ${g.songs.length}${ready<g.songs.length?` · 분석 ${ready}`:''}</span></span>${note?'<span class="tag">아티스트 노트</span>':''}</button>`}).join('')}</div>`;
+  }else{
+    const list=sortSongs(v==='fav'?favs:db.songs);
+    body=songList(list,v==='fav'?'<div class="empty"><strong>즐겨찾기한 곡이 없어요</strong>곡 화면 위쪽의 "☆ 즐겨찾기"를 누르거나, 여기서 "선택"으로 여러 곡을 한 번에 추가하세요.</div>':'');
+  }
+  return `<div class="inner ${isWide()?'widein':''} stack"><div><h2 class="h2">보관함</h2><p class="sub">곡 ${db.songs.length}개 · 아티스트 ${groups.filter(g=>g.key).length}명</p></div>
+   <div class="row"><span class="tag">즐겨찾기 ${favs.length}</span><span class="tag">하이라이트 ${Object.keys(db.marks).length}</span><span class="tag">메모 ${nNotes}</span><span class="tag">아티스트 노트 ${Object.keys(db.artists).length}</span></div>
+   <div class="seg" role="group" aria-label="보기 방식">${views.map(([k,t])=>`<button class="${v===k?'on':''}" data-act="libView" data-arg="${k}" aria-pressed="${v===k}">${t}</button>`).join('')}</div>
+   ${db.songs.length?`<div class="libbar">${sortBar()}${v==='artist'?'':selectBtn()}</div>`:''}
+   ${body}${v==='artist'?'':selBar()}</div>`;
 }
 function artistScreen(){
-  const name=ui.artist,k=artistKey(name),key='artist'+k,a=db.artists[k];
-  const songs=db.songs.filter(s=>artistKey(s.artist)===k),ready=songs.filter(s=>s.analysis);
-  const listHtml=`<div class="stack"><div class="caps">등록한 곡 ${songs.length}개 · 분석 완료 ${ready.length}개</div>${songs.map(songRow).join('')}<button class="btn sec full" data-act="newSongFor" data-arg="${h(name)}">＋ 이 아티스트의 곡 등록</button></div>`;
-  const note=`<div class="stack">${busyHtml(key,'아티스트 노트 작성 중')}${errHtml(key)}
+  const name=ui.artist||'',k=artistKey(name),key='artist'+k,a=k?db.artists[k]:null;
+  const songs=db.songs.filter(x=>artistKey(x.artist)===k),ready=songs.filter(x=>x.analysis);
+  const title=k?h(name):'아티스트 미입력';
+  const head=`<div class="stack" style="gap:10px"><h2 class="h2">${title}</h2>
+   <div class="row"><span class="caps" style="flex:1">곡 ${songs.length}개 · 분석 완료 ${ready.length}개</span>
+   <button class="btn sec sm" data-act="artistRename">${k?'이름 바꾸기':'아티스트 지정'}</button>${songs.length?'<button class="btn danger sm" data-act="artistDelete">폴더 삭제</button>':''}</div></div>`;
+  const listHtml=`<div class="stack"><div class="libbar">${sortBar()}${songs.length?selectBtn():''}</div>${songList(sortSongs(songs),'<div class="empty">이 폴더에 곡이 없어요.</div>')}${selBar()}<button class="btn sec full" data-act="newSongFor" data-arg="${h(name)}">＋ ${k?'이 아티스트의 ':''}곡 등록</button></div>`;
+  const note=!k?`<div class="notice">아티스트를 입력하지 않은 곡들이에요. "선택"으로 곡을 고른 뒤 "아티스트 바꾸기"를 누르면 가수 폴더로 옮길 수 있어요.</div>`:`<div class="stack"><h3 style="margin:0;font-size:15px">아티스트 노트</h3>${busyHtml(key,'아티스트 노트 작성 중')}${errHtml(key)}
    ${a?`<div class="card"><div class="row" style="margin-bottom:8px"><span class="tag">${h(modelName(a.model))} · 곡 ${a.songCount}개 기준</span></div><h3>가사 세계</h3><p>${h(a.overview)}</p></div>
      <div class="card"><h3>반복되는 주제</h3>${(a.themes||[]).map(t=>`<p><strong style="color:var(--text)">${h(t.title)}</strong>\n${h(t.detail)}\n<span style="color:var(--muted)">${h((t.songs||[]).join(' · '))}</span></p>`).join('')}</div>
      <div class="card"><h3>반복되는 이미지와 단어</h3>${(a.motifs||[]).map(m=>`<p><strong style="color:var(--text)">${h(m.motif)}</strong> · ${h(m.meaning)}\n<span style="color:var(--muted)">${h((m.songs||[]).join(' · '))}</span></p>`).join('')}</div>
      <div class="card"><h3>화자와 말투의 경향</h3><p>${h(a.voice)}</p></div>
      <div class="card"><h3>곡 사이의 변화</h3><p>${h(a.change)}</p><p class="basis" style="margin-top:10px">${h(a.basis)}</p></div>
-     ${a.songCount<ready.length?`<div class="notice">노트를 만든 뒤 분석한 곡이 ${ready.length-a.songCount}개 늘었어요. 다시 만들면 반영됩니다.</div>`:''}`
+     ${a.songCount!==ready.length?`<div class="notice">노트를 만들 때는 분석한 곡이 ${a.songCount}개였고 지금은 ${ready.length}개예요. 다시 만들면 반영됩니다.</div>`:''}`
    :(ui.busy[key]?'':`<div class="empty"><strong>아티스트 노트가 아직 없어요</strong>등록한 곡들의 가사를 함께 읽고, 반복되는 주제와 이미지, 화자의 경향을 찾아 줍니다. 곡이 2개 이상이면 더 의미 있어요.</div>`)}
    <button class="btn full" data-act="artistNote" data-arg="${h(name)}" ${ui.busy[key]||!ready.length?'disabled':''}>${a?'다시 만들기':'아티스트 노트 만들기'} · ${h(modelName(db.settings.model))}</button>
    ${ready.length?'':'<p class="sub">분석이 끝난 곡이 있어야 만들 수 있어요.</p>'}</div>`;
-  return isWide()?`<div class="inner widein"><h2 class="h2" style="margin-bottom:16px">${h(name)}</h2><div class="twocol">${note}${listHtml}</div></div>`
-    :`<div class="inner stack"><h2 class="h2">${h(name)}</h2>${note}<hr class="sep">${listHtml}</div>`;
+  return isWide()?`<div class="inner widein stack">${head}<div class="twocol">${listHtml}${note}</div></div>`
+    :`<div class="inner stack">${head}${listHtml}<hr class="sep">${note}</div>`;
 }
 function settings(){
   const key=getKey(),st=db.settings;
@@ -730,8 +807,8 @@ function render(keep){
   $('rail').innerHTML=`<div class="logo">가사<br>노트</div>${NAV.map(([k,t,i])=>`<button class="${navOn(k)?'on':''}" data-act="go" data-arg="${k}">${i}${t}</button>`).join('')}`;
   const back=(ui.screen==='detail'||ui.screen==='artist')?`<button class="iconbtn" data-act="back" aria-label="뒤로">${ICON.back}</button>`:'';
   $('top').innerHTML=s
-    ?`${back}<h1>${wide?h(s.title):'가사 노트'}</h1><button class="chip" data-act="save" aria-pressed="${!!s.saved}">${s.saved?'보관됨':'보관하기'}</button><button class="chip" data-act="layout" data-arg="${db.settings.layout==='D'?'E':'D'}" aria-label="화면 방식 바꾸기">화면 ${db.settings.layout}</button>${wide?`<button class="chip" data-act="go" data-arg="settings"><span class="dot"></span>${h(modelName(db.settings.model))}</button>`:''}`
-    :`${back}<h1 style="${back?'':'padding-left:8px'}">${ui.screen==='artist'?'아티스트 노트':'가사 노트'}</h1><button class="chip" data-act="go" data-arg="settings"><span class="dot"></span>${h(modelName(db.settings.model))}</button>`;
+    ?`${back}<h1>${wide?h(s.title):'가사 노트'}</h1><button class="chip" data-act="fav" aria-pressed="${!!s.fav}">${s.fav?'★':'☆'} 즐겨찾기</button><button class="chip" data-act="layout" data-arg="${db.settings.layout==='D'?'E':'D'}" aria-label="화면 방식 바꾸기">화면 ${db.settings.layout}</button>${wide?`<button class="chip" data-act="go" data-arg="settings"><span class="dot"></span>${h(modelName(db.settings.model))}</button>`:''}<button class="iconbtn" data-act="songMenu" aria-label="곡 정보 수정·삭제" aria-expanded="${!!ui.songMenu}">${ICON.more}</button>`
+    :`${back}<h1 style="${back?'':'padding-left:8px'}">${ui.screen==='artist'?'아티스트':'가사 노트'}</h1><button class="chip" data-act="go" data-arg="settings"><span class="dot"></span>${h(modelName(db.settings.model))}</button>`;
   const split=wide&&s;
   c.className='content'+(split?' split':'');
   c.innerHTML=s?(wide?detailWide(s):detailPhone(s)):({home,search,library,settings,artist:artistScreen}[ui.screen]||home)();
@@ -744,6 +821,30 @@ function render(keep){
   if($('paneR'))$('paneR').scrollTop=keep===true?ys.r:0;
 }
 function toast(t){const el=$('toast');el.textContent=t;el.classList.add('show');clearTimeout(toast.t);toast.t=setTimeout(()=>el.classList.remove('show'),2600)}
+function toastUndo(t){const el=$('toast');el.innerHTML=`${h(t)}<button class="tundo" data-act="undo">되돌리기</button>`;el.classList.add('show');clearTimeout(toast.t);toast.t=setTimeout(()=>{el.classList.remove('show');ui.undo=null},8000)}
+function snapshot(){ui.undo=JSON.stringify(db)}
+function dropOrphanNotes(){Object.keys(db.artists).forEach(k=>{if(!db.songs.some(x=>artistKey(x.artist)===k))delete db.artists[k]})}
+function deleteSongs(ids){
+  const n=ids.length;if(!n)return false;
+  const one=n===1?db.songs.find(x=>x.id===ids[0]):null;
+  if(!confirm(`${one?`"${one.title}"을(를)`:`곡 ${n}개를`} 삭제할까요?
+분석, 하이라이트, 메모, 질문·검증 기록이 함께 지워집니다. 곡이 하나도 남지 않는 아티스트의 노트도 지워져요.`))return false;
+  snapshot();
+  db.songs=db.songs.filter(x=>!ids.includes(x.id));
+  ids.forEach(id=>{const pre=id+'-';[db.marks,db.notes].forEach(o=>Object.keys(o).forEach(k=>{if(k.startsWith(pre))delete o[k]}))});
+  dropOrphanNotes();ui.lib.picked=[];ui.lib.select=false;save();
+  toastUndo(n===1?'곡을 삭제했어요':`곡 ${n}개를 삭제했어요`);return true;
+}
+function canonicalArtist(name,exclude){const k=artistKey(name);if(!k)return '';const ex=db.songs.find(x=>!exclude.includes(x.id)&&artistKey(x.artist)===k);return ex?ex.artist:name.trim()}
+function moveSongs(ids,name){
+  snapshot();const fin=canonicalArtist(name,ids);
+  const oldKeys=[...new Set(db.songs.filter(x=>ids.includes(x.id)).map(x=>artistKey(x.artist)))];
+  db.songs.forEach(x=>{if(ids.includes(x.id))x.artist=fin});
+  // 폴더 전체를 옮긴 경우 노트를 새 이름으로 가져감
+  const nk=artistKey(fin);
+  oldKeys.forEach(ok=>{if(ok&&ok!==nk&&db.artists[ok]&&!db.songs.some(x=>artistKey(x.artist)===ok)){if(nk&&!db.artists[nk])db.artists[nk]=db.artists[ok];delete db.artists[ok]}});
+  dropOrphanNotes();save();return fin;
+}
 
 /* ---------- 동작 ---------- */
 function openCheck(target,draft){
@@ -753,10 +854,38 @@ function openCheck(target,draft){
   setTimeout(()=>{const el=$('checkInput');if(el){el.focus();el.setSelectionRange(el.value.length,el.value.length)}},60);
 }
 const act={
-  go(a){ui.screen=a;render()},
-  open(id){const s=db.songs.find(x=>x.id===id);if(!s)return;if(ui.screen!=='detail'&&ui.screen!=='artist')ui.from=ui.screen;ui.songId=id;ui.screen='detail';ui.tab='lyrics';ui.pane='line';ui.opened=null;ui.chatLine=null;ui.memoOpen=null;s.openedAt=Date.now();save();render()},
-  back(){ui.screen=ui.from||'home';render()},
-  artist(name){if(ui.screen!=='detail'&&ui.screen!=='artist')ui.from=ui.screen;ui.artist=name;ui.screen='artist';render()},
+  go(a){ui.screen=a;ui.lib.select=false;ui.lib.picked=[];render()},
+  open(id){const s=db.songs.find(x=>x.id===id);if(!s)return;if(ui.screen!=='detail'&&ui.screen!=='artist')ui.from=ui.screen;ui.prev=ui.screen==='artist'?'artist':null;ui.songMenu=false;ui.songId=id;ui.screen='detail';ui.tab='lyrics';ui.pane='line';ui.opened=null;ui.chatLine=null;ui.memoOpen=null;s.openedAt=Date.now();save();render()},
+  back(){if(ui.screen==='detail'&&ui.prev==='artist'&&(ui.artist===''||db.songs.some(x=>artistKey(x.artist)===artistKey(ui.artist)))){ui.screen='artist';ui.prev=null}else ui.screen=ui.from||'home';ui.lib.select=false;ui.lib.picked=[];render()},
+  artist(name){if(ui.screen!=='detail'&&ui.screen!=='artist')ui.from=ui.screen;ui.artist=name||'';ui.screen='artist';ui.lib.select=false;ui.lib.picked=[];render()},
+  libView(v){ui.lib.view=v;ui.lib.select=false;ui.lib.picked=[];render()},
+  libSort(k){ui.lib.sort=k;render(true)},
+  libSelect(){ui.lib.select=!ui.lib.select;ui.lib.picked=[];render(true)},
+  pick(id){const p=ui.lib.picked,i=p.indexOf(id);if(i>=0)p.splice(i,1);else p.push(id);render(true)},
+  pickAll(){const v=ui.lib.visible,all=v.length&&v.every(id=>ui.lib.picked.includes(id));ui.lib.picked=all?[]:[...v];render(true)},
+  pickedFav(){const ids=ui.lib.picked,ss=db.songs.filter(x=>ids.includes(x.id)),on=!ss.every(x=>x.fav);ss.forEach(x=>x.fav=on);save();ui.lib.select=false;ui.lib.picked=[];render(true);toast(on?`${ss.length}곡을 즐겨찾기했어요`:`${ss.length}곡을 즐겨찾기에서 뺐어요`)},
+  pickedMove(){const ids=[...ui.lib.picked];if(!ids.length)return;const v=prompt(`곡 ${ids.length}개를 어느 아티스트로 옮길까요?
+이미 있는 이름을 쓰면 그 폴더로 합쳐지고, 비워 두면 '아티스트 미입력'으로 갑니다.`,'');if(v===null)return;
+    const fin=moveSongs(ids,v);ui.lib.select=false;ui.lib.picked=[];render(true);toastUndo(`${fin||'아티스트 미입력'}(으)로 옮겼어요`)},
+  pickedDelete(){if(deleteSongs([...ui.lib.picked]))render(true)},
+  undo(){if(!ui.undo)return;db=JSON.parse(ui.undo);ui.undo=null;save();$('toast').classList.remove('show');if(ui.screen==='detail'&&!song())ui.screen=ui.from||'library';render(true);toast('되돌렸어요')},
+  fav(){const s=song();if(!s)return;s.fav=!s.fav;save();render(true);toast(s.fav?'즐겨찾기에 추가했어요':'즐겨찾기에서 뺐어요')},
+  songMenu(){ui.songMenu=!ui.songMenu;render(true);if(ui.songMenu){const el=$('editTitle');if(el)el.focus()}},
+  songEditSave(){const s=song();if(!s)return;const t=$('editTitle').value.trim(),ar=$('editArtist').value;if(!t){toast('곡명을 입력하세요.');return}
+    const changedArtist=artistKey(ar)!==artistKey(s.artist);
+    if(changedArtist)moveSongs([s.id],ar);else{snapshot();s.artist=ar.trim()?canonicalArtist(ar,[s.id])||ar.trim():'';save()}
+    s.title=t;save();ui.songMenu=false;if(changedArtist){ui.artist=s.artist;}render(true);toastUndo('곡 정보를 저장했어요')},
+  songDelete(){const s=song();if(!s)return;if(deleteSongs([s.id])){ui.songMenu=false;ui.screen=ui.prev==='artist'&&db.songs.some(x=>artistKey(x.artist)===artistKey(ui.artist))?'artist':(ui.from||'library');render()}},
+  artistRename(){const old=ui.artist||'',k=artistKey(old);const v=prompt(k?`'${old}'의 새 이름을 입력하세요.
+이미 있는 아티스트 이름을 쓰면 두 폴더가 합쳐집니다.`:'이 곡들을 어느 아티스트로 옮길까요?',old);if(v===null)return;
+    const nk=artistKey(v),ids=db.songs.filter(x=>artistKey(x.artist)===k).map(x=>x.id);
+    if(nk===k&&v.trim()===old)return;
+    const merge=nk&&nk!==k&&db.songs.some(x=>artistKey(x.artist)===nk);
+    if(merge&&!confirm(`이미 있는 '${canonicalArtist(v,ids)}' 폴더와 합칠까요?${db.artists[nk]&&db.artists[k]?'\n아티스트 노트는 합쳐지는 쪽의 것을 남깁니다.':''}`))return;
+    let fin;
+    if(nk===k){snapshot();fin=v.trim();db.songs.forEach(x=>{if(ids.includes(x.id))x.artist=fin});save()}else fin=moveSongs(ids,v);
+    ui.artist=fin;render(true);toastUndo(merge?`'${fin}' 폴더로 합쳤어요`:'이름을 바꿨어요')},
+  artistDelete(){const k=artistKey(ui.artist),ids=db.songs.filter(x=>artistKey(x.artist)===k).map(x=>x.id);if(deleteSongs(ids)){ui.screen='library';render()}},
   artistNote(name){artistNote(name)},
   newSong(){ui.screen='search';render();setTimeout(()=>{const el=$('newTitle');if(el)el.focus()},60)},
   newSongFor(name){ui.screen='search';render();setTimeout(()=>{$('newArtist').value=name;$('newTitle').focus()},60)},
@@ -765,7 +894,7 @@ const act={
     if(!title||!raw){toast('곡명과 가사를 입력하세요.');return}
     if(raw.length>12000){toast('가사가 너무 깁니다. 12,000자 이하로 나눠서 등록하세요.');return}
     const known=db.songs.find(s=>artistKey(s.artist)===artistKey(artist));
-    const s={id:'s'+Date.now().toString(36),title,artist:known?known.artist:artist,raw,createdAt:Date.now(),saved:true};
+    const s={id:'s'+Date.now().toString(36),title,artist:known?known.artist:artist,raw,createdAt:Date.now()};
     db.songs.unshift(s);save();act.open(s.id);
     if(getKey())analyze(s);
   },
@@ -806,7 +935,6 @@ const act={
     const t=ui.checkTarget;ui.checkDraft='';checkInterpretation(s,q,t)},
   checkFollow(id){const s=song(),c=(s.checks||[]).find(x=>x.id===id);if(c)openCheck(ui.checkTarget,c.followup)},
   checkDel(id){const s=song();if(s&&confirm('이 검증 결과를 지울까요?')){s.checks=(s.checks||[]).filter(x=>x.id!==id);save();render(true)}},
-  save(){const s=song();if(!s)return;s.saved=!s.saved;save();render(true);toast(s.saved?'보관함에 저장했어요':'보관함에서 뺐어요')},
   layout(a){db.settings.layout=a;save();render(ui.screen==='detail'?true:false)},
   model(a){if(MODELS[a]){db.settings.model=a;save();render(true)}},
   saveKey(){const v=$('keyInput').value.trim();if(!/^sk-ant-[A-Za-z0-9_-]{20,}$/.test(v)){toast('API 키 형식이 아닙니다. sk-ant-로 시작하는 키를 붙여넣으세요.');return}
