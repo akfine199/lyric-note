@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-G1Mp9A7K01vxzf+YvgFgXXKsK60HAlvn4KyICbtUHZk='; style-src 'unsafe-inline'; connect-src https://api.anthropic.com; frame-src https://www.youtube.com https://open.spotify.com; img-src 'self' data:; manifest-src 'self'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-Zabw7AWEhXomB7+aHVRnUDKYn+gB96kBc2vDVWPotlY='; style-src 'unsafe-inline'; connect-src https://api.anthropic.com; frame-src https://www.youtube.com https://open.spotify.com; img-src 'self' data:; manifest-src 'self'; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
 <meta name="theme-color" content="#0D1018">
 <meta name="mobile-web-app-capable" content="yes">
@@ -528,6 +528,26 @@ const DEEP_SYS=`당신은 J-POP과 팝송을 깊이 풀어 주는 음악 칼럼�
 - enjoy.points: 들을 때 주목할 포인트 4~6개(구간이나 가사 기준).
 - expressions: 노래 속 표현 3~5개. reading은 히라가나(영어 곡이면 빈 문자열), meaning은 뜻, feel은 이 노래에서의 느낌.
 - closing: 마무리 1~2문장.`;
+const DEEP_PART_A=['glance','background','flow','devices','people','debates','closing'];
+const DEEP_PART_B=['keyLines','music','enjoy','expressions'];
+const pickSchema=keys=>obj(Object.fromEntries(keys.map(k=>[k,DEEP_SCHEMA.properties[k]])));
+async function deepPart(model,keys,user,onProgress){
+  const sys=`${DEEP_SYS}\n\n${RULES}\n\n이번 응답에서는 구성 중 다음 항목만 씁니다: ${keys.join(', ')}. 나머지 항목은 다른 곳에서 따로 씁니다.`;
+  const base={model,effort:'high',maxTokens:32000,messages:[{role:'user',content:user}],onProgress};
+  try{
+    const r=await claude({...base,schema:pickSchema(keys),system:sys});
+    checkStop(r);
+    return {model:r.model,data:parseJSON(r.text)};
+  }catch(e){
+    if(!(e instanceof AppError)||!/grammar|schema/i.test(e.message))throw e;
+    // 형식 강제가 거절되면 형식 설명만 주고 JSON을 받는다
+    const shape=JSON.stringify(pickSchema(keys));
+    const r=await claude({...base,system:`${sys}\n\n출력은 아래 JSON 스키마를 따르는 JSON 객체 하나만 씁니다. 코드 블록 표시나 다른 말은 붙이지 않습니다.\n${shape}`});
+    checkStop(r);
+    const t=r.text,i=t.indexOf('{'),j=t.lastIndexOf('}');
+    return {model:r.model,data:parseJSON(i>=0&&j>i?t.slice(i,j+1):t)};
+  }
+}
 function deepLyrics(s){
   const lines=s.analysis?allLines(s).map(l=>l.original):splitLines(s.raw);
   return lines.map((l,i)=>`${i+1}. ${l}`).join('\n');
@@ -553,12 +573,22 @@ function deepRead(s,model,refresh){
       s.deepDraft={notes,sources,researchedAt};save();
     }
     ui.deepPhase[s.id]='2/2 리포트 쓰는 중';render(true);
-    const r=await claude({model,effort:'high',schema:DEEP_SCHEMA,maxTokens:64000,system:`${DEEP_SYS}\n\n${RULES}`,
-      messages:[{role:'user',content:`곡명: ${s.title}\n아티스트: ${s.artist||'모름'}\n\n[가사]\n${deepLyrics(s)}\n\n[조사 자료] (문장 끝의 [번호]가 출처 번호)\n${notes||'자료 없음'}\n\n[출처 목록]\n${sources.map((x,i)=>`${i+1}. ${x.title}`).join('\n')||'없음'}`}],
-      onProgress:t=>showProgress(key,'2/2 리포트 쓰는 중',t)});
-    checkStop(r);
-    const d=parseJSON(r.text);
-    s.deep={model:r.model,at:Date.now(),researchedAt,notes,sources,data:d};
+    // 스키마가 한 번에 너무 크면 API가 거절하므로 두 부분으로 나눠 동시에 쓴다. 끝난 부분은 바로 저장해 두었다가 재시도 때 건너뛴다.
+    if(!s.deepDraft||s.deepDraft.researchedAt!==researchedAt)s.deepDraft={notes,sources,researchedAt};
+    const dr=s.deepDraft;
+    if(!dr.parts||dr.parts.model!==model)dr.parts={model};
+    const user=`곡명: ${s.title}\n아티스트: ${s.artist||'모름'}\n\n[가사]\n${deepLyrics(s)}\n\n[조사 자료] (문장 끝의 [번호]가 출처 번호)\n${notes||'자료 없음'}\n\n[출처 목록]\n${sources.map((x,i)=>`${i+1}. ${x.title}`).join('\n')||'없음'}`;
+    const got={};let served=model;
+    const prog=()=>showProgress(key,'2/2 리포트 쓰는 중',' '.repeat(Object.values(got).reduce((a,b)=>a+b,0)));
+    const part=async(name,keys)=>{
+      if(dr.parts[name])return dr.parts[name];
+      const r=await deepPart(model,keys,user,t=>{got[name]=t.length;prog()});
+      dr.parts[name]=r.data;served=r.model;save();
+      return r.data;
+    };
+    const [a,b]=await Promise.all([part('a',DEEP_PART_A),part('b',DEEP_PART_B)]);
+    const d={...a,...b};
+    s.deep={model:served,at:Date.now(),researchedAt,notes,sources,data:d};
     delete s.deepDraft;
     delete ui.deepPhase[s.id];
   }).finally(()=>{delete ui.deepPhase[s.id]});
