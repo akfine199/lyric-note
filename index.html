@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-gs61DodY5kwUsQPtq0ouzOYSvDbx3jaf86AhnxxbXsU='; style-src 'unsafe-inline'; connect-src https://api.anthropic.com; frame-src https://www.youtube-nocookie.com https://open.spotify.com; img-src 'self' data:; manifest-src 'self'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-b6V/ydKleRj1VlmWZhNdEmqGjGx87+zqHgUjplnxTkA='; style-src 'unsafe-inline'; connect-src https://api.anthropic.com; frame-src https://www.youtube.com https://open.spotify.com; img-src 'self' data:; manifest-src 'self'; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
 <meta name="theme-color" content="#0D1018">
 <meta name="mobile-web-app-capable" content="yes">
@@ -85,6 +85,7 @@ a.btn{display:inline-flex;align-items:center;justify-content:center;text-decorat
 .dock[hidden]{display:none}
 .dock .dhd{display:flex;align-items:center;gap:4px;padding:4px 6px 4px 12px}
 .dock .dt{flex:1;min-width:0;font-size:12px;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.dock .dhd button.on{color:var(--accent);font-weight:800}
 .dock .dhd button,.dock .dhd a{min-height:34px;padding:0 9px;border-radius:9px;font-size:12px;color:var(--soft);text-decoration:none;display:inline-flex;align-items:center}
 .dock iframe{display:block;width:100%;border:0}
 .dock .yt iframe{aspect-ratio:16/9;height:auto}
@@ -239,7 +240,7 @@ function save(){try{localStorage.setItem(DATA_STORE,JSON.stringify(db))}catch(e)
 const getKey=()=>{try{return localStorage.getItem(KEY_STORE)||''}catch(e){return ''}};
 const song=()=>db.songs.find(s=>s.id===ui.songId);
 const artistKey=n=>String(n||'').trim().toLowerCase();
-let ui={checkTarget:null,checkDraft:'',screen:'home',from:'home',songId:null,artist:null,tab:'lyrics',pane:'line',talk:'ask',opened:null,search:'',busy:{},progress:{},errors:{},chatLine:null,memoOpen:null,prev:null,songMenu:false,undo:null,mediaEdit:false,playing:null,found:{},lib:{view:'artist',sort:'recent',select:false,picked:[],visible:[],q:''}};
+let ui={checkTarget:null,checkDraft:'',screen:'home',from:'home',songId:null,artist:null,tab:'lyrics',pane:'line',talk:'ask',opened:null,search:'',busy:{},progress:{},errors:{},chatLine:null,memoOpen:null,prev:null,songMenu:false,undo:null,mediaEdit:false,linkEdit:null,playing:null,found:{},lib:{view:'artist',sort:'recent',select:false,picked:[],visible:[],q:''}};
 
 /* ---------- Claude API ---------- */
 class AppError extends Error{}
@@ -708,41 +709,84 @@ function parseMedia(u){
   return null;
 }
 const ytOk=m=>m&&YT_ID.test(m.yt||''),spOk=m=>m&&m.sp&&SP_ID.test(m.sp.id||'')&&SP_TYPE.test(m.sp.type||'');
+const linkOk=l=>l&&(l.kind==='yt'?YT_ID.test(l.mid||''):l.kind==='sp'&&SP_ID.test(l.mid||'')&&SP_TYPE.test(l.type||''));
+const linkMedia=l=>l.kind==='yt'?{yt:l.mid}:{sp:{type:l.type,id:l.mid}};
+const linkUrl=l=>l.kind==='yt'?`https://www.youtube.com/watch?v=${l.mid}`:`https://open.spotify.com/${l.type}/${l.mid}`;
+const linkName=l=>l.label||(l.kind==='yt'?'유튜브 영상':`스포티파이 ${l.type==='track'?'곡':l.type==='album'?'앨범':'플레이리스트'}`);
+function songLinks(s){
+  if(!Array.isArray(s.links)){const m=s.media||{},L=[];
+    if(ytOk(m))L.push({id:'ly'+m.yt,kind:'yt',mid:m.yt,label:''});
+    if(spOk(m))L.push({id:'ls'+m.sp.id,kind:'sp',mid:m.sp.id,type:m.sp.type,label:''});
+    s.links=L}
+  return s.links.filter(linkOk);
+}
+const isDefault=(s,l)=>{const m=s.media||{};return l.kind==='yt'?m.yt===l.mid:!!(m.sp&&m.sp.id===l.mid)};
+const defaultLink=(s,kind)=>songLinks(s).find(l=>l.kind===kind&&isDefault(s,l));
+function addLink(s,p,label){
+  songLinks(s);let l=s.links.find(x=>x.kind===p.kind&&x.mid===p.id);
+  if(!l){l={id:'l'+Date.now().toString(36)+Math.random().toString(36).slice(2,6),kind:p.kind,mid:p.id,label:String(label||'').trim().slice(0,60)};if(p.type)l.type=p.type;s.links.push(l)}
+  if(!defaultLink(s,l.kind))s.media=Object.assign({},s.media,linkMedia(l));
+  return l;
+}
+function playLink(s,l){s.media=Object.assign({},s.media,linkMedia(l));save();openDock(s,l);render(true)}
+const isPlaying=(s,l)=>!!(ui.playing&&ui.playing.songId===s.id&&ui.playing.linkKey===l.kind+l.mid);
 function listenHtml(s){
-  const m=s.media||{},q=encodeURIComponent(`${s.artist||''} ${s.title}`.trim()),has=ytOk(m)||spOk(m);
-  return `<div class="listen">${ytOk(m)?'<button class="btn sm" data-act="play" data-arg="yt">▶ 유튜브</button>':''}${spOk(m)?'<button class="btn sm" data-act="play" data-arg="sp">▶ 스포티파이</button>':''}
-   <button class="btn sec sm" data-act="findMedia" ${ui.busy[s.id+'find']?'disabled':''}>${has?'다른 영상 찾기':'🔍 들을 곳 찾기'}</button>
-   <button class="btn sec sm" data-act="mediaEdit" aria-expanded="${ui.mediaEdit}">${has?'링크 관리':'링크 직접 연결'}</button></div>
-  ${busyHtml(s.id+'find','유튜브와 스포티파이에서 찾는 중')}${errHtml(s.id+'find')}${foundHtml(s,q)}
-  ${ui.mediaEdit?`<div class="card stack editcard" style="margin-top:12px;gap:10px"><h3 style="margin:0">재생 링크 연결</h3>
-   <p class="sub">유튜브나 스포티파이 앱에서 곡을 찾아 "공유 → 링크 복사"를 누른 뒤 붙여넣으세요. 연결하면 이 화면에서 바로 재생할 수 있어요.</p>
-   <div class="field"><label class="sr" for="mediaInput">링크</label><input class="input" id="mediaInput" placeholder="https://youtu.be/… 또는 https://open.spotify.com/track/…" autocomplete="off" autocapitalize="off" spellcheck="false"></div>
-   <div class="row"><button class="btn" data-act="mediaSave">연결</button><button class="btn sec" data-act="mediaEdit">닫기</button></div>
-   ${ytOk(m)?`<div class="row" style="justify-content:space-between"><span class="sub">유튜브 연결됨</span><button class="btn danger sm" data-act="mediaDel" data-arg="yt">연결 해제</button></div>`:''}
-   ${spOk(m)?`<div class="row" style="justify-content:space-between"><span class="sub">스포티파이 연결됨 (${h(m.sp.type)})</span><button class="btn danger sm" data-act="mediaDel" data-arg="sp">연결 해제</button></div>`:''}</div>`:''}`;
+  const links=songLinks(s),yt=defaultLink(s,'yt'),sp=defaultLink(s,'sp'),q=encodeURIComponent(`${s.artist||''} ${s.title}`.trim());
+  return `<div class="listen">${yt?`<button class="btn sm" data-act="play" data-arg="yt">▶ 유튜브</button>`:''}${sp?`<button class="btn sm" data-act="play" data-arg="sp">▶ 스포티파이</button>`:''}
+   ${yt?`<a class="btn sec sm" href="${h(linkUrl(yt))}" target="_blank" rel="noopener noreferrer">📱 유튜브 앱으로 듣기</a>`:''}
+   <button class="btn sec sm" data-act="findMedia" ${ui.busy[s.id+'find']?'disabled':''}>${links.length?'다른 영상 찾기':'🔍 들을 곳 찾기'}</button>
+   <button class="btn sec sm" data-act="mediaEdit" aria-expanded="${ui.mediaEdit}">${links.length?`링크 관리 ${links.length}`:'링크 직접 추가'}</button></div>
+  ${busyHtml(s.id+'find','유튜브와 스포티파이에서 찾는 중')}${errHtml(s.id+'find')}${foundHtml(s,q)}${ui.mediaEdit?linksPanel(s,links):''}`;
+}
+function linksPanel(s,links){
+  const row=l=>ui.linkEdit===l.id
+   ?`<div class="frow" style="display:grid;gap:8px"><div class="field"><label for="linkLabel">이름</label><input class="input" id="linkLabel" value="${h(l.label)}" placeholder="예: 공식 MV, 라이브, 어쿠스틱" autocomplete="off"></div>
+     <div class="field"><label for="linkUrl">링크</label><input class="input" id="linkUrl" value="${h(linkUrl(l))}" autocomplete="off" autocapitalize="off" spellcheck="false"></div>
+     <div class="row"><button class="btn sm" data-act="linkEditSave" data-arg="${h(l.id)}">저장</button><button class="btn sec sm" data-act="linkEdit" data-arg="">취소</button></div></div>`
+   :`<div class="frow"><span class="fk ${l.kind}">${l.kind==='yt'?'YouTube':'Spotify'}</span><span class="ft">${h(linkName(l))}${isDefault(s,l)?' <span class="tag">기본</span>':''}</span>
+     ${isPlaying(s,l)?'<span class="tag">재생 중</span>':`<button class="btn sm" data-act="linkPlay" data-arg="${h(l.id)}">▶ 재생</button>`}
+     ${isDefault(s,l)?'':`<button class="btn sec sm" data-act="linkDefault" data-arg="${h(l.id)}">기본으로</button>`}
+     <button class="btn sec sm" data-act="linkEdit" data-arg="${h(l.id)}">수정</button><button class="btn danger sm" data-act="linkDel" data-arg="${h(l.id)}">삭제</button></div>`;
+  return `<div class="card stack editcard" style="margin-top:12px;gap:8px"><div class="row" style="justify-content:space-between"><h3 style="margin:0">이 곡의 재생 링크</h3><button class="btn sec sm" data-act="mediaEdit">닫기</button></div>
+   ${links.length?links.map(row).join(''):'<p class="sub">아직 보관한 링크가 없어요.</p>'}
+   <p class="basis">"기본"으로 표시된 링크가 곡 화면의 ▶ 버튼으로 재생돼요. 유튜브와 스포티파이 각각 하나씩 기본을 정할 수 있어요.</p>
+   <div class="stack" style="gap:8px;border-top:1px solid var(--border);padding-top:12px"><strong style="font-size:13px">새 링크 추가</strong>
+    <div class="field"><label class="sr" for="newLinkLabel">이름</label><input class="input" id="newLinkLabel" placeholder="이름 (선택): 공식 MV, 라이브 등" autocomplete="off"></div>
+    <div class="field"><label class="sr" for="mediaInput">링크</label><input class="input" id="mediaInput" placeholder="https://youtu.be/… 또는 https://open.spotify.com/track/…" autocomplete="off" autocapitalize="off" spellcheck="false"></div>
+    <p class="basis">유튜브나 스포티파이 앱에서 "공유 → 링크 복사"한 주소를 붙여넣으세요.</p>
+    <div class="row"><button class="btn" data-act="linkAdd">추가</button></div></div></div>`;
 }
 function foundHtml(s,q){
   const f=ui.found[s.id];if(!f)return '';
-  const cur=s.media||{};
-  const row=(m)=>{const linked=m.kind==='yt'?cur.yt===m.id:(cur.sp&&cur.sp.id===m.id),playing=linked&&ui.playing&&ui.playing.songId===s.id&&ui.playing.kind===m.kind;
+  const links=songLinks(s);
+  const row=(m)=>{const l=links.find(x=>x.kind===m.kind&&x.mid===m.id);
     return `<div class="frow"><span class="fk ${m.kind}">${m.kind==='yt'?'YouTube':'Spotify'}</span><span class="ft">${h(m.title||(m.kind==='yt'?'유튜브 영상':'스포티파이 '+m.type))}${m.verified?'':'<span class="fv">검색 결과에서 직접 확인되지 않음 · 들어 보고 아니면 다른 걸 고르세요</span>'}</span>
-     ${playing?'<span class="tag">재생 중</span>':`<button class="btn sm" data-act="playFound" data-arg="${m.kind}:${h(m.id)}">▶ 재생</button>`}</div>`};
+     ${l&&isPlaying(s,l)?'<span class="tag">재생 중</span>':`<button class="btn sm" data-act="playFound" data-arg="${m.kind}:${h(m.id)}">▶ 재생</button>`}
+     ${l?'<span class="tag">보관됨</span>':`<button class="btn sec sm" data-act="keepFound" data-arg="${m.kind}:${h(m.id)}">보관</button>`}</div>`};
   return `<div class="card stack editcard" style="margin-top:12px;gap:8px"><div class="row" style="justify-content:space-between"><h3 style="margin:0">찾은 곡</h3><button class="btn sec sm" data-act="foundClose">닫기</button></div>
    ${[...f.yt,...f.sp].map(row).join('')}
-   <p class="basis">원하는 영상이 없으면 <a href="https://www.youtube.com/results?search_query=${q}" target="_blank" rel="noopener noreferrer">유튜브 앱</a>이나 <a href="https://open.spotify.com/search/${q}" target="_blank" rel="noopener noreferrer">스포티파이 앱</a>에서 찾은 뒤 "링크 직접 연결"을 쓰세요.</p></div>`;
+   <p class="basis">재생한 링크는 자동으로 이 곡에 보관돼요. 원하는 영상이 없으면 <a href="https://www.youtube.com/results?search_query=${q}" target="_blank" rel="noopener noreferrer">유튜브 앱</a>이나 <a href="https://open.spotify.com/search/${q}" target="_blank" rel="noopener noreferrer">스포티파이 앱</a>에서 찾은 뒤 "링크 관리"에서 추가하세요.</p></div>`;
 }
 const foundItem=(s,arg)=>{const f=ui.found[s.id];if(!f)return null;const [kind,id]=String(arg).split(':');return [...f.yt,...f.sp].find(x=>x.kind===kind&&x.id===id)||null};
-const mediaFrom=m=>m.kind==='yt'?{yt:m.id}:{sp:{type:m.type,id:m.id}};
-function openDock(s,kind,media){
-  const m=media||s.media||{},el=$('dock');let src,ext,cls;
-  if(kind==='yt'&&ytOk(m)){src=`https://www.youtube-nocookie.com/embed/${m.yt}?playsinline=1&rel=0&autoplay=1`;ext=`https://www.youtube.com/watch?v=${m.yt}`;cls='yt'}
-  else if(kind==='sp'&&spOk(m)){src=`https://open.spotify.com/embed/${m.sp.type}/${m.sp.id}`;ext=`https://open.spotify.com/${m.sp.type}/${m.sp.id}`;cls='sp'}
-  else return;
-  ui.playing={songId:s.id,kind};
-  el.innerHTML=`<div class="dhd"><span class="dt">♪ ${h(s.title)}</span><a href="${h(ext)}" target="_blank" rel="noopener noreferrer">앱에서 열기</a><button data-act="dockMin" id="dockMinBtn">접기</button><button data-act="dockClose">닫기</button></div>
-   <div class="dbody ${cls}"><iframe src="${h(src)}" title="${h(s.title)} 플레이어" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" referrerpolicy="strict-origin-when-cross-origin"></iframe></div>`;
+/* 재생 창: 유튜브는 www.youtube.com 임베드(브라우저에 로그인된 프리미엄 계정이면 광고 없음) */
+const YT_ORIGIN='https://www.youtube.com';
+function ytPost(msg){const f=document.querySelector('#dock iframe.ytf');if(f&&f.contentWindow)f.contentWindow.postMessage(JSON.stringify(msg),YT_ORIGIN)}
+function openDock(s,l){
+  if(!linkOk(l))return;
+  const el=$('dock'),yt=l.kind==='yt',rep=!!db.settings.repeat;
+  const src=yt?`${YT_ORIGIN}/embed/${l.mid}?playsinline=1&rel=0&autoplay=1&enablejsapi=1&origin=${encodeURIComponent(location.origin)}${rep?`&loop=1&playlist=${l.mid}`:''}`:`https://open.spotify.com/embed/${l.type}/${l.mid}`;
+  ui.playing={songId:s.id,kind:l.kind,linkKey:l.kind+l.mid};
+  el.innerHTML=`<div class="dhd"><span class="dt">♪ ${h(s.title)}${l.label?` · ${h(l.label)}`:''}</span>${yt?`<button data-act="repeat" id="repeatBtn" aria-pressed="${rep}" class="${rep?'on':''}">🔁 반복${rep?' 켬':''}</button>`:''}<a href="${h(linkUrl(l))}" target="_blank" rel="noopener noreferrer">앱</a><button data-act="dockMin" id="dockMinBtn">접기</button><button data-act="dockClose">닫기</button></div>
+   <div class="dbody ${l.kind}"><iframe class="${yt?'ytf':''}" src="${h(src)}" title="${h(s.title)} 플레이어" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" referrerpolicy="strict-origin-when-cross-origin"></iframe></div>`;
+  if(yt){const f=el.querySelector('iframe');f.addEventListener('load',()=>{ytPost({event:'listening',id:1,channel:'widget'});setTimeout(()=>ytPost({event:'listening',id:1,channel:'widget'}),1500)})}
   el.classList.remove('min');el.hidden=false;document.body.classList.add('docked');document.body.classList.remove('dockmin');
 }
+window.addEventListener('message',e=>{
+  if(e.origin!==YT_ORIGIN||!db.settings.repeat||typeof e.data!=='string')return;
+  let d;try{d=JSON.parse(e.data)}catch(err){return}
+  const ended=(d.event==='onStateChange'&&d.info===0)||(d.event==='infoDelivery'&&d.info&&d.info.playerState===0);
+  if(ended){ytPost({event:'command',func:'seekTo',args:[0,true]});ytPost({event:'command',func:'playVideo',args:[]})}
+});
 function songMenuHtml(s){
   if(!ui.songMenu)return '';
   const artists=[...new Set(db.songs.map(x=>x.artist).filter(Boolean))];
@@ -962,7 +1006,7 @@ function openCheck(target,draft){
 }
 const act={
   go(a){ui.screen=a;ui.lib.select=false;ui.lib.picked=[];render()},
-  open(id){const s=db.songs.find(x=>x.id===id);if(!s)return;if(ui.screen!=='detail'&&ui.screen!=='artist')ui.from=ui.screen;ui.prev=ui.screen==='artist'?'artist':null;ui.songMenu=false;ui.mediaEdit=false;ui.songId=id;ui.screen='detail';ui.tab='lyrics';ui.pane='line';ui.opened=null;ui.chatLine=null;ui.memoOpen=null;s.openedAt=Date.now();save();render()},
+  open(id){const s=db.songs.find(x=>x.id===id);if(!s)return;if(ui.screen!=='detail'&&ui.screen!=='artist')ui.from=ui.screen;ui.prev=ui.screen==='artist'?'artist':null;ui.songMenu=false;ui.mediaEdit=false;ui.linkEdit=null;ui.songId=id;ui.screen='detail';ui.tab='lyrics';ui.pane='line';ui.opened=null;ui.chatLine=null;ui.memoOpen=null;s.openedAt=Date.now();save();render()},
   back(){if(ui.screen==='detail'&&ui.prev==='artist'&&(ui.artist===''||db.songs.some(x=>artistKey(x.artist)===artistKey(ui.artist)))){ui.screen='artist';ui.prev=null}else ui.screen=ui.from||'home';ui.lib.select=false;ui.lib.picked=[];render()},
   artist(name){if(ui.screen!=='detail'&&ui.screen!=='artist')ui.from=ui.screen;ui.artist=name||'';ui.screen='artist';ui.lib.select=false;ui.lib.picked=[];render()},
   libView(v){ui.lib.view=v;ui.lib.select=false;ui.lib.picked=[];render()},
@@ -976,18 +1020,31 @@ const act={
     const fin=moveSongs(ids,v);ui.lib.select=false;ui.lib.picked=[];render(true);toastUndo(`${fin||'아티스트 미입력'}(으)로 옮겼어요`)},
   pickedDelete(){if(deleteSongs([...ui.lib.picked]))render(true)},
   undo(){if(!ui.undo)return;db=JSON.parse(ui.undo);ui.undo=null;save();$('toast').classList.remove('show');if(ui.screen==='detail'&&!song())ui.screen=ui.from||'library';render(true);toast('되돌렸어요')},
-  play(kind){const s=song();if(s)openDock(s,kind)},
+  play(kind){const s=song(),l=s&&defaultLink(s,kind);if(l)openDock(s,l)},
   findMedia(){const s=song();if(!s)return;if(!getKey()){toast('설정에서 API 키를 먼저 입력하세요.');return}findMedia(s)},
   foundClose(){const s=song();if(s){delete ui.found[s.id];render(true)}},
-  playFound(arg){const s=song(),m=s&&foundItem(s,arg);if(!m)return;s.media=Object.assign({},s.media,mediaFrom(m));save();openDock(s,m.kind);render(true);toast('재생할게요. 다음부터는 곡 화면의 ▶ 버튼으로 바로 들을 수 있어요')},
+  playFound(arg){const s=song(),m=s&&foundItem(s,arg);if(!m)return;const l=addLink(s,m,m.title&&m.title.split(' · ').pop());playLink(s,l)},
+  keepFound(arg){const s=song(),m=s&&foundItem(s,arg);if(!m)return;addLink(s,m,m.title&&m.title.split(' · ').pop());save();render(true);toast('이 곡에 링크를 보관했어요')},
+  repeat(){db.settings.repeat=!db.settings.repeat;save();const b=$('repeatBtn');if(b){b.setAttribute('aria-pressed',db.settings.repeat);b.classList.toggle('on',db.settings.repeat);b.textContent='🔁 반복'+(db.settings.repeat?' 켬':'')}toast(db.settings.repeat?'한 곡 반복을 켰어요':'반복을 껐어요')},
   dockMin(){const el=$('dock');el.classList.toggle('min');document.body.classList.toggle('dockmin',el.classList.contains('min'));const b=$('dockMinBtn');if(b)b.textContent=el.classList.contains('min')?'펼치기':'접기'},
   dockClose(){const el=$('dock');el.hidden=true;document.body.classList.remove('docked','dockmin');el.innerHTML='';ui.playing=null;if(ui.screen==='detail')render(true)},
-  mediaEdit(){ui.mediaEdit=!ui.mediaEdit;render(true);if(ui.mediaEdit){const el=$('mediaInput');if(el)el.focus()}},
-  mediaSave(){const s=song();if(!s)return;const r=parseMedia($('mediaInput').value);if(!r){toast('유튜브나 스포티파이 링크를 붙여넣으세요.');return}
-    s.media=Object.assign({},s.media);if(r.kind==='yt')s.media.yt=r.id;else s.media.sp={type:r.type,id:r.id};
-    save();ui.mediaEdit=false;render(true);toast(r.kind==='yt'?'유튜브를 연결했어요':'스포티파이를 연결했어요')},
-  mediaDel(kind){const s=song();if(!s||!s.media)return;delete s.media[kind];save();
-    if(ui.playing&&ui.playing.songId===s.id&&ui.playing.kind===kind)act.dockClose();render(true)},
+  mediaEdit(){ui.mediaEdit=!ui.mediaEdit;ui.linkEdit=null;render(true)},
+  linkAdd(){const s=song();if(!s)return;const r=parseMedia($('mediaInput').value);if(!r){toast('유튜브나 스포티파이 링크를 붙여넣으세요.');return}
+    const before=songLinks(s).length;addLink(s,r,$('newLinkLabel').value);save();render(true);toast(songLinks(s).length>before?'링크를 보관했어요':'이미 보관한 링크예요')},
+  linkPlay(id){const s=song(),l=s&&songLinks(s).find(x=>x.id===id);if(l)playLink(s,l)},
+  linkDefault(id){const s=song(),l=s&&songLinks(s).find(x=>x.id===id);if(!l)return;s.media=Object.assign({},s.media,linkMedia(l));save();render(true);toast('기본 링크로 정했어요')},
+  linkEdit(id){ui.linkEdit=id||null;render(true);if(id){const el=$('linkLabel');if(el)el.focus()}},
+  linkEditSave(id){const s=song(),l=s&&songLinks(s).find(x=>x.id===id);if(!l)return;const r=parseMedia($('linkUrl').value);if(!r){toast('유튜브나 스포티파이 링크를 붙여넣으세요.');return}
+    if(s.links.some(x=>x!==l&&x.kind===r.kind&&x.mid===r.id)){toast('같은 링크가 이미 보관되어 있어요.');return}
+    snapshot();const wasDef=isDefault(s,l);if(wasDef&&r.kind!==l.kind){if(l.kind==='yt')delete s.media.yt;else delete s.media.sp}
+    l.kind=r.kind;l.mid=r.id;if(r.type)l.type=r.type;else delete l.type;l.label=$('linkLabel').value.trim().slice(0,60);
+    if(wasDef||!defaultLink(s,l.kind))s.media=Object.assign({},s.media,linkMedia(l));
+    ui.linkEdit=null;save();render(true);toastUndo('링크를 수정했어요')},
+  linkDel(id){const s=song(),l=s&&songLinks(s).find(x=>x.id===id);if(!l)return;snapshot();
+    const wasDef=isDefault(s,l);s.links=s.links.filter(x=>x!==l);
+    if(wasDef){const next=songLinks(s).find(x=>x.kind===l.kind);s.media=Object.assign({},s.media);if(next)Object.assign(s.media,linkMedia(next));else delete s.media[l.kind]}
+    if(ui.playing&&ui.playing.songId===s.id&&ui.playing.linkKey===l.kind+l.mid)act.dockClose();
+    save();render(true);toastUndo('링크를 삭제했어요')},
   fav(){const s=song();if(!s)return;s.fav=!s.fav;save();render(true);toast(s.fav?'즐겨찾기에 추가했어요':'즐겨찾기에서 뺐어요')},
   songMenu(){ui.songMenu=!ui.songMenu;render(true);if(ui.songMenu){const el=$('editTitle');if(el)el.focus()}},
   songEditSave(){const s=song();if(!s)return;const t=$('editTitle').value.trim(),ar=$('editArtist').value;if(!t){toast('곡명을 입력하세요.');return}
