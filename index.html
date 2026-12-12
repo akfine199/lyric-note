@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-H6k+iyXJRWD6OKf42tDDnSv4J+igqW5MDBvf7pgZl84='; style-src 'unsafe-inline'; connect-src https://api.anthropic.com; frame-src https://www.youtube.com https://open.spotify.com; img-src 'self' data:; manifest-src 'self'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-SbZWW8fJkBxT1rztu55FJImKWE+E1vkBYa+pkUME+94='; style-src 'unsafe-inline'; connect-src https://api.anthropic.com; frame-src https://www.youtube.com https://open.spotify.com; img-src 'self' data:; manifest-src 'self'; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
 <meta name="theme-color" content="#0D1018">
 <meta name="mobile-web-app-capable" content="yes">
@@ -12,7 +12,7 @@
 <link rel="apple-touch-icon" href="icon-192.png">
 <title>가사 노트</title>
 <style>
-:root{--bg:#0D1018;--card:#171C28;--card2:#222839;--border:#2A3145;--line:#3A4260;--text:#F1F3FA;--soft:#C5CCDB;--muted:#9AA5BC;--muted2:#8E99B3;--dim:#7A859D;--accent:#A9B5FF;--accentbg:#252D47;--mark:#3A4570;--on:#111728;--danger:#F4A3A3;--sans:system-ui,-apple-system,'Noto Sans KR','Noto Sans JP','Noto Sans CJK KR',sans-serif;--serif:'Noto Serif CJK JP','Noto Serif JP','Noto Serif KR',serif;--lyric:17px;color-scheme:dark}
+:root{--bg:#0D1018;--card:#171C28;--card2:#222839;--border:#2A3145;--line:#3A4260;--text:#F1F3FA;--soft:#C5CCDB;--muted:#A6B0C5;--muted2:#9AA4BC;--dim:#8590A8;--trc:#B9C1D3;--accent:#A9B5FF;--accentbg:#252D47;--mark:#3A4570;--on:#111728;--danger:#F4A3A3;--sans:system-ui,-apple-system,'Noto Sans KR','Noto Sans JP','Noto Sans CJK KR',sans-serif;--serif:'Noto Serif CJK JP','Noto Serif JP','Noto Serif KR',serif;--lyric:17px;color-scheme:dark}
 *{box-sizing:border-box}
 html,body{margin:0;height:100%;background:var(--bg);color:var(--text);font-family:var(--sans);-webkit-text-size-adjust:100%}
 button,input,textarea,select{font:inherit;color:inherit}
@@ -32,11 +32,13 @@ button:focus-visible,input:focus-visible,textarea:focus-visible,[tabindex]:focus
 .nav button.on{color:var(--accent);font-weight:800}
 .stack{display:grid;gap:14px}
 .h2{margin:0;font-size:23px;letter-spacing:-.8px}
-.sub{margin:0;color:var(--muted);font-size:13px;line-height:1.7}
+.sub{margin:0;color:var(--muted);font-size:14px;line-height:1.7}
 .caps{font-size:10px;font-weight:800;letter-spacing:1.7px;color:var(--muted2);text-transform:uppercase}
 .card{background:var(--card);border:1px solid var(--border);border-radius:16px;padding:16px}
 .card h3{margin:0 0 6px;font-size:15px}
-.card p{margin:0;color:var(--soft);font-size:13.5px;line-height:1.8;white-space:pre-wrap}
+.card.report h3{margin:18px 0 8px;padding-top:16px;border-top:1px solid var(--border);font-size:16px}
+.card.report h3:first-of-type{margin-top:0;padding-top:0;border-top:0}
+.card p{margin:0;color:var(--soft);font-size:14px;line-height:1.8;white-space:pre-wrap}
 .card p+p{margin-top:8px}
 .btn{min-height:44px;padding:0 16px;border-radius:12px;background:var(--accent);color:var(--on);font-weight:800;font-size:13px}
 .btn.sec{background:var(--card2);color:var(--text);font-weight:600}
@@ -58,7 +60,7 @@ textarea.input{min-height:180px;resize:vertical;line-height:1.6}
 .row{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
 .empty{text-align:center;padding:30px 12px;color:var(--muted);font-size:13px;line-height:1.8}
 .empty strong{display:block;color:var(--text);font-size:15px;margin-bottom:6px}
-.notice{border:1px solid var(--border);border-radius:12px;padding:12px;color:var(--muted);font-size:12px;line-height:1.75}
+.notice{border:1px solid var(--border);border-radius:12px;padding:12px;color:var(--muted);font-size:13px;line-height:1.75}
 .toast{position:fixed;left:50%;transform:translateX(-50%);width:min(440px,calc(100% - 32px));bottom:calc(84px + env(safe-area-inset-bottom));background:var(--text);color:var(--bg);border-radius:12px;padding:12px 14px;font-size:13px;text-align:center;z-index:9;display:none}
 .toast.show{display:block}
 .toast .tundo{margin-left:12px;font-weight:900;text-decoration:underline;text-underline-offset:3px;color:inherit;min-height:28px}
@@ -79,7 +81,7 @@ textarea.input{min-height:180px;resize:vertical;line-height:1.6}
 .sorts button.on{background:var(--accentbg);border-color:var(--accentbg);color:var(--accent);font-weight:800}
 .libbar{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
 .editcard{border-color:var(--line)}
-.listen{display:flex;gap:6px;flex-wrap:wrap;margin:12px 0}
+.listen{display:flex;gap:6px;flex-wrap:wrap;margin:12px 0 10px}
 a.btn{display:inline-flex;align-items:center;justify-content:center;text-decoration:none}
 .dock{position:fixed;right:8px;left:8px;bottom:calc(84px + env(safe-area-inset-bottom));background:var(--card2);border:1px solid var(--line);border-radius:14px;z-index:8;overflow:hidden;box-shadow:0 10px 30px rgba(0,0,0,.55)}
 .dock[hidden]{display:none}
@@ -99,6 +101,9 @@ a.btn{display:inline-flex;align-items:center;justify-content:center;text-decorat
 .basis a{color:var(--accent)}
 .deep{gap:16px}
 .dsub{display:flex;width:100%}.dsub button{flex:1;white-space:nowrap}
+details.guide>summary{cursor:pointer;min-height:32px;display:flex;align-items:center;font-size:15px;font-weight:700;list-style:none}
+details.guide>summary::after{content:'▸';margin-left:8px;color:var(--muted)}details.guide[open]>summary::after{content:'▾'}
+details.guide[open]>summary{margin-bottom:6px}
 details.legacy{border:1px dashed var(--border);border-radius:14px;padding:4px 14px}
 details.legacy>summary{cursor:pointer;min-height:44px;display:flex;align-items:center;color:var(--muted);font-size:13px;list-style:none}
 details.legacy>summary::before{content:'▸';margin-right:8px}details.legacy[open]>summary::before{content:'▾'}
@@ -115,6 +120,11 @@ details.legacy[open]{padding-bottom:14px}
 .itag{display:inline-flex;align-items:center;font-size:10px;font-weight:800;padding:2px 7px;border-radius:6px;background:#3A3350;color:#D6C8FF;margin-right:6px;vertical-align:1px}
 .sref{font-size:11px;color:var(--accent);margin-left:3px;text-decoration:none;vertical-align:2px}
 .dtable{display:grid;grid-template-columns:auto 1fr;gap:8px 14px;background:var(--card);border:1px solid var(--border);border-radius:14px;padding:14px}
+.dcard .dtable{background:none;border:0;border-radius:0;padding:10px 0 0;border-top:1px solid var(--border)}
+.deep .dcard:not(.dsum){background:none;border:0;border-radius:0;border-top:1px solid var(--border);padding:16px 2px 4px}
+.deep .dcard:not(.dsum) .dt2{font-size:15.5px}
+.deep>.dt2{font-size:17px;margin-top:12px!important;color:var(--accent)}
+.deep .dcard.dsum{background:var(--card2);border-color:var(--line)}
 .dk{font-size:12px;font-weight:800;color:var(--accent);padding-top:3px}
 .dv{font-size:14px;line-height:1.7;color:var(--soft)}
 .rec{display:grid;gap:4px;padding-top:8px;border-top:1px solid var(--border)}
@@ -130,16 +140,18 @@ body.docked.dockmin .content{padding-bottom:70px}
 rt{font-size:.55em;color:var(--muted2);font-weight:400;letter-spacing:0}
 .mark{background:linear-gradient(transparent 60%,var(--mark) 60%)}
 .modes{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+.msep{flex-basis:100%;height:0}
+.mlbl{font-size:11px;color:var(--muted2);margin-right:2px}
 .mode{height:36px;padding:0 11px;border-radius:9px;border:1px solid var(--border);color:var(--muted);font-size:12px}
 .mode.on{border-color:var(--accent);background:var(--accentbg);color:var(--accent);font-weight:800}
 .detail{display:grid;gap:12px}
 .lbl{font-size:10px;font-weight:800;letter-spacing:1.6px;color:var(--accent)}
-.detail p{margin:4px 0 0;font-size:13.5px;line-height:1.8;color:var(--soft)}
-.basis{font-size:11px;color:var(--dim);line-height:1.6}
+.detail p{margin:4px 0 0;font-size:14.5px;line-height:1.85;color:var(--soft)}
+.basis{font-size:12px;color:var(--dim);line-height:1.6}
 .alt{padding:12px;border-radius:12px;background:var(--card2)}
 .memo textarea{min-height:80px}
 .orig{margin:0;font-size:var(--lyric);line-height:2.15}
-.tr{margin:0;font-size:13px;color:var(--muted);line-height:1.7}
+.tr{margin:0;font-size:15px;color:var(--trc);line-height:1.7}
 .pron{margin:0 0 2px;font-size:13px;color:#C9D0FF;line-height:1.6;letter-spacing:.2px}
 .links{display:flex;flex-wrap:wrap;gap:2px 14px;align-items:center}
 .lk{min-height:44px;font-size:12px;text-decoration:underline;text-underline-offset:4px}
@@ -186,7 +198,7 @@ rt{font-size:.55em;color:var(--muted2);font-weight:400;letter-spacing:0}
 .ask{display:flex;gap:8px;align-items:center;padding:10px 16px calc(12px + env(safe-area-inset-bottom));border-top:1px solid var(--border)}
 .ask input{flex:1;min-width:0;height:46px;border-radius:23px;border:1px solid var(--border);background:var(--card);padding:0 16px;font-size:14px}
 .ask button{width:46px;height:46px;flex:none;border-radius:23px;background:var(--accent);color:var(--on);display:flex;align-items:center;justify-content:center}
-.bubble{padding:11px 13px;border-radius:14px;background:var(--card);font-size:13.5px;line-height:1.8;max-width:92%;white-space:pre-wrap}
+.bubble{padding:11px 13px;border-radius:14px;background:var(--card);font-size:14px;line-height:1.8;max-width:92%;white-space:pre-wrap}
 .bubble.me{background:var(--accentbg);margin-left:auto}
 .bubble.info{color:var(--muted)}
 .bubble.sum{border:1px solid var(--accent);max-width:100%}
@@ -199,7 +211,11 @@ rt{font-size:.55em;color:var(--muted2);font-weight:400;letter-spacing:0}
 hr.sep{border:0;border-top:1px solid var(--border);margin:6px 0}
 /* 태블릿 가로 (넓은 화면) */
 @media (min-width:900px){
-  :root{--lyric:19px}
+  :root{--lyric:21px}
+  .tr{font-size:16px}
+  .pron{font-size:14px}
+  .efocus .tr{font-size:18px}
+  .dp,.dv{font-size:15px}
   .app.wide{grid-template-columns:88px 1fr;grid-template-rows:auto 1fr}
   .app.wide #rail{display:flex;grid-row:1/3;grid-column:1;flex-direction:column;align-items:center;gap:6px;padding:calc(env(safe-area-inset-top) + 14px) 0 16px;border-right:1px solid var(--border)}
   .app.wide #rail .logo{font-size:12px;font-weight:900;letter-spacing:-.3px;margin-bottom:14px;text-align:center;line-height:1.3}
@@ -211,7 +227,11 @@ hr.sep{border:0;border-top:1px solid var(--border);margin:6px 0}
   .app.wide .content.split{padding:0;overflow:hidden;display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr)}
   .pane{min-height:0;overflow-y:auto;padding:22px 28px 48px}
   .pane.left{border-right:1px solid var(--border)}
-  .pane.right{background:#10141E}
+  .pane.right{background:#121725}
+  .msep{flex-basis:auto;width:1px;height:20px;background:var(--line);margin:0 4px}
+  .pane.right .rtabs{position:sticky;top:-22px;z-index:3;background:#121725;margin:-22px -28px 0;padding:22px 28px 6px}
+  .pane.right .deep .dsub{position:sticky;top:62px;z-index:2;box-shadow:0 0 0 8px #121725}
+  .app.wide .content.split.read{grid-template-columns:minmax(0,.9fr) minmax(0,1.1fr)}
   .pane .ptitle{font-size:12px;color:var(--muted);margin-bottom:10px}
   .twocol{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:24px;align-items:start}
   .inner.widein{max-width:1100px}
@@ -264,7 +284,7 @@ function save(){try{localStorage.setItem(DATA_STORE,JSON.stringify(db))}catch(e)
 const getKey=()=>{try{return localStorage.getItem(KEY_STORE)||''}catch(e){return ''}};
 const song=()=>db.songs.find(s=>s.id===ui.songId);
 const artistKey=n=>String(n||'').trim().toLowerCase();
-let ui={checkTarget:null,checkDraft:'',screen:'home',from:'home',songId:null,artist:null,tab:'lyrics',pane:'line',talk:'ask',opened:null,search:'',busy:{},progress:{},errors:{},chatLine:null,memoOpen:null,prev:null,songMenu:false,undo:null,mediaEdit:false,linkEdit:null,lineFix:null,deepSub:'interp',deepPhase:{},playing:null,found:{},lib:{view:'artist',sort:'recent',select:false,picked:[],visible:[],q:''}};
+let ui={rScroll:{},rKey:null,checkTarget:null,checkDraft:'',screen:'home',from:'home',songId:null,artist:null,tab:'lyrics',pane:'line',talk:'ask',opened:null,search:'',busy:{},progress:{},errors:{},chatLine:null,memoOpen:null,prev:null,songMenu:false,undo:null,mediaEdit:false,linkEdit:null,lineFix:null,deepSub:'interp',deepPhase:{},playing:null,found:{},lib:{view:'artist',sort:'recent',select:false,picked:[],visible:[],q:''}};
 
 /* ---------- Claude API ---------- */
 class AppError extends Error{}
@@ -767,8 +787,7 @@ function busyHtml(key,label){
 const errHtml=key=>ui.errors[key]?`<div class="err" role="alert">${h(ui.errors[key])}</div>`:'';
 function modesHtml(s){
   const m=db.settings.mode;
-  return `<div class="modes">${[['both','원문+번역'],['orig','원문'],['tr','번역']].map(([k,t])=>`<button class="mode ${m===k?'on':''}" data-act="mode" data-arg="${k}">${t}</button>`).join('')}</div>
-  <div class="modes" style="margin-top:6px"><span style="font-size:11px;color:var(--muted2);margin-right:2px">함께 보기</span>${s.lang==='ja'?`<button class="mode ${db.settings.reading?'on':''}" data-act="reading" aria-pressed="${!!db.settings.reading}">후리가나</button>`:''}<button class="mode ${db.settings.pron?'on':''}" data-act="pron" aria-pressed="${!!db.settings.pron}">한글 발음</button></div>`;
+  return `<div class="modes">${[['both','원문+번역'],['orig','원문'],['tr','번역']].map(([k,t])=>`<button class="mode ${m===k?'on':''}" data-act="mode" data-arg="${k}">${t}</button>`).join('')}<span class="msep" aria-hidden="true"></span><span class="mlbl">함께 보기</span>${s.lang==='ja'?`<button class="mode ${db.settings.reading?'on':''}" data-act="reading" aria-pressed="${!!db.settings.reading}">후리가나</button>`:''}<button class="mode ${db.settings.pron?'on':''}" data-act="pron" aria-pressed="${!!db.settings.pron}">한글 발음</button></div>`;
 }
 function deepForLine(s,l){
   const d=s.deep&&s.deep.data;if(!d||!s.analysis)return '';
@@ -899,7 +918,7 @@ function deepTab(s){
   let body='';
   if(sub==='interp'){
     const g=d.glance||{},pp=d.people||{},al=d.alternatives||{};
-    body=`<div class="dcard"><div class="dt2">한눈에</div>${g.headline?`<p class="dp" style="font-size:17px;font-weight:600">${h(g.headline)}</p>`:''}<p class="dp">${h(g.intro)}</p>${(g.rows||[]).length?`<div class="dtable">${g.rows.map(r=>`<div class="dk">${h(r.item)}</div><div class="dv">${h(r.desc)}</div>`).join('')}</div>`:''}</div>
+    body=`<div class="dcard dsum"><div class="dt2">한눈에</div>${g.headline?`<p class="dp" style="font-size:17px;font-weight:600">${h(g.headline)}</p>`:''}<p class="dp">${h(g.intro)}</p>${(g.rows||[]).length?`<div class="dtable">${g.rows.map(r=>`<div class="dk">${h(r.item)}</div><div class="dv">${h(r.desc)}</div>`).join('')}</div>`:''}</div>
      ${d.message?`<div class="dcard"><div class="dt2">핵심 메시지<span class="itag">해석</span></div><p class="dp">${h(d.message)}</p></div>`:''}
      ${pp.speaker||pp.you?`<div class="dcard"><div class="dt2">화자와 '너'는 누구?<span class="itag">해석</span></div><p class="dp"><span class="dl">화자</span>${h(pp.speaker)}</p><p class="dp"><span class="dl">너</span>${h(pp.you)}</p>${pp.note?`<p class="dp" style="color:var(--muted)">${h(pp.note)}</p>`:''}</div>`:''}
      ${(d.flow||[]).length?`<div class="dt2" style="margin-top:4px">이야기 흐름</div>`+d.flow.map(f=>`<div class="dcard"><div class="dt2">${h(f.section)}</div><p class="dp"><span class="dl">장면</span>${h(f.scene)}</p><p class="dp"><span class="dl">감정</span>${h(f.emotion)}</p><p class="dp">${h(f.text)}</p></div>`).join(''):''}
@@ -967,7 +986,7 @@ function askView(s){
    <button class="btn full" data-act="send" ${ui.busy[key]?'disabled':''}>질문 보내기 · ${h(modelName(db.settings.model))}</button>
    ${chat.length?'<button class="btn sec full" data-act="clearChat">대화 기록 지우기</button>':''}`;
 }
-const VERDICT_STYLE={'가능성 높음':'background:#1F3A33;color:#8FD3C1','가능성 있음':'background:var(--accentbg);color:var(--accent)','가능성 낮음':'background:#3A2A2F;color:#F4A3A3','판단하기 어려움':'background:var(--card2);color:var(--muted)'};
+const VERDICT_STYLE={'가능성 높음':'background:#1F3A33;color:#8FD3C1','가능성 있음':'background:var(--accentbg);color:var(--accent)','가능성 낮음':'background:#3A3322;color:#E4CA91','판단하기 어려움':'background:var(--card2);color:var(--muted)'};
 function evidenceList(list,s){
   return (list||[]).map(e=>`<p><span lang="${langOf(s)}" style="color:var(--text)">「${h(e.quote)}」</span>\n${h(e.reason)}</p>`).join('')||'<p style="color:var(--muted)">해당하는 구절이 없습니다.</p>';
 }
@@ -1117,7 +1136,7 @@ function detailWide(s){
   else if(ui.pane==='deep')right=deepTab(s);
   else right=talkTab(s);
   return `<div class="pane left" id="paneL">${songHead(s)}${listenHtml(s)}${songMenuHtml(s)}${rawNotice(s)}<div style="padding-top:14px">${lyricsList(s,true)}</div></div>
-   <div class="pane right" id="paneR">${tabsHtml(WIDE_TABS,ui.pane)}<div style="padding-top:16px">${right}</div></div>`;
+   <div class="pane right" id="paneR"><div class="rtabs">${tabsHtml(WIDE_TABS,ui.pane)}</div><div style="padding-top:16px">${right}</div></div>`;
 }
 
 /* ---------- 일반 화면 ---------- */
@@ -1126,10 +1145,10 @@ function home(){
   return `<div class="inner ${isWide()?'widein':''} stack">
    <div style="padding:10px 0 4px"><div class="caps" style="color:var(--accent)">READ THE LYRICS, FEEL THE STORY</div><h2 class="h2" style="font-size:28px;line-height:1.35;margin-top:10px">가사 너머의<br>이야기를 읽다.</h2><p class="sub" style="margin-top:8px">J-POP과 팝송을 한 줄씩, 가수와 노래를 더 깊이.</p></div>
    ${getKey()?'':'<div class="card"><h3>시작하려면 API 키가 필요해요</h3><p>설정에서 Anthropic API 키를 입력하면 이 기기에만 저장됩니다.</p><button class="btn full" style="margin-top:12px" data-act="go" data-arg="settings">키 입력하러 가기</button></div>'}
-   <button class="btn full" data-act="newSong">＋ 새 노래 등록</button>
+   <button class="btn ${isWide()?'':'full'}" style="${isWide()?'justify-self:start;padding:0 28px':''}" data-act="newSong">＋ 새 노래 등록</button>
    <div><h3 style="margin:6px 0 10px;font-size:15px">최근 읽은 노래</h3>
    ${recent.length?`<div class="${isWide()?'twocol':'stack'}" style="gap:8px">${recent.map(songRow).join('')}</div>`:'<div class="empty"><strong>아직 등록한 노래가 없어요</strong>가사를 붙여넣어 첫 곡을 등록해 보세요.</div>'}</div>
-   <div class="card"><h3>깊게 읽는 방법</h3><p>구절을 눌러 해설을 보고, 해석이 마음에 들지 않으면 "다른 해석 검증"으로 내 생각이 얼마나 그럴듯한지 따져 보세요. 같은 가수의 곡을 여러 개 등록하면 아티스트 노트로 반복되는 주제를 볼 수 있어요.</p></div></div>`;
+   <details class="card guide" ${db.songs.length?'':'open'}><summary>깊게 읽는 방법</summary><p>구절을 눌러 해설을 보고, 해석이 마음에 들지 않으면 "다른 해석 검증"으로 내 생각이 얼마나 그럴듯한지 따져 보세요. 같은 가수의 곡을 여러 개 등록하면 아티스트 노트로 반복되는 주제를 볼 수 있어요.</p></details></div>`;
 }
 function searchResults(){
   const q=ui.search.toLowerCase().trim();
@@ -1178,6 +1197,7 @@ function songList(list,emptyHtml){
   return list.length?`<div class="${isWide()?'twocol':'stack'}" style="gap:8px">${list.map(songRow).join('')}</div>`:emptyHtml;
 }
 const libMatch=x=>{const q=ui.lib.q.trim().toLowerCase();return !q||[x.title,x.artist,x.raw].join(' ').toLowerCase().includes(q)};
+function avStyle(n){let x=0;for(const c of String(n))x=(x*31+c.codePointAt(0))%360;return `background:hsl(${x} 32% 24%);color:hsl(${x} 70% 86%)`}
 function libraryBody(){
   const v=ui.lib.view,q=ui.lib.q.trim(),favs=db.songs.filter(x=>x.fav);
   const groups=artistGroups().map(g=>q?Object.assign({},g,{songs:g.songs.filter(libMatch)}):g).filter(g=>g.songs.length);
@@ -1188,7 +1208,7 @@ function libraryBody(){
   else if(v==='artist'){
     ui.lib.visible=[];
     body=groups.length?`${q?`<p class="sub">찾은 곡이 있는 아티스트 ${groups.length}명 · 폴더를 열면 전체 곡이 보여요</p>`:''}<div class="folders">${groups.map(g=>{const ready=g.songs.filter(x=>x.analysis).length,note=g.key&&db.artists[g.key];
-      return `<button class="folder" data-act="artist" data-arg="${h(g.name)}"><span class="av${g.key?'':' none'}" aria-hidden="true">${g.key?h([...g.name.trim()][0].toUpperCase()):'?'}</span><span style="min-width:0;width:100%"><span class="n">${g.key?h(g.name):'아티스트 미입력'}</span><span class="c">${q?'찾은 곡':'곡'} ${g.songs.length}${!q&&ready<g.songs.length?` · 분석 ${ready}`:''}</span></span>${note?'<span class="tag">아티스트 노트</span>':''}</button>`}).join('')}</div>`:noHit;
+      return `<button class="folder" data-act="artist" data-arg="${h(g.name)}"><span class="av${g.key?'':' none'}" style="${g.key?avStyle(g.name):''}" aria-hidden="true">${g.key?h([...g.name.trim()][0].toUpperCase()):'?'}</span><span style="min-width:0;width:100%"><span class="n">${g.key?h(g.name):'아티스트 미입력'}</span><span class="c">${q?'찾은 곡':'곡'} ${g.songs.length}${!q&&ready<g.songs.length?` · 분석 ${ready}`:''}</span></span>${note?'<span class="tag">아티스트 노트</span>':''}</button>`}).join('')}</div>`:noHit;
   }else{
     const list=sortSongs((v==='fav'?favs:db.songs).filter(libMatch));
     body=songList(list,q?noHit:v==='fav'?'<div class="empty"><strong>즐겨찾기한 곡이 없어요</strong>곡 화면 위쪽의 "☆ 즐겨찾기"를 누르거나, 여기서 "선택"으로 여러 곡을 한 번에 추가하세요.</div>':'');
@@ -1212,7 +1232,7 @@ function library(){
   const nNotes=Object.values(db.notes).filter(x=>x&&x.trim()).length;
   const views=[['artist','가수별'],['all','전체 곡'],['fav','즐겨찾기'],['expr','표현']];
   return `<div class="inner ${isWide()?'widein':''} stack"><div><h2 class="h2">보관함</h2><p class="sub">곡 ${db.songs.length}개 · 아티스트 ${groups.filter(g=>g.key).length}명</p></div>
-   <div class="row"><span class="tag">즐겨찾기 ${favs.length}</span><span class="tag">하이라이트 ${Object.keys(db.marks).length}</span><span class="tag">메모 ${nNotes}</span><span class="tag">아티스트 노트 ${Object.keys(db.artists).length}</span><span class="tag">표현 ${db.exprs.length}</span></div>
+   <p class="sub stats">즐겨찾기 ${favs.length} · 하이라이트 ${Object.keys(db.marks).length} · 메모 ${nNotes} · 아티스트 노트 ${Object.keys(db.artists).length} · 표현 ${db.exprs.length}</p>
    <div class="seg" role="group" aria-label="보기 방식">${views.map(([k,t])=>`<button class="${v===k?'on':''}" data-act="libView" data-arg="${k}" aria-pressed="${v===k}">${t}</button>`).join('')}</div>
    ${db.songs.length?`<label class="sr" for="libSearch">보관함에서 찾기</label><input class="input" id="libSearch" type="search" data-input="libsearch" value="${h(ui.lib.q)}" placeholder="${v==='expr'?'표현, 뜻, 곡명으로 찾기':'보관함에서 찾기: 곡명, 아티스트, 가사 일부'}" autocomplete="off">
    <div class="libbar">${sortBar()}${v==='artist'||v==='expr'?'':selectBtn()}</div>`:''}
@@ -1227,11 +1247,11 @@ function artistScreen(){
    <button class="btn sec sm" data-act="artistRename">${k?'이름 바꾸기':'아티스트 지정'}</button>${songs.length?'<button class="btn danger sm" data-act="artistDelete">폴더 삭제</button>':''}</div></div>`;
   const listHtml=`<div class="stack"><div class="libbar">${sortBar()}${songs.length?selectBtn():''}</div>${songList(sortSongs(songs),'<div class="empty">이 폴더에 곡이 없어요.</div>')}${selBar()}<button class="btn sec full" data-act="newSongFor" data-arg="${h(name)}">＋ ${k?'이 아티스트의 ':''}곡 등록</button></div>`;
   const note=!k?`<div class="notice">아티스트를 입력하지 않은 곡들이에요. "선택"으로 곡을 고른 뒤 "아티스트 바꾸기"를 누르면 가수 폴더로 옮길 수 있어요.</div>`:`<div class="stack"><h3 style="margin:0;font-size:15px">아티스트 노트</h3>${busyHtml(key,'아티스트 노트 작성 중')}${errHtml(key)}
-   ${a?`<div class="card"><div class="row" style="margin-bottom:8px"><span class="tag">${h(modelName(a.model))} · 곡 ${a.songCount}개 기준</span></div><h3>가사 세계</h3><p>${h(a.overview)}</p></div>
-     <div class="card"><h3>반복되는 주제</h3>${(a.themes||[]).map(t=>`<p><strong style="color:var(--text)">${h(t.title)}</strong>\n${h(t.detail)}\n<span style="color:var(--muted)">${h((t.songs||[]).join(' · '))}</span></p>`).join('')}</div>
-     <div class="card"><h3>반복되는 이미지와 단어</h3>${(a.motifs||[]).map(m=>`<p><strong style="color:var(--text)">${h(m.motif)}</strong> · ${h(m.meaning)}\n<span style="color:var(--muted)">${h((m.songs||[]).join(' · '))}</span></p>`).join('')}</div>
-     <div class="card"><h3>화자와 말투의 경향</h3><p>${h(a.voice)}</p></div>
-     <div class="card"><h3>곡 사이의 변화</h3><p>${h(a.change)}</p><p class="basis" style="margin-top:10px">${h(a.basis)}</p></div>
+   ${a?`<div class="card report"><div class="row" style="margin-bottom:8px"><span class="tag">${h(modelName(a.model))} · 곡 ${a.songCount}개 기준</span></div><h3>가사 세계</h3><p>${h(a.overview)}</p>
+     <h3>반복되는 주제</h3>${(a.themes||[]).map(t=>`<p><strong style="color:var(--text)">${h(t.title)}</strong>\n${h(t.detail)}\n<span style="color:var(--muted)">${h((t.songs||[]).join(' · '))}</span></p>`).join('')}
+     <h3>반복되는 이미지와 단어</h3>${(a.motifs||[]).map(m=>`<p><strong style="color:var(--text)">${h(m.motif)}</strong> · ${h(m.meaning)}\n<span style="color:var(--muted)">${h((m.songs||[]).join(' · '))}</span></p>`).join('')}
+     <h3>화자와 말투의 경향</h3><p>${h(a.voice)}</p>
+     <h3>곡 사이의 변화</h3><p>${h(a.change)}</p><p class="basis" style="margin-top:10px">${h(a.basis)}</p></div>
      ${a.songCount!==ready.length?`<div class="notice">노트를 만들 때는 분석한 곡이 ${a.songCount}개였고 지금은 ${ready.length}개예요. 다시 만들면 반영됩니다.</div>`:''}`
    :(ui.busy[key]?'':`<div class="empty"><strong>아티스트 노트가 아직 없어요</strong>등록한 곡들의 가사를 함께 읽고, 반복되는 주제와 이미지, 화자의 경향을 찾아 줍니다. 곡이 2개 이상이면 더 의미 있어요.</div>`)}
    <button class="btn full" data-act="artistNote" data-arg="${h(name)}" ${ui.busy[key]||!ready.length?'disabled':''}>${a?'다시 만들기':'아티스트 노트 만들기'} · ${h(modelName(db.settings.model))}</button>
@@ -1266,6 +1286,7 @@ const NAV=[['home','홈',ICON.home],['search','찾기·등록',ICON.search],['li
 function render(keep){
   const wide=isWide(),c=$('content');
   const ys={c:c.scrollTop,l:$('paneL')?$('paneL').scrollTop:0,r:$('paneR')?$('paneR').scrollTop:0};
+  if(ui.rKey&&$('paneR'))ui.rScroll[ui.rKey]=ys.r;
   const s=ui.screen==='detail'?song():null;
   if(ui.screen==='detail'&&!s)ui.screen='home';
   $('app').className='app'+(wide?' wide':'');
@@ -1276,7 +1297,7 @@ function render(keep){
     ?`${back}<h1>${wide?h(s.title):'가사 노트'}</h1><button class="chip" data-act="fav" aria-pressed="${!!s.fav}">${s.fav?'★':'☆'} 즐겨찾기</button><button class="chip" data-act="layout" data-arg="${db.settings.layout==='D'?'E':'D'}" aria-label="화면 방식 바꾸기">화면 ${db.settings.layout}</button>${wide?`<button class="chip" data-act="go" data-arg="settings"><span class="dot"></span>${h(modelName(db.settings.model))}</button>`:''}<button class="iconbtn" data-act="songMenu" aria-label="곡 정보 수정·삭제" aria-expanded="${!!ui.songMenu}">${ICON.more}</button>`
     :`${back}<h1 style="${back?'':'padding-left:8px'}">${ui.screen==='artist'?'아티스트':'가사 노트'}</h1><button class="chip" data-act="go" data-arg="settings"><span class="dot"></span>${h(modelName(db.settings.model))}</button>`;
   const split=wide&&s;
-  c.className='content'+(split?' split':'');
+  c.className='content'+(split?' split'+(ui.pane!=='line'?' read':''):'');
   c.innerHTML=s?(wide?detailWide(s):detailPhone(s)):({home,search,library,settings,artist:artistScreen}[ui.screen]||home)();
   const showAsk=!wide&&s&&db.settings.layout==='E'&&ui.tab==='lyrics'&&s.analysis;
   $('bottom').innerHTML=wide?'':showAsk
@@ -1284,7 +1305,9 @@ function render(keep){
     :`<nav class="nav" aria-label="하단 메뉴">${NAV.map(([k,t,i])=>`<button class="${navOn(k)?'on':''}" data-act="go" data-arg="${k}">${i}${t}</button>`).join('')}</nav>`;
   c.scrollTop=keep?ys.c:0;
   if($('paneL'))$('paneL').scrollTop=keep?ys.l:0;
-  if($('paneR'))$('paneR').scrollTop=keep===true?ys.r:0;
+  const rk=$('paneR')?[ui.songId,ui.pane,ui.pane==='deep'?ui.deepSub:ui.pane==='talk'?ui.talk:ui.opened].join('|'):null;
+  if(rk)$('paneR').scrollTop=keep===true&&rk===ui.rKey?ys.r:(ui.rScroll[rk]||0);
+  ui.rKey=rk;
 }
 function toast(t){const el=$('toast');el.textContent=t;el.classList.add('show');clearTimeout(toast.t);toast.t=setTimeout(()=>el.classList.remove('show'),2600)}
 function toastUndo(t){const el=$('toast');el.innerHTML=`${h(t)}<button class="tundo" data-act="undo">되돌리기</button>`;el.classList.add('show');clearTimeout(toast.t);toast.t=setTimeout(()=>{el.classList.remove('show');ui.undo=null},8000)}
