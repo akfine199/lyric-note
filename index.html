@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-b6V/ydKleRj1VlmWZhNdEmqGjGx87+zqHgUjplnxTkA='; style-src 'unsafe-inline'; connect-src https://api.anthropic.com; frame-src https://www.youtube.com https://open.spotify.com; img-src 'self' data:; manifest-src 'self'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-ZXJ/mvPSU3OCYv5M7lTqHXaXj7cO7JYAE1yd3DxYLpQ='; style-src 'unsafe-inline'; connect-src https://api.anthropic.com; frame-src https://www.youtube.com https://open.spotify.com; img-src 'self' data:; manifest-src 'self'; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
 <meta name="theme-color" content="#0D1018">
 <meta name="mobile-web-app-capable" content="yes">
@@ -733,7 +733,6 @@ const isPlaying=(s,l)=>!!(ui.playing&&ui.playing.songId===s.id&&ui.playing.linkK
 function listenHtml(s){
   const links=songLinks(s),yt=defaultLink(s,'yt'),sp=defaultLink(s,'sp'),q=encodeURIComponent(`${s.artist||''} ${s.title}`.trim());
   return `<div class="listen">${yt?`<button class="btn sm" data-act="play" data-arg="yt">▶ 유튜브</button>`:''}${sp?`<button class="btn sm" data-act="play" data-arg="sp">▶ 스포티파이</button>`:''}
-   ${yt?`<a class="btn sec sm" href="${h(linkUrl(yt))}" target="_blank" rel="noopener noreferrer">📱 유튜브 앱으로 듣기</a>`:''}
    <button class="btn sec sm" data-act="findMedia" ${ui.busy[s.id+'find']?'disabled':''}>${links.length?'다른 영상 찾기':'🔍 들을 곳 찾기'}</button>
    <button class="btn sec sm" data-act="mediaEdit" aria-expanded="${ui.mediaEdit}">${links.length?`링크 관리 ${links.length}`:'링크 직접 추가'}</button></div>
   ${busyHtml(s.id+'find','유튜브와 스포티파이에서 찾는 중')}${errHtml(s.id+'find')}${foundHtml(s,q)}${ui.mediaEdit?linksPanel(s,links):''}`;
