@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-D1SjPD3pyCjNR9Lp2gyl/y0u4kU3DiAs18mtnrHsuK0='; style-src 'unsafe-inline'; connect-src https://api.anthropic.com; frame-src https://www.youtube-nocookie.com https://open.spotify.com; img-src 'self' data:; manifest-src 'self'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-0zfcb/0ON0h3YViG0N6ZqZf+aJGXhFf2kbcqYrewzTA='; style-src 'unsafe-inline'; connect-src https://api.anthropic.com; frame-src https://www.youtube-nocookie.com https://open.spotify.com; img-src 'self' data:; manifest-src 'self'; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
 <meta name="theme-color" content="#0D1018">
 <meta name="mobile-web-app-capable" content="yes">
@@ -79,7 +79,7 @@ textarea.input{min-height:180px;resize:vertical;line-height:1.6}
 .sorts button.on{background:var(--accentbg);border-color:var(--accentbg);color:var(--accent);font-weight:800}
 .libbar{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
 .editcard{border-color:var(--line)}
-.listen{display:flex;gap:6px;flex-wrap:wrap;margin-top:12px}
+.listen{display:flex;gap:6px;flex-wrap:wrap;margin:12px 0}
 a.btn{display:inline-flex;align-items:center;justify-content:center;text-decoration:none}
 .dock{position:fixed;right:8px;left:8px;bottom:calc(84px + env(safe-area-inset-bottom));background:var(--card2);border:1px solid var(--line);border-radius:14px;z-index:8;overflow:hidden;box-shadow:0 10px 30px rgba(0,0,0,.55)}
 .dock[hidden]{display:none}
@@ -889,7 +889,7 @@ function settings(){
      <div class="row" style="margin-top:10px"><button class="btn" data-act="saveKey">키 저장</button>${key?'<button class="btn danger" data-act="delKey">키 삭제</button>':''}</div></div>
    <div class="card"><div class="caps">기본 AI 모델</div><p style="margin:6px 0 10px">분석, 질문, 해석 검증에 쓰는 모델입니다. 구절별 "Opus로 다시 해석"은 항상 Opus를 씁니다.</p>
      <div class="seg">${Object.entries(MODELS).map(([k,t])=>`<button class="${st.model===k?'on':''}" data-act="model" data-arg="${k}">${t}${k==='claude-sonnet-5-5'?' (기본)':''}</button>`).join('')}</div>
-     <p style="margin-top:10px;font-size:12px;color:var(--muted)">곡 1개 분석 예상 비용: Sonnet 약 150~300원, Opus 약 300~600원. 해석 검증은 한 번에 약 10~30원.</p></div>
+     <p style="margin-top:10px;font-size:12px;color:var(--muted)">예상 비용(Sonnet 기준, 1달러≈1,400원): 가사 분석 약 200~400원, 곡 해석 약 50~100원, 배경 조사 약 150~300원, 들을 곳 찾기 약 80~150원, 질문·해석 검증 한 번 약 30~70원. 한 곡을 다 써 보면 약 700~1,200원. Opus는 약 2배입니다.</p></div>
    <div class="card"><div class="caps">가사 화면 방식</div><p style="margin:6px 0 10px">곡 화면 위쪽 버튼으로도 바로 바꿀 수 있어요.</p>
      <div class="seg"><button class="${st.layout==='D'?'on':''}" data-act="layout" data-arg="D">D · 에디토리얼</button><button class="${st.layout==='E'?'on':''}" data-act="layout" data-arg="E">E · 포커스</button></div></div>
    <div class="card"><div class="caps">백업 · 기기 간 옮기기</div><h3 style="margin-top:6px">내보내기 / 가져오기</h3>
