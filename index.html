@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-bmmpsCWAHyrqtTECnk9v26XxPjYiYmda37h1q/BlAiE='; style-src 'unsafe-inline'; connect-src https://api.anthropic.com; frame-src https://www.youtube.com https://open.spotify.com; img-src 'self' data:; manifest-src 'self'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-G1Mp9A7K01vxzf+YvgFgXXKsK60HAlvn4KyICbtUHZk='; style-src 'unsafe-inline'; connect-src https://api.anthropic.com; frame-src https://www.youtube.com https://open.spotify.com; img-src 'self' data:; manifest-src 'self'; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
 <meta name="theme-color" content="#0D1018">
 <meta name="mobile-web-app-capable" content="yes">
@@ -272,7 +272,27 @@ function httpMsg(status,msg){
   if(status>=500)return 'Anthropic 서버가 바쁩니다. 잠시 후 다시 시도하세요.'+m;
   return `요청 실패 ${status}${m}`;
 }
-async function claude({model,system,messages,maxTokens=16000,effort,schema,tools,stream=true,onProgress}){
+class RetryError extends AppError{}
+const DROP_MSG='응답을 받는 중에 연결이 끊겼습니다. 화면이 꺼지거나 다른 앱으로 나가면 이렇게 될 수 있어요. 화면을 켜 둔 채 다시 시도해 주세요.';
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+function waitVisible(){
+  if(!document.hidden)return Promise.resolve();
+  return new Promise(r=>{const f=()=>{if(!document.hidden){document.removeEventListener('visibilitychange',f);r()}};document.addEventListener('visibilitychange',f)});
+}
+async function claude(opts){
+  const tries=opts.retries==null?2:opts.retries;
+  for(let a=0;;a++){
+    try{return await claudeOnce(opts)}
+    catch(e){
+      if(!(e instanceof RetryError)||a>=tries)throw e;
+      await waitVisible();
+      toast(`연결이 불안정해 다시 시도하는 중이에요 (${a+1}/${tries})`);
+      await sleep(2500*(a+1));
+      await waitVisible();
+    }
+  }
+}
+async function claudeOnce({model,system,messages,maxTokens=16000,effort,schema,tools,stream=true,onProgress}){
   const key=getKey();
   if(!key)throw new AppError('API 키가 없습니다. 설정에서 키를 먼저 입력하세요.');
   const body={model,max_tokens:maxTokens,system,messages,fallbacks:'default'};
@@ -282,35 +302,79 @@ async function claude({model,system,messages,maxTokens=16000,effort,schema,tools
   let res;
   try{
     res=await fetch(API,{method:'POST',headers:{'content-type':'application/json','x-api-key':key,'anthropic-version':'2026-10-21','anthropic-beta':'server-side-fallback-2026-07-01','anthropic-dangerous-direct-browser-access':'true'},body:JSON.stringify(body)});
-  }catch(e){throw new AppError('인터넷 연결을 확인하세요.')}
-  if(!res.ok){let msg='';try{const j=await res.json();msg=(j.error&&j.error.message)||''}catch(e){}throw new AppError(httpMsg(res.status,msg))}
+  }catch(e){throw new RetryError('인터넷 연결이 끊겼습니다. 연결을 확인한 뒤 다시 시도해 주세요.')}
+  if(!res.ok){
+    let msg='';try{const j=await res.json();msg=(j.error&&j.error.message)||''}catch(e){}
+    const E=(res.status===429||res.status===408||res.status>=500)?RetryError:AppError;
+    throw new E(httpMsg(res.status,msg));
+  }
   if(!stream){
-    const j=await res.json();
+    let j;try{j=await res.json()}catch(e){throw new RetryError(DROP_MSG)}
     const content=Array.isArray(j.content)?j.content:[];
     let start=0;content.forEach((b,i)=>{if(b.type==='fallback')start=i+1});
     const blocks=content.slice(start);
     return {content:blocks,stop:j.stop_reason,model:j.model,text:blocks.filter(b=>b.type==='text').map(b=>b.text).join('')};
   }
   const reader=res.body.getReader(),dec=new TextDecoder();
-  let buf='',text='',stop=null,served=model;
-  for(;;){
-    const {done,value}=await reader.read();
-    if(done)break;
-    buf+=dec.decode(value,{stream:true}).replace(/\r\n/g,'\n');
-    let i;
-    while((i=buf.indexOf('\n\n'))>=0){
-      const chunk=buf.slice(0,i);buf=buf.slice(i+2);
-      const data=chunk.split('\n').filter(l=>l.startsWith('data:')).map(l=>l.slice(5).trim()).join('');
-      if(!data)continue;
-      let ev;try{ev=JSON.parse(data)}catch(e){continue}
-      if(ev.type==='message_start'&&ev.message&&ev.message.model)served=ev.message.model;
-      else if(ev.type==='content_block_start'&&ev.content_block&&ev.content_block.type==='fallback'){text='';if(ev.content_block.to&&ev.content_block.to.model)served=ev.content_block.to.model}
-      else if(ev.type==='content_block_delta'&&ev.delta&&ev.delta.type==='text_delta'){text+=ev.delta.text;if(onProgress)onProgress(text)}
-      else if(ev.type==='message_delta'&&ev.delta&&ev.delta.stop_reason)stop=ev.delta.stop_reason;
-      else if(ev.type==='error')throw new AppError('AI 오류: '+((ev.error&&ev.error.message)||'알 수 없음'));
+  let buf='',text='',stop=null,served=model,ended=false,start=0;
+  const blocks=[];
+  try{
+    for(;;){
+      const {done,value}=await reader.read();
+      if(done)break;
+      buf+=dec.decode(value,{stream:true}).replace(/\r\n/g,'\n');
+      let i;
+      while((i=buf.indexOf('\n\n'))>=0){
+        const chunk=buf.slice(0,i);buf=buf.slice(i+2);
+        const data=chunk.split('\n').filter(l=>l.startsWith('data:')).map(l=>l.slice(5).trim()).join('');
+        if(!data)continue;
+        let ev;try{ev=JSON.parse(data)}catch(e){continue}
+        if(ev.type==='message_start'&&ev.message&&ev.message.model)served=ev.message.model;
+        else if(ev.type==='content_block_start'&&ev.content_block){
+          const b=JSON.parse(JSON.stringify(ev.content_block));blocks[ev.index]=b;
+          if(b.type==='fallback'){text='';start=ev.index+1;if(b.to&&b.to.model)served=b.to.model}
+        }
+        else if(ev.type==='content_block_delta'&&ev.delta){
+          const d=ev.delta,b=blocks[ev.index];
+          if(d.type==='text_delta'){text+=d.text;if(b)b.text=(b.text||'')+d.text;if(onProgress)onProgress(text)}
+          else if(!b)continue;
+          else if(d.type==='citations_delta'&&d.citation)(b.citations=b.citations||[]).push(d.citation);
+          else if(d.type==='input_json_delta')b._json=(b._json||'')+(d.partial_json||'');
+          else if(d.type==='thinking_delta')b.thinking=(b.thinking||'')+(d.thinking||'');
+          else if(d.type==='signature_delta')b.signature=d.signature;
+        }
+        else if(ev.type==='content_block_stop'){
+          const b=blocks[ev.index];
+          if(b&&b._json!==undefined){try{b.input=JSON.parse(b._json||'{}')}catch(e){}delete b._json}
+        }
+        else if(ev.type==='message_delta'&&ev.delta&&ev.delta.stop_reason)stop=ev.delta.stop_reason;
+        else if(ev.type==='message_stop')ended=true;
+        else if(ev.type==='error'){
+          const t=ev.error&&ev.error.type,m=(ev.error&&ev.error.message)||'알 수 없음';
+          if(t==='overloaded_error'||t==='api_error')throw new RetryError('Anthropic 서버가 바빠 응답이 중단됐습니다. 잠시 후 다시 시도해 주세요.');
+          throw new AppError('AI 오류: '+m);
+        }
+      }
     }
+  }catch(e){
+    if(e instanceof AppError)throw e;
+    throw new RetryError(DROP_MSG);
   }
-  return {text,stop,model:served};
+  if(!ended)throw new RetryError(DROP_MSG);
+  const content=blocks.slice(start).filter(b=>b&&b.type!=='fallback');
+  return {content,text,stop,model:served};
+}
+/* 웹 검색처럼 서버 도구를 쓰는 호출: pause_turn이면 이어서 받는다 */
+async function claudeTools(opts){
+  const all=[];let r;
+  for(let n=0;n<4;n++){
+    const msgs=all.length?[...opts.messages,{role:'assistant',content:all}]:opts.messages;
+    r=await claude({...opts,messages:msgs});
+    all.push(...r.content);
+    if(r.stop!=='pause_turn')break;
+  }
+  if(r.stop==='pause_turn')r.stop='end_turn';
+  return {content:all,stop:r.stop,model:r.model,text:all.filter(b=>b.type==='text').map(b=>b.text).join('')};
 }
 function checkStop(r){
   if(r.stop==='refusal')throw new AppError('AI가 이 요청을 처리하지 않았습니다(안전 정책). 다시 시도하거나 다른 모델을 써 보세요.');
@@ -365,11 +429,22 @@ function lyricsBlock(s,max){
 }
 
 /* ---------- AI 작업 ---------- */
+let wake=null;
+async function keepAwake(){
+  const need=Object.keys(ui.busy).length>0;
+  try{
+    if(need&&!wake&&navigator.wakeLock&&document.visibilityState==='visible'){
+      const w=await navigator.wakeLock.request('screen');
+      if(Object.keys(ui.busy).length){wake=w;w.addEventListener('release',()=>{if(wake===w)wake=null})}else w.release();
+    }else if(!need&&wake){const w=wake;wake=null;await w.release()}
+  }catch(e){}
+}
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)keepAwake()});
 async function runTask(key,fn){
   if(ui.busy[key])return;
-  ui.busy[key]=true;delete ui.errors[key];delete ui.progress[key];render(true);
+  ui.busy[key]=true;delete ui.errors[key];delete ui.progress[key];render(true);keepAwake();
   try{await fn()}catch(e){ui.errors[key]=e instanceof AppError?e.message:'알 수 없는 오류가 발생했습니다: '+(e&&e.message||'')}
-  finally{delete ui.busy[key];delete ui.progress[key];save();render(true)}
+  finally{delete ui.busy[key];delete ui.progress[key];save();render(true);keepAwake()}
 }
 function showProgress(key,label,t){
   ui.progress[key]=t.length;
@@ -460,10 +535,11 @@ function deepLyrics(s){
 function deepRead(s,model,refresh){
   const key=s.id+'deep';
   return runTask(key,async()=>{
-    let notes=s.deep&&!refresh?s.deep.notes:'',sources=s.deep&&!refresh?s.deep.sources:[],researchedAt=s.deep&&!refresh?s.deep.researchedAt:0;
+    const prev=refresh?null:(s.deep&&s.deep.notes?s.deep:s.deepDraft);
+    let notes=prev?prev.notes:'',sources=prev?prev.sources||[]:[],researchedAt=prev?prev.researchedAt:0;
     if(!notes){
       ui.deepPhase[s.id]='1/2 자료 조사 중 (웹 검색)';render(true);
-      const r=await claude({model:'claude-sonnet-5-5',maxTokens:16000,stream:false,
+      const r=await claudeTools({model:'claude-sonnet-5-5',maxTokens:16000,
         tools:[{type:'web_search_20260318',name:'web_search',max_uses:10}],system:DEEP_RESEARCH_SYS,
         messages:[{role:'user',content:`곡명: ${s.title}\n아티스트: ${s.artist||'모름'}\n가사 첫 부분: ${splitLines(s.raw).slice(0,4).join(' / ')}`}]});
       checkStop(r);
@@ -474,6 +550,7 @@ function deepRead(s,model,refresh){
       }).join('').trim();
       sources.forEach(x=>{if(!x.title)x.title=x.url});
       researchedAt=Date.now();
+      s.deepDraft={notes,sources,researchedAt};save();
     }
     ui.deepPhase[s.id]='2/2 리포트 쓰는 중';render(true);
     const r=await claude({model,effort:'high',schema:DEEP_SCHEMA,maxTokens:64000,system:`${DEEP_SYS}\n\n${RULES}`,
@@ -482,6 +559,7 @@ function deepRead(s,model,refresh){
     checkStop(r);
     const d=parseJSON(r.text);
     s.deep={model:r.model,at:Date.now(),researchedAt,notes,sources,data:d};
+    delete s.deepDraft;
     delete ui.deepPhase[s.id];
   }).finally(()=>{delete ui.deepPhase[s.id]});
 }
@@ -533,7 +611,7 @@ limits: 이 관점으로는 설명이 잘 안 되는 부분이나 무리한 점 
 function researchContext(s){
   const key=s.id+'context';
   return runTask(key,async()=>{
-    const r=await claude({model:db.settings.model,maxTokens:16000,stream:false,
+    const r=await claudeTools({model:db.settings.model,maxTokens:16000,
       tools:[{type:'web_search_20260318',name:'web_search',max_uses:6}],
       system:`당신은 노래의 배경을 조사하는 리서처입니다. 웹 검색으로 찾은, 출처가 있는 자료만 근거로 씁니다.
 - 출처로 확인되지 않은 내용은 쓰지 않습니다. 찾지 못한 항목은 "확인된 자료를 찾지 못했습니다"라고 씁니다.
@@ -556,7 +634,7 @@ function researchContext(s){
 function findMedia(s){
   const key=s.id+'find';
   return runTask(key,async()=>{
-    const r=await claude({model:'claude-sonnet-5-5',maxTokens:4000,stream:false,effort:'low',
+    const r=await claudeTools({model:'claude-sonnet-5-5',maxTokens:4000,effort:'low',
       tools:[{type:'web_search_20260318',name:'web_search',max_uses:4}],
       system:`당신은 노래의 공식 재생 링크를 찾는 도우미입니다. 웹 검색으로 다음 곡의 링크를 찾습니다.
 - 유튜브: 아티스트 공식 채널이나 레이블 채널의 뮤직비디오, 공식 오디오(Topic 채널 포함)를 우선합니다. 커버, 가사 영상, 라이브 클립은 공식 영상이 없을 때만 고릅니다.
@@ -786,8 +864,9 @@ const exprSaved=(s,e)=>db.exprs.some(x=>x.songId===s.id&&x.expr===e.expr);
 function deepTab(s){
   const key=s.id+'deep',dp=s.deep,d=dp&&dp.data,busy=ui.busy[key];
   const phase=ui.deepPhase[s.id];
-  const head=busy?`<div class="progress"><span class="spin"></span><span id="prog-${h(key)}">${h(phase||'준비 중')}</span></div><p class="sub">조사와 작성까지 1~4분쯤 걸려요. 다른 화면에 다녀와도 계속 진행돼요.</p>`:'';
+  const head=busy?`<div class="progress"><span class="spin"></span><span id="prog-${h(key)}">${h(phase||'준비 중')}</span></div><p class="sub">조사와 작성까지 1~4분쯤 걸려요. 앱 안의 다른 화면은 다녀와도 괜찮지만, 화면을 끄거나 다른 앱으로 나가면 연결이 끊길 수 있어요.</p>`:'';
   if(!d)return `<div class="stack">${head}${errHtml(key)}${busy?'':`<div class="empty"><strong>이 곡을 깊이 읽어 볼까요?</strong>곡의 배경과 인터뷰를 웹에서 조사한 뒤, 이야기 흐름, 핵심 구절, 숨은 장치, 음악, 추천곡, 표현까지 한 편의 리포트로 정리해요.${s.analysis?'':'<br>가사 분석을 먼저 해 두면 리포트의 구절을 눌러 가사로 바로 갈 수 있어요.'}</div>
+    ${s.deepDraft?`<div class="alt"><div class="lbl">자료 조사는 저장돼 있어요</div><p class="dp">지난번에 웹 조사까지는 끝났어요. 다시 누르면 조사는 건너뛰고 리포트 쓰기부터 이어서 해요. (Sonnet 약 300~600원)</p></div>`:''}
     <p class="sub">예상 비용: Sonnet 약 600~900원, Opus 약 1,000~1,400원 (자료 조사 포함, 한 번 만들면 저장돼요)</p>`}
     <div class="row"><button class="btn" style="flex:1" data-act="deep" data-arg="default" ${busy?'disabled':''}>깊이 읽기 만들기 · ${h(modelName(db.settings.model))}</button>${db.settings.model!==OPUS?`<button class="btn line" style="flex:1" data-act="deep" data-arg="opus" ${busy?'disabled':''}>Opus로 만들기</button>`:''}</div></div>`;
   const sec=(id,title,body)=>body?`<section class="dsec2" id="deep-${id}"><h3 class="dh">${title}</h3>${body}</section>`:'';
