@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-F5RNHz4AQpysa4oGK3beGzhdg1lRuVisdjIRoMmNS8M='; style-src 'unsafe-inline'; connect-src https://api.anthropic.com; frame-src https://www.youtube.com https://open.spotify.com; img-src 'self' data:; manifest-src 'self'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-bmmpsCWAHyrqtTECnk9v26XxPjYiYmda37h1q/BlAiE='; style-src 'unsafe-inline'; connect-src https://api.anthropic.com; frame-src https://www.youtube.com https://open.spotify.com; img-src 'self' data:; manifest-src 'self'; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
 <meta name="theme-color" content="#0D1018">
 <meta name="mobile-web-app-capable" content="yes">
@@ -97,6 +97,25 @@ a.btn{display:inline-flex;align-items:center;justify-content:center;text-decorat
 .frow .ft{flex:1;min-width:140px;font-size:13px;line-height:1.5}
 .frow .fv{display:block;font-size:11px;color:var(--dim)}
 .basis a{color:var(--accent)}
+.deep{gap:16px}
+.dnav{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;padding-bottom:2px}
+.dnav button{flex:none;min-height:34px;padding:0 11px;border-radius:999px;border:1px solid var(--border);color:var(--soft);font-size:12px;white-space:nowrap}
+.dsec2{display:grid;gap:10px;scroll-margin-top:12px}
+.dh{margin:6px 0 0;font-size:17px;letter-spacing:-.4px}
+.dcard{background:var(--card);border:1px solid var(--border);border-radius:14px;padding:14px;display:grid;gap:8px}
+.dt2{font-size:14px;font-weight:800;color:var(--text);display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.dp{margin:0;font-size:14px;line-height:1.85;color:var(--soft)}
+.dq{font-size:16px;font-weight:700;color:var(--text);line-height:1.6}
+.dl{display:inline-block;font-size:10px;font-weight:800;letter-spacing:.8px;color:var(--accent);margin-right:8px}
+.itag{display:inline-flex;align-items:center;font-size:10px;font-weight:800;padding:2px 7px;border-radius:6px;background:#3A3350;color:#D6C8FF;margin-right:6px;vertical-align:1px}
+.sref{font-size:11px;color:var(--accent);margin-left:3px;text-decoration:none;vertical-align:2px}
+.dtable{display:grid;grid-template-columns:auto 1fr;gap:8px 14px;background:var(--card);border:1px solid var(--border);border-radius:14px;padding:14px}
+.dk{font-size:12px;font-weight:800;color:var(--accent);padding-top:3px}
+.dv{font-size:14px;line-height:1.7;color:var(--soft)}
+.rec{display:grid;gap:4px;padding-top:8px;border-top:1px solid var(--border)}
+.rec:first-of-type{border-top:0;padding-top:0}
+.ry{font-size:12px;color:var(--muted)}
+.xcard{display:grid;gap:6px}
 body.docked .content{padding-bottom:300px}
 body.docked.dockmin .content{padding-bottom:70px}
 .progress{display:flex;align-items:center;gap:10px;padding:14px;border-radius:14px;background:var(--accentbg);color:var(--accent);font-size:13px;font-weight:700}
@@ -232,7 +251,7 @@ const ICON={
 /* ---------- 저장 ---------- */
 function load(){
   let d={};try{d=JSON.parse(localStorage.getItem(DATA_STORE)||'{}')}catch(e){d={}}
-  return {lastExport:d.lastExport||0,songs:Array.isArray(d.songs)?d.songs:[],marks:d.marks||{},notes:d.notes||{},artists:d.artists||{},
+  return {lastExport:d.lastExport||0,songs:Array.isArray(d.songs)?d.songs:[],marks:d.marks||{},notes:d.notes||{},artists:d.artists||{},exprs:Array.isArray(d.exprs)?d.exprs:[],
     settings:Object.assign({model:'claude-sonnet-5-5',layout:'D',reading:true,pron:true,mode:'both'},d.settings||{})};
 }
 let db=load();
@@ -240,7 +259,7 @@ function save(){try{localStorage.setItem(DATA_STORE,JSON.stringify(db))}catch(e)
 const getKey=()=>{try{return localStorage.getItem(KEY_STORE)||''}catch(e){return ''}};
 const song=()=>db.songs.find(s=>s.id===ui.songId);
 const artistKey=n=>String(n||'').trim().toLowerCase();
-let ui={checkTarget:null,checkDraft:'',screen:'home',from:'home',songId:null,artist:null,tab:'lyrics',pane:'line',talk:'ask',opened:null,search:'',busy:{},progress:{},errors:{},chatLine:null,memoOpen:null,prev:null,songMenu:false,undo:null,mediaEdit:false,linkEdit:null,lineFix:null,playing:null,found:{},lib:{view:'artist',sort:'recent',select:false,picked:[],visible:[],q:''}};
+let ui={checkTarget:null,checkDraft:'',screen:'home',from:'home',songId:null,artist:null,tab:'lyrics',pane:'line',talk:'ask',opened:null,search:'',busy:{},progress:{},errors:{},chatLine:null,memoOpen:null,prev:null,songMenu:false,undo:null,mediaEdit:false,linkEdit:null,lineFix:null,deepPhase:{},playing:null,found:{},lib:{view:'artist',sort:'recent',select:false,picked:[],visible:[],q:''}};
 
 /* ---------- Claude API ---------- */
 class AppError extends Error{}
@@ -387,6 +406,84 @@ function fixLines(s,items){
       Object.assign(l,{original:x.text,reading:joined===x.text?n.reading:[],pronunciation:n.pronunciation||'',translation:n.translation,expression:n.expression,interpretation:n.interpretation,alts:[],fixedAt:Date.now()})});
     s.wholeStale=true;
   });
+}
+const INT={type:'integer'},BOOL={type:'boolean'};
+const DEEP_SCHEMA=obj({
+  glance:obj({intro:STR,rows:ARR(obj({item:STR,desc:STR}))}),
+  background:ARR(obj({title:STR,text:STR,sources:ARR(INT),interpretive:BOOL})),
+  flow:ARR(obj({section:STR,scene:STR,emotion:STR,text:STR})),
+  keyLines:ARR(obj({quote:STR,line:INT,meaning:STR,body:STR,culture:STR,interpretation:STR})),
+  devices:ARR(obj({title:STR,body:STR,interpretive:BOOL})),
+  people:obj({speaker:STR,you:STR,note:STR}),
+  debates:ARR(obj({question:STR,body:STR})),
+  music:obj({facts:ARR(obj({text:STR,sources:ARR(INT)})),listen:ARR(STR)}),
+  enjoy:obj({points:ARR(STR),sameArtist:ARR(obj({title:STR,year:STR,desc:STR,verified:BOOL})),similar:ARR(obj({artist:STR,title:STR,year:STR,desc:STR,verified:BOOL}))}),
+  expressions:ARR(obj({expr:STR,reading:STR,meaning:STR,feel:STR})),
+  closing:STR
+});
+const DEEP_RESEARCH_SYS=`당신은 음악 리서처입니다. 웹 검색으로 지정한 곡을 조사해 사실 메모를 한국어로 씁니다. 출처로 확인한 사실만 쓰고, 각 사실은 짧은 문장 하나로 씁니다. 마크다운 기호는 쓰지 않습니다.
+조사할 항목(소제목을 그대로 쓰고, 찾지 못한 항목은 "찾지 못함"):
+[기본 정보] 발매일, 형태(싱글, 앨범), 수록 앨범, 작사·작곡·편곡·프로듀서
+[인터뷰] 창작 경위, 의도, 실화인지 여부, 녹음 이야기, 멤버나 제작진 발언
+[음악] 편곡, 연주, 보컬에 대한 본인 발언이나 평론
+[뮤직비디오] 감독, 촬영지, 출연자
+[당시 상황] 발매 무렵 아티스트의 활동과 위치, 발매 시기의 계절과 사회 분위기
+[이후] 타이업, 광고, 방송 무대, 차트와 조회수 기록(날짜 포함), 커버
+[반응] 평론과 팬 반응
+[관련 곡] 같은 아티스트의 관련 곡(제목, 연도), 비슷한 분위기의 다른 아티스트 곡(아티스트, 제목, 연도)`;
+const DEEP_SYS=`당신은 J-POP과 팝송을 깊이 풀어 주는 음악 칼럼니스트입니다. 독자는 한국어 사용자이고, 목적은 언어 학습이 아니라 가수와 노래를 깊이 이해하는 것입니다.
+
+말투: 친근한 해요체로, 좋아하는 노래를 친구에게 신나게 설명하듯 씁니다. "넘사벽", "찌질하다", "짠하다" 같은 자연스러운 구어는 써도 되지만 비속어와 과한 유행어는 쓰지 않습니다. 마크다운 기호(#, *, 표)와 이모지는 쓰지 않습니다.
+
+사실 규칙:
+- 곡에 관한 사실(발매, 제작진, 인터뷰 발언, 타이업, 뮤직비디오, 차트와 조회수, 공연)은 [조사 자료]에 있는 것만 씁니다. 그 문장이 든 항목의 sources에 자료의 출처 번호를 넣습니다. 자료에 없으면 쓰지 않습니다. 숫자와 날짜는 자료 그대로 씁니다.
+- 해석과 추측은 "제 해석으로는", "~일 가능성이 있어요"처럼 드러내고, 해당 항목의 interpretive를 true로 둡니다. 팬들의 연상이나 공식 의도가 아닌 것은 그렇다고 밝힙니다.
+- 언어, 문화, 생활 관습, 관용구, 장르의 클리셰처럼 널리 알려진 일반 지식은 적극적으로 구체적으로 설명합니다. 한국 사람이 지나치기 쉬운 디테일일수록 풀어 주고, 왜 하필 그 단어인지를 그 문화 안에서 설명합니다.
+- 당신은 음원을 들을 수 없습니다. music.facts에는 자료에 있는 편곡, 연주, 보컬 관련 사실만 출처 번호와 함께 씁니다. music.listen에는 "~에 귀 기울여 보세요"처럼 들으면서 확인해 볼 포인트를 쓰고, 소리를 직접 들은 것처럼 단정하지 않습니다.
+- 추천곡: sameArtist는 같은 아티스트의 곡 3~4개, similar는 다른 아티스트의 곡 3개입니다. [조사 자료]에서 곡명과 연도를 확인한 곡만 verified를 true로 둡니다. 연도가 확실하지 않으면 year는 빈 문자열입니다.
+
+구성:
+- glance.intro: 곡을 한마디로 2~3문장. glance.rows: 정서, 분위기, 핵심 같은 3~4개 항목.
+- background: 4~7개. 만든 사람, 만들 무렵의 상황, 발표 시기와 그 나라의 분위기, 뮤직비디오, 이후 이야기와 현지 반응, 제목에 깔린 맥락처럼 자료가 있는 것만. text는 2~5문장.
+- flow: 가사 구간 순서대로. section(구간 이름), scene(장면 한 문장), emotion(감정 흐름을 짧게), text(풀이 2~4문장).
+- keyLines: 핵심 구절 8~16개. quote는 원문 일부를 그대로, line은 [가사]의 줄 번호(모르면 0). meaning은 한국어 뜻, body는 포인트 2~5문장(왜 하필 그 단어인지, 문법과 말투가 만드는 느낌, 앞뒤와의 연결), culture는 알아야 하는 문화 배경(없으면 빈 문자열), interpretation은 당신의 해석(없으면 빈 문자열).
+- devices: 곡 전체를 꿰는 장치 2~4개. 반복되는 모티프가 어떻게 변하는지, 이미지의 체계, 제목의 말장난 등.
+- people: speaker(화자는 어떤 사람인지), you(상대는 어떤 사람인지), note(아티스트 발언 등 참고, 없으면 빈 문자열).
+- debates: 해석이 갈리는 지점 1~3개. 양쪽 근거와 당신의 의견.
+- enjoy.points: 들을 때 주목할 포인트 4~6개(구간이나 가사 기준).
+- expressions: 노래 속 표현 3~5개. reading은 히라가나(영어 곡이면 빈 문자열), meaning은 뜻, feel은 이 노래에서의 느낌.
+- closing: 마무리 1~2문장.`;
+function deepLyrics(s){
+  const lines=s.analysis?allLines(s).map(l=>l.original):splitLines(s.raw);
+  return lines.map((l,i)=>`${i+1}. ${l}`).join('\n');
+}
+function deepRead(s,model,refresh){
+  const key=s.id+'deep';
+  return runTask(key,async()=>{
+    let notes=s.deep&&!refresh?s.deep.notes:'',sources=s.deep&&!refresh?s.deep.sources:[],researchedAt=s.deep&&!refresh?s.deep.researchedAt:0;
+    if(!notes){
+      ui.deepPhase[s.id]='1/2 자료 조사 중 (웹 검색)';render(true);
+      const r=await claude({model:'claude-sonnet-5-5',maxTokens:16000,stream:false,
+        tools:[{type:'web_search_20260318',name:'web_search',max_uses:10}],system:DEEP_RESEARCH_SYS,
+        messages:[{role:'user',content:`곡명: ${s.title}\n아티스트: ${s.artist||'모름'}\n가사 첫 부분: ${splitLines(s.raw).slice(0,4).join(' / ')}`}]});
+      checkStop(r);
+      sources=[];const idx=u=>{let i=sources.findIndex(x=>x.url===u);if(i<0){sources.push({url:u,title:''});i=sources.length-1}return i+1};
+      notes=r.content.filter(b=>b.type==='text').map(b=>{
+        const refs=[...new Set((b.citations||[]).filter(c=>c.url&&/^https:\/\//.test(c.url)).map(c=>{const n=idx(c.url);if(c.title&&!sources[n-1].title)sources[n-1].title=c.title;return n}))];
+        return b.text+(refs.length?` [${refs.join(',')}]`:'');
+      }).join('').trim();
+      sources.forEach(x=>{if(!x.title)x.title=x.url});
+      researchedAt=Date.now();
+    }
+    ui.deepPhase[s.id]='2/2 리포트 쓰는 중';render(true);
+    const r=await claude({model,effort:'high',schema:DEEP_SCHEMA,maxTokens:64000,system:`${DEEP_SYS}\n\n${RULES}`,
+      messages:[{role:'user',content:`곡명: ${s.title}\n아티스트: ${s.artist||'모름'}\n\n[가사]\n${deepLyrics(s)}\n\n[조사 자료] (문장 끝의 [번호]가 출처 번호)\n${notes||'자료 없음'}\n\n[출처 목록]\n${sources.map((x,i)=>`${i+1}. ${x.title}`).join('\n')||'없음'}`}],
+      onProgress:t=>showProgress(key,'2/2 리포트 쓰는 중',t)});
+    checkStop(r);
+    const d=parseJSON(r.text);
+    s.deep={model:r.model,at:Date.now(),researchedAt,notes,sources,data:d};
+    delete ui.deepPhase[s.id];
+  }).finally(()=>{delete ui.deepPhase[s.id]});
 }
 function reinterpretLine(s,line){
   const key=line.id+'alt';
@@ -579,6 +676,12 @@ function modesHtml(s){
   return `<div class="modes">${[['both','원문+번역'],['orig','원문'],['tr','번역']].map(([k,t])=>`<button class="mode ${m===k?'on':''}" data-act="mode" data-arg="${k}">${t}</button>`).join('')}</div>
   <div class="modes" style="margin-top:6px"><span style="font-size:11px;color:var(--muted2);margin-right:2px">함께 보기</span>${s.lang==='ja'?`<button class="mode ${db.settings.reading?'on':''}" data-act="reading" aria-pressed="${!!db.settings.reading}">후리가나</button>`:''}<button class="mode ${db.settings.pron?'on':''}" data-act="pron" aria-pressed="${!!db.settings.pron}">한글 발음</button></div>`;
 }
+function deepForLine(s,l){
+  const d=s.deep&&s.deep.data;if(!d||!s.analysis)return '';
+  const n=allLines(s).indexOf(l)+1,ks=(d.keyLines||[]).filter(k=>k.line===n);
+  if(!ks.length)return '';
+  return ks.map(k=>`<div class="alt"><div class="lbl">깊이 읽기 풀이</div><p><span class="dl">뜻</span>${h(k.meaning)}</p><p>${h(k.body)}</p>${k.culture?`<p><span class="dl">문화 배경</span>${h(k.culture)}</p>`:''}${k.interpretation?`<p><span class="itag">해석</span>${h(k.interpretation)}</p>`:''}</div>`).join('');
+}
 function explainHtml(s,l){
   const alt=(l.alts||[])[0];
   return `<div class="detail">
@@ -586,6 +689,7 @@ function explainHtml(s,l){
     <div><div class="lbl">해석 · 가능성</div><p>${h(l.interpretation)}</p></div>
     ${alt?`<div class="alt"><div class="lbl">${h(modelName(alt.model))} 다시 해석</div><p>${h(alt.expression)}</p><p>${h(alt.interpretation)}</p></div>`:''}
     <div class="basis">근거: 이 구절과 앞뒤 가사의 문맥. 창작 의도를 확인한 내용이 아닙니다.</div>
+    ${deepForLine(s,l)}
     ${busyHtml(l.id+'alt','Opus가 해석 중')}${errHtml(l.id+'alt')}
   </div>`;
 }
@@ -672,6 +776,59 @@ function contextTab(s){
    <button class="btn ${c?'sec':''} full" data-act="context" ${ui.busy[key]?'disabled':''}>${c?'다시 조사하기':'자료 조사하기'}</button>
    ${s.artist?`<button class="btn line full" data-act="artist" data-arg="${h(s.artist)}">${h(s.artist)} 아티스트 노트 보기</button>`:''}</div>`;
 }
+const DEEP_SECTIONS=[['glance','한눈에 보기'],['background','곡의 배경'],['flow','이야기 흐름'],['keyLines','주요 가사 풀이'],['devices','숨은 의미와 장치'],['music','음악과 가사'],['enjoy','더 즐기는 법'],['expressions','표현 한 스푼']];
+function srcRefs(s,arr){
+  const src=(s.deep&&s.deep.sources)||[];
+  return (arr||[]).filter(n=>Number.isInteger(n)&&src[n-1]).map(n=>`<a class="sref" href="${h(src[n-1].url)}" target="_blank" rel="noopener noreferrer" title="${h(src[n-1].title)}">[${n}]</a>`).join('');
+}
+const interpTag=on=>on?'<span class="itag">해석</span>':'';
+const exprSaved=(s,e)=>db.exprs.some(x=>x.songId===s.id&&x.expr===e.expr);
+function deepTab(s){
+  const key=s.id+'deep',dp=s.deep,d=dp&&dp.data,busy=ui.busy[key];
+  const phase=ui.deepPhase[s.id];
+  const head=busy?`<div class="progress"><span class="spin"></span><span id="prog-${h(key)}">${h(phase||'준비 중')}</span></div><p class="sub">조사와 작성까지 1~4분쯤 걸려요. 다른 화면에 다녀와도 계속 진행돼요.</p>`:'';
+  if(!d)return `<div class="stack">${head}${errHtml(key)}${busy?'':`<div class="empty"><strong>이 곡을 깊이 읽어 볼까요?</strong>곡의 배경과 인터뷰를 웹에서 조사한 뒤, 이야기 흐름, 핵심 구절, 숨은 장치, 음악, 추천곡, 표현까지 한 편의 리포트로 정리해요.${s.analysis?'':'<br>가사 분석을 먼저 해 두면 리포트의 구절을 눌러 가사로 바로 갈 수 있어요.'}</div>
+    <p class="sub">예상 비용: Sonnet 약 600~900원, Opus 약 1,000~1,400원 (자료 조사 포함, 한 번 만들면 저장돼요)</p>`}
+    <div class="row"><button class="btn" style="flex:1" data-act="deep" data-arg="default" ${busy?'disabled':''}>깊이 읽기 만들기 · ${h(modelName(db.settings.model))}</button>${db.settings.model!==OPUS?`<button class="btn line" style="flex:1" data-act="deep" data-arg="opus" ${busy?'disabled':''}>Opus로 만들기</button>`:''}</div></div>`;
+  const sec=(id,title,body)=>body?`<section class="dsec2" id="deep-${id}"><h3 class="dh">${title}</h3>${body}</section>`:'';
+  const lines=allLines(s);
+  const g=d.glance||{};
+  const glance=`<p class="dp">${h(g.intro)}</p>${(g.rows||[]).length?`<div class="dtable">${g.rows.map(r=>`<div class="dk">${h(r.item)}</div><div class="dv">${h(r.desc)}</div>`).join('')}</div>`:''}`;
+  const bg=(d.background||[]).map(b=>`<div class="dcard"><div class="dt2">${h(b.title)}${interpTag(b.interpretive)}</div><p class="dp">${h(b.text)}${srcRefs(s,b.sources)}</p></div>`).join('');
+  const flow=(d.flow||[]).map(f=>`<div class="dcard"><div class="dt2">${h(f.section)}</div><p class="dp"><span class="dl">장면</span>${h(f.scene)}</p><p class="dp"><span class="dl">감정</span>${h(f.emotion)}</p><p class="dp">${h(f.text)}</p></div>`).join('');
+  const kl=(d.keyLines||[]).map((k,i)=>{const ok=s.analysis&&k.line>0&&lines[k.line-1];
+    return `<div class="dcard"><div class="row" style="justify-content:space-between;align-items:flex-start"><div class="dq" lang="${langOf(s)}">${i+1}. 「${h(k.quote)}」</div>${ok?`<button class="btn sec sm" data-act="deepLine" data-arg="${k.line}">가사에서 보기</button>`:''}</div>
+     <p class="dp"><span class="dl">뜻</span>${h(k.meaning)}</p><p class="dp">${h(k.body)}</p>
+     ${k.culture?`<div class="alt"><div class="lbl">문화 배경</div><p class="dp">${h(k.culture)}</p></div>`:''}
+     ${k.interpretation?`<p class="dp"><span class="itag">해석</span>${h(k.interpretation)}</p>`:''}</div>`}).join('');
+  const pp=d.people||{};
+  const dev=(d.devices||[]).map(x=>`<div class="dcard"><div class="dt2">${h(x.title)}${interpTag(x.interpretive)}</div><p class="dp">${h(x.body)}</p></div>`).join('')
+    +(pp.speaker||pp.you?`<div class="dcard"><div class="dt2">화자와 '너'는 누구?<span class="itag">해석</span></div><p class="dp"><span class="dl">화자</span>${h(pp.speaker)}</p><p class="dp"><span class="dl">너</span>${h(pp.you)}</p>${pp.note?`<p class="dp" style="color:var(--muted)">${h(pp.note)}</p>`:''}</div>`:'')
+    +(d.debates||[]).map(x=>`<div class="dcard"><div class="dt2">해석이 갈리는 부분: ${h(x.question)}</div><p class="dp">${h(x.body)}</p></div>`).join('');
+  const mu=d.music||{};
+  const music=`${(mu.facts||[]).length?`<div class="dcard"><div class="dt2">알려진 사실</div>${mu.facts.map(f=>`<p class="dp">${h(f.text)}${srcRefs(s,f.sources)}</p>`).join('')}</div>`:''}
+   ${(mu.listen||[]).length?`<div class="dcard"><div class="dt2">들으면서 확인해 볼 포인트<span class="itag">추측</span></div><p class="basis">AI는 음원을 듣지 못해요. 실제로 들어 보고 맞는지 확인해 보세요.</p>${mu.listen.map(x=>`<p class="dp">· ${h(x)}</p>`).join('')}</div>`:''}`;
+  const en=d.enjoy||{};
+  const recRow=(r,withArtist)=>`<div class="rec"><div><strong>${withArtist?h(r.artist)+' 「':'「'}${h(r.title)}」</strong>${r.year?` <span class="ry">${h(r.year)}</span>`:''}${r.verified?'':' <span class="itag">확인 전</span>'}</div><p class="dp">${h(r.desc)}</p></div>`;
+  const enjoy=`${(en.points||[]).length?`<div class="dcard"><div class="dt2">들을 때 주목할 포인트</div>${en.points.map(x=>`<p class="dp">· ${h(x)}</p>`).join('')}</div>`:''}
+   ${(en.sameArtist||[]).length?`<div class="dcard"><div class="dt2">같은 가수의 이어 들을 곡</div>${en.sameArtist.map(r=>recRow(r,false)).join('')}</div>`:''}
+   ${(en.similar||[]).length?`<div class="dcard"><div class="dt2">비슷한 분위기의 곡</div>${en.similar.map(r=>recRow(r,true)).join('')}</div>`:''}
+   ${[...(en.sameArtist||[]),...(en.similar||[])].some(r=>!r.verified)?'<p class="basis">"확인 전" 곡은 조사 자료에서 곡명이나 연도를 확인하지 못한 추천이에요. 틀릴 수 있어요.</p>':''}`;
+  const ex=(d.expressions||[]).map((e,i)=>{const sv=exprSaved(s,e);return `<div class="dcard"><div class="row" style="justify-content:space-between;align-items:flex-start"><div><div class="dq" lang="${langOf(s)}">${h(e.expr)}</div>${e.reading?`<div class="ry">${h(e.reading)}</div>`:''}</div><button class="btn ${sv?'':'sec'} sm" data-act="exprSave" data-arg="${i}" aria-pressed="${sv}">${sv?'★ 보관됨':'☆ 보관'}</button></div><p class="dp"><span class="dl">뜻</span>${h(e.meaning)}</p><p class="dp"><span class="dl">노래에서</span>${h(e.feel)}</p></div>`}).join('');
+  const nav=`<nav class="dnav" aria-label="리포트 목차">${DEEP_SECTIONS.map(([k,t])=>`<button data-act="deepJump" data-arg="${k}">${t}</button>`).join('')}</nav>`;
+  const src=dp.sources||[];
+  return `<div class="stack deep">${head}${errHtml(key)}
+   <div class="row"><span class="tag">${h(modelName(dp.model))} · ${h(new Date(dp.at).toLocaleDateString('ko-KR'))}</span><span class="basis">자료 조사 ${h(new Date(dp.researchedAt||dp.at).toLocaleDateString('ko-KR'))} 기준</span></div>
+   ${nav}
+   ${sec('glance','1. 한눈에 보기',glance)}${sec('background','2. 곡의 배경',bg)}${sec('flow','3. 이야기 흐름',flow)}${sec('keyLines','4. 주요 가사 풀이',kl)}
+   ${sec('devices','5. 숨은 의미와 장치',dev)}${sec('music','6. 음악과 가사',music)}${sec('enjoy','7. 이 곡을 더 즐기는 법',enjoy)}${sec('expressions','8. 노래 속 표현 한 스푼',ex)}
+   ${d.closing?`<p class="dp" style="margin-top:4px">${h(d.closing)}</p>`:''}
+   <div class="card"><h3>출처</h3>${src.length?src.map((x,i)=>`<a class="src" href="${h(x.url)}" target="_blank" rel="noopener noreferrer">[${i+1}] ${h(x.title)}</a>`).join(''):'<p>인용된 출처가 없어요. 배경 내용은 확인된 사실로 보지 마세요.</p>'}</div>
+   <p class="sub" style="font-size:12px">"해석", "추측" 표시가 붙은 부분은 AI의 해석이에요. 출처 번호가 붙은 문장만 자료로 확인된 내용이에요.</p>
+   <div class="row"><button class="btn sec" style="flex:1" data-act="deep" data-arg="default" ${busy?'disabled':''}>다시 쓰기 · ${h(modelName(db.settings.model))}</button>${db.settings.model!==OPUS?`<button class="btn line" style="flex:1" data-act="deep" data-arg="opus" ${busy?'disabled':''}>Opus로 다시 쓰기</button>`:''}</div>
+   <button class="btn sec full" data-act="deep" data-arg="refresh" ${busy?'disabled':''}>자료부터 다시 조사하기</button>
+   <p class="basis">다시 쓰기는 저장된 조사 자료를 그대로 써서 작성 비용만 들어요(Sonnet 약 350~500원, Opus 약 700~1,000원).</p></div>`;
+}
 function bubbles(list,key,label){
   return list.map((m,i)=>{
     const live=i===list.length-1&&m.role==='assistant'&&ui.busy[key];
@@ -717,8 +874,8 @@ function checkView(s){
 }
 
 /* ---------- 곡 화면 ---------- */
-const PHONE_TABS=[['lyrics','가사'],['whole','곡 해석'],['context','배경'],['talk','질문·검증']];
-const WIDE_TABS=[['line','구절 해설'],['whole','곡 해석'],['context','배경'],['talk','질문·검증']];
+const PHONE_TABS=[['lyrics','가사'],['whole','곡 해석'],['deep','깊이 읽기'],['context','배경'],['talk','질문·검증']];
+const WIDE_TABS=[['line','구절 해설'],['whole','곡 해석'],['deep','깊이 읽기'],['context','배경'],['talk','질문·검증']];
 function songHead(s){
   const lang=s.lang==='en'?'영어':s.lang==='ja'?'일본어':'가사';
   const artistBtn=s.artist?`<button class="artistlink" data-act="artist" data-arg="${h(s.artist)}">${h(s.artist)} 노트 ›</button>`:'';
@@ -833,6 +990,7 @@ function detailPhone(s){
   let body;
   if(ui.tab==='lyrics')body=lyricsList(s,false);
   else if(ui.tab==='whole')body=wholeTab(s);
+  else if(ui.tab==='deep')body=deepTab(s);
   else if(ui.tab==='context')body=contextTab(s);
   else body=talkTab(s);
   return `<div class="inner">${songHead(s)}${listenHtml(s)}${songMenuHtml(s)}${rawNotice(s)}${tabsHtml(PHONE_TABS,ui.tab)}<div style="padding-top:14px">${body}</div></div>`;
@@ -841,6 +999,7 @@ function detailWide(s){
   let right;
   if(ui.pane==='line')right=linePanel(s);
   else if(ui.pane==='whole')right=wholeTab(s);
+  else if(ui.pane==='deep')right=deepTab(s);
   else if(ui.pane==='context')right=contextTab(s);
   else right=talkTab(s);
   return `<div class="pane left" id="paneL">${songHead(s)}${listenHtml(s)}${songMenuHtml(s)}${rawNotice(s)}<div style="padding-top:14px">${lyricsList(s,true)}</div></div>
@@ -889,7 +1048,7 @@ function artistGroups(){
   list.sort((a,b)=>(a.key==='')-(b.key==='')||(k==='title'?a.name.localeCompare(b.name,'ko'):val(b)-val(a)));
   return list;
 }
-const sortBar=()=>`<div class="sorts" role="group" aria-label="정렬">${SORTS.map(([k,t])=>`<button class="${ui.lib.sort===k?'on':''}" data-act="libSort" data-arg="${k}" aria-pressed="${ui.lib.sort===k}">${t}</button>`).join('')}</div>`;
+const sortBar=()=>`<div class="sorts" role="group" aria-label="정렬">${(ui.screen==='library'&&ui.lib.view==='expr'?[['recent','최근 담은 순'],['title','표현 순']]:SORTS).map(([k,t])=>`<button class="${ui.lib.sort===k?'on':''}" data-act="libSort" data-arg="${k}" aria-pressed="${ui.lib.sort===k}">${t}</button>`).join('')}</div>`;
 const selectBtn=()=>`<button class="btn sec sm" data-act="libSelect">${ui.lib.select?'선택 끝내기':'선택'}</button>`;
 function selBar(){
   if(!ui.lib.select)return '';
@@ -910,6 +1069,7 @@ function libraryBody(){
   const groups=artistGroups().map(g=>q?Object.assign({},g,{songs:g.songs.filter(libMatch)}):g).filter(g=>g.songs.length);
   const noHit=`<div class="empty"><strong>"${h(q)}"에 맞는 곡이 없어요</strong>곡명, 아티스트, 가사 일부로 찾을 수 있어요.</div>`;
   let body;
+  if(v==='expr')return exprBody(q);
   if(!db.songs.length)body='<div class="empty"><strong>등록한 곡이 없어요</strong>"찾기·등록"에서 가사를 붙여넣어 첫 곡을 등록해 보세요.</div>';
   else if(v==='artist'){
     ui.lib.visible=[];
@@ -921,15 +1081,27 @@ function libraryBody(){
   }
   return body+(v==='artist'?'':selBar());
 }
+function exprBody(q){
+  ui.lib.visible=[];
+  const ql=q.toLowerCase(),k=ui.lib.sort;
+  let list=db.exprs.filter(e=>!ql||[e.expr,e.reading,e.meaning,e.feel,e.songTitle,e.artist].join(' ').toLowerCase().includes(ql));
+  list=[...list].sort(k==='title'?(a,b)=>a.expr.localeCompare(b.expr,'ja'):(a,b)=>(b.at||0)-(a.at||0));
+  if(!db.exprs.length)return '<div class="empty"><strong>보관한 표현이 없어요</strong>곡 화면의 "깊이 읽기" 탭 맨 아래 "표현 한 스푼"에서 ☆ 보관을 누르면 여기에 모여요.</div>';
+  if(!list.length)return `<div class="empty"><strong>"${h(q)}"에 맞는 표현이 없어요</strong></div>`;
+  return `<p class="sub">표현 ${list.length}개</p><div class="${isWide()?'twocol':'stack'}" style="gap:10px">${list.map(e=>{const has=db.songs.some(x=>x.id===e.songId);
+    return `<div class="dcard xcard"><div class="dq" lang="${e.lang==='en'?'en':'ja'}">${h(e.expr)}</div>${e.reading?`<div class="ry">${h(e.reading)}</div>`:''}
+     <p class="dp"><span class="dl">뜻</span>${h(e.meaning)}</p><p class="dp"><span class="dl">노래에서</span>${h(e.feel)}</p>
+     <div class="row" style="justify-content:space-between"><button class="artistlink" ${has?`data-act="open" data-arg="${h(e.songId)}"`:'disabled'}>${h(e.songTitle)}${e.artist?` · ${h(e.artist)}`:''}${has?' ›':' (삭제된 곡)'}</button><button class="btn danger sm" data-act="exprDel" data-arg="${h(e.id)}">삭제</button></div></div>`}).join('')}</div>`;
+}
 function library(){
   const v=ui.lib.view,favs=db.songs.filter(x=>x.fav),groups=artistGroups();
   const nNotes=Object.values(db.notes).filter(x=>x&&x.trim()).length;
-  const views=[['artist','가수별'],['all','전체 곡'],['fav','즐겨찾기']];
+  const views=[['artist','가수별'],['all','전체 곡'],['fav','즐겨찾기'],['expr','표현']];
   return `<div class="inner ${isWide()?'widein':''} stack"><div><h2 class="h2">보관함</h2><p class="sub">곡 ${db.songs.length}개 · 아티스트 ${groups.filter(g=>g.key).length}명</p></div>
-   <div class="row"><span class="tag">즐겨찾기 ${favs.length}</span><span class="tag">하이라이트 ${Object.keys(db.marks).length}</span><span class="tag">메모 ${nNotes}</span><span class="tag">아티스트 노트 ${Object.keys(db.artists).length}</span></div>
+   <div class="row"><span class="tag">즐겨찾기 ${favs.length}</span><span class="tag">하이라이트 ${Object.keys(db.marks).length}</span><span class="tag">메모 ${nNotes}</span><span class="tag">아티스트 노트 ${Object.keys(db.artists).length}</span><span class="tag">표현 ${db.exprs.length}</span></div>
    <div class="seg" role="group" aria-label="보기 방식">${views.map(([k,t])=>`<button class="${v===k?'on':''}" data-act="libView" data-arg="${k}" aria-pressed="${v===k}">${t}</button>`).join('')}</div>
-   ${db.songs.length?`<label class="sr" for="libSearch">보관함에서 찾기</label><input class="input" id="libSearch" type="search" data-input="libsearch" value="${h(ui.lib.q)}" placeholder="보관함에서 찾기: 곡명, 아티스트, 가사 일부" autocomplete="off">
-   <div class="libbar">${sortBar()}${v==='artist'?'':selectBtn()}</div>`:''}
+   ${db.songs.length?`<label class="sr" for="libSearch">보관함에서 찾기</label><input class="input" id="libSearch" type="search" data-input="libsearch" value="${h(ui.lib.q)}" placeholder="${v==='expr'?'표현, 뜻, 곡명으로 찾기':'보관함에서 찾기: 곡명, 아티스트, 가사 일부'}" autocomplete="off">
+   <div class="libbar">${sortBar()}${v==='artist'||v==='expr'?'':selectBtn()}</div>`:''}
    <div id="libBody" class="stack">${libraryBody()}</div></div>`;
 }
 function artistScreen(){
@@ -962,7 +1134,7 @@ function settings(){
      <div class="row" style="margin-top:10px"><button class="btn" data-act="saveKey">키 저장</button>${key?'<button class="btn danger" data-act="delKey">키 삭제</button>':''}</div></div>
    <div class="card"><div class="caps">기본 AI 모델</div><p style="margin:6px 0 10px">분석, 질문, 해석 검증에 쓰는 모델입니다. 구절별 "Opus로 다시 해석"은 항상 Opus를 씁니다.</p>
      <div class="seg">${Object.entries(MODELS).map(([k,t])=>`<button class="${st.model===k?'on':''}" data-act="model" data-arg="${k}">${t}${k==='claude-sonnet-5-5'?' (기본)':''}</button>`).join('')}</div>
-     <p style="margin-top:10px;font-size:12px;color:var(--muted)">예상 비용(Sonnet 기준, 1달러≈1,400원): 가사 분석 약 200~400원, 곡 해석 약 50~100원, 배경 조사 약 150~300원, 들을 곳 찾기 약 80~150원, 질문·해석 검증 한 번 약 30~70원. 한 곡을 다 써 보면 약 700~1,200원. Opus는 약 2배입니다.</p></div>
+     <p style="margin-top:10px;font-size:12px;color:var(--muted)">예상 비용(Sonnet 기준, 1달러≈1,400원): 가사 분석 약 200~400원, 곡 해석 약 50~100원, 배경 조사 약 150~300원, 들을 곳 찾기 약 80~150원, 질문·해석 검증 한 번 약 30~70원, 깊이 읽기 약 600~900원(Opus로 쓰면 약 1,000~1,400원). 깊이 읽기를 빼고 한 곡을 다 써 보면 약 700~1,200원. Opus는 약 2배입니다.</p></div>
    <div class="card"><div class="caps">가사 화면 방식</div><p style="margin:6px 0 10px">곡 화면 위쪽 버튼으로도 바로 바꿀 수 있어요.</p>
      <div class="seg"><button class="${st.layout==='D'?'on':''}" data-act="layout" data-arg="D">D · 에디토리얼</button><button class="${st.layout==='E'?'on':''}" data-act="layout" data-arg="E">E · 포커스</button></div></div>
    <div class="card"><div class="caps">백업 · 기기 간 옮기기</div><h3 style="margin-top:6px">내보내기 / 가져오기</h3>
@@ -1053,7 +1225,7 @@ const act={
   open(id){const s=db.songs.find(x=>x.id===id);if(!s)return;if(ui.screen!=='detail'&&ui.screen!=='artist')ui.from=ui.screen;ui.prev=ui.screen==='artist'?'artist':null;ui.songMenu=false;ui.mediaEdit=false;ui.linkEdit=null;ui.lineFix=null;ui.songId=id;ui.screen='detail';ui.tab='lyrics';ui.pane='line';ui.opened=null;ui.chatLine=null;ui.memoOpen=null;s.openedAt=Date.now();save();render()},
   back(){if(ui.screen==='detail'&&ui.prev==='artist'&&(ui.artist===''||db.songs.some(x=>artistKey(x.artist)===artistKey(ui.artist)))){ui.screen='artist';ui.prev=null}else ui.screen=ui.from||'home';ui.lib.select=false;ui.lib.picked=[];render()},
   artist(name){if(ui.screen!=='detail'&&ui.screen!=='artist')ui.from=ui.screen;ui.artist=name||'';ui.screen='artist';ui.lib.select=false;ui.lib.picked=[];render()},
-  libView(v){ui.lib.view=v;ui.lib.select=false;ui.lib.picked=[];render()},
+  libView(v){if(v==='expr'&&ui.lib.sort==='added')ui.lib.sort='recent';ui.lib.view=v;ui.lib.select=false;ui.lib.picked=[];render()},
   libSort(k){ui.lib.sort=k;render(true)},
   libSelect(){ui.lib.select=!ui.lib.select;ui.lib.picked=[];render(true)},
   pick(id){const p=ui.lib.picked,i=p.indexOf(id);if(i>=0)p.splice(i,1);else p.push(id);render(true)},
@@ -1129,6 +1301,20 @@ const act={
     const all=allLines(s),idx=all.indexOf(l),rl=s.raw.split('\n'),nonEmpty=rl.map((x,i)=>x.trim()?i:-1).filter(i=>i>=0);
     let ri=nonEmpty.length===all.length?nonEmpty[idx]:rl.findIndex(x=>x.trim()===l.original.trim());
     if(ri>=0)rl[ri]=v;s.raw=rl.join('\n');save();fixLines(s,[{line:l,text:v}])},
+  deep(arg){const s=song();if(!s)return;if(!getKey()){toast('설정에서 API 키를 먼저 입력하세요.');return}
+    if(arg==='refresh'&&!confirm('웹 검색으로 자료를 처음부터 다시 조사하고 리포트를 새로 써요. 약 600~900원이 들어요. 진행할까요?'))return;
+    deepRead(s,arg==='opus'?OPUS:db.settings.model,arg==='refresh')},
+  deepJump(k){const el=$('deep-'+k);if(el)el.scrollIntoView({behavior:'smooth',block:'start'})},
+  deepLine(n){const s=song(),l=s&&allLines(s)[Number(n)-1];if(!l)return;
+    ui.opened=l.id;ui.memoOpen=null;
+    if(isWide()){ui.pane='line';render('left')}else{ui.tab='lyrics';render()}
+    setTimeout(()=>{const el=db.settings.layout==='E'?$('focus'):document.querySelector(`[data-act=line][data-arg="${CSS.escape(l.id)}"]`);if(el)el.scrollIntoView({behavior:'smooth',block:'center'})},60)},
+  exprSave(i){const s=song(),e=s&&s.deep&&s.deep.data&&(s.deep.data.expressions||[])[Number(i)];if(!e)return;
+    const j=db.exprs.findIndex(x=>x.songId===s.id&&x.expr===e.expr);
+    if(j>=0){db.exprs.splice(j,1);toast('표현 보관함에서 뺐어요')}
+    else{db.exprs.unshift({id:'x'+Date.now().toString(36)+Math.random().toString(36).slice(2,5),expr:e.expr,reading:e.reading,meaning:e.meaning,feel:e.feel,songId:s.id,songTitle:s.title,artist:s.artist||'',lang:s.lang||'',at:Date.now()});toast('표현 보관함에 담았어요 (보관함 → 표현)')}
+    save();render(true)},
+  exprDel(id){const e=db.exprs.find(x=>x.id===id);if(!e)return;snapshot();db.exprs=db.exprs.filter(x=>x!==e);save();render(true);toastUndo('표현을 삭제했어요')},
   reanalyze(){const s=song();if(!s||!confirm('가사 전체를 다시 분석할까요? 구절별 하이라이트, 메모, Opus 해석은 초기화됩니다.'))return;
     allLines(s).forEach(l=>{delete db.marks[l.id];delete db.notes[l.id]});s.analysis=null;save();analyze(s)},
   tab(t){ui.tab=t;render()},
@@ -1171,7 +1357,7 @@ const act={
     try{localStorage.setItem(KEY_STORE,v)}catch(e){toast('키를 저장하지 못했습니다.');return}render(true);toast('키를 이 기기에 저장했어요')},
   delKey(){if(confirm('이 기기에서 API 키를 삭제할까요?')){localStorage.removeItem(KEY_STORE);render(true);toast('키를 삭제했어요')}},
   exportData(){
-    const data={app:'lyric-note',version:1,exportedAt:new Date().toISOString(),songs:db.songs,marks:db.marks,notes:db.notes,artists:db.artists};
+    const data={app:'lyric-note',version:1,exportedAt:new Date().toISOString(),songs:db.songs,marks:db.marks,notes:db.notes,artists:db.artists,exprs:db.exprs};
     const blob=new Blob([JSON.stringify(data)],{type:'application/json'});
     const url=URL.createObjectURL(blob),a=document.createElement('a'),d=new Date();
     a.href=url;a.download=`lyric-note-backup-${d.getFullYear()}${String(d.getMonth()+1).padStart(2,'0')}${String(d.getDate()).padStart(2,'0')}.json`;
@@ -1179,7 +1365,7 @@ const act={
     db.lastExport=Date.now();save();render(true);toast(`곡 ${db.songs.length}개를 파일로 내보냈어요`);
   },
   importPick(){$('importFile').click()},
-  wipe(){if(confirm('등록한 곡, 분석, 하이라이트, 메모, 아티스트 노트를 모두 지울까요? 되돌릴 수 없습니다.')){db={lastExport:db.lastExport,songs:[],marks:{},notes:{},artists:{},settings:db.settings};save();render();toast('모두 지웠어요')}}
+  wipe(){if(confirm('등록한 곡, 분석, 하이라이트, 메모, 아티스트 노트, 표현 보관함을 모두 지울까요? 되돌릴 수 없습니다.')){db={lastExport:db.lastExport,songs:[],marks:{},notes:{},artists:{},exprs:[],settings:db.settings};save();render();toast('모두 지웠어요')}}
 };
 document.addEventListener('click',e=>{
   const el=e.target.closest('[data-act]');if(!el||el.disabled)return;
@@ -1207,6 +1393,7 @@ document.addEventListener('change',async e=>{
   const backup=JSON.stringify(db);
   d.songs.forEach(x=>{const i=db.songs.findIndex(y=>y.id===x.id);if(i>=0)db.songs[i]=x;else db.songs.push(x)});
   Object.assign(db.marks,plain(d.marks));Object.assign(db.notes,plain(d.notes));Object.assign(db.artists,plain(d.artists));
+  (Array.isArray(d.exprs)?d.exprs:[]).filter(x=>x&&typeof x.id==='string'&&typeof x.expr==='string').forEach(x=>{const i=db.exprs.findIndex(y=>y.id===x.id);if(i>=0)db.exprs[i]=x;else db.exprs.push(x)});
   try{localStorage.setItem(DATA_STORE,JSON.stringify(db))}catch(err){db=JSON.parse(backup);toast('기기 저장 공간이 부족해 가져오지 못했습니다.');render(true);return}
   render(true);toast(`곡 ${d.songs.length}개를 가져왔어요`);
 });
