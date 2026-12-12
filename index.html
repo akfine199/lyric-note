@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-CSWWlj3HncVdaZ0+NDx2ZQ+7c57pXpRsjSFtfS0IDCA='; style-src 'unsafe-inline'; connect-src https://api.anthropic.com; frame-src https://www.youtube.com https://open.spotify.com; img-src 'self' data:; manifest-src 'self'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-9iF/xPDECzQdVgbYZAwt008BVSwRejBUjl47C/YIZ0Y='; style-src 'unsafe-inline'; connect-src https://api.anthropic.com; frame-src https://www.youtube.com https://open.spotify.com; img-src 'self' data:; manifest-src 'self'; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
 <meta name="theme-color" content="#0D1018">
 <meta name="mobile-web-app-capable" content="yes">
@@ -59,6 +59,10 @@ textarea.input{min-height:180px;resize:vertical;line-height:1.6}
 .song .m{display:block;font-size:12px;color:var(--muted);margin-top:2px}
 .tag{display:inline-flex;align-items:center;border-radius:999px;padding:3px 9px;background:var(--accentbg);color:var(--accent);font-size:11px;font-weight:700}
 .nw{white-space:nowrap}
+.asug{display:flex;flex-wrap:wrap;gap:6px;align-items:center}.asug:empty{display:none}
+.aslbl,.asnew{font-size:12px;color:var(--muted);margin-right:2px}
+.aschip{min-height:40px;padding:0 12px;border-radius:20px;border:1px solid var(--line);background:var(--card2);color:var(--text);font-size:13px;font-weight:700}
+.aschip span{font-weight:400;color:var(--muted);font-size:11px;margin-left:2px}
 .bkdir{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:12px;padding-top:12px;border-top:1px solid var(--border)}
 .sbox{position:relative}.sbox .input{padding-right:48px}.sbox input::-webkit-search-cancel-button{display:none}
 .sclear{position:absolute;right:2px;top:50%;transform:translateY(-50%);width:44px;height:44px;border-radius:12px;font-size:22px;color:var(--muted)}
@@ -312,6 +316,19 @@ function save(){try{localStorage.setItem(DATA_STORE,JSON.stringify(db))}catch(e)
 const getKey=()=>{try{return localStorage.getItem(KEY_STORE)||''}catch(e){return ''}};
 const song=()=>db.songs.find(s=>s.id===ui.songId);
 const artistKey=n=>String(n||'').trim().toLowerCase();
+const sugNorm=t=>String(t||'').normalize('NFKC').toLowerCase().replace(/[\s・·.\-_'"’]/g,'').replace(/[\u30a1-\u30f6]/g,c=>String.fromCharCode(c.charCodeAt(0)-0x60));
+function artistSuggest(q){
+  const m={};db.songs.forEach(x=>{const n=(x.artist||'').trim();if(!n)return;const k=artistKey(n);(m[k]=m[k]||{name:n,count:0,t:0}).count++;m[k].t=Math.max(m[k].t,x.openedAt||x.createdAt||0)});
+  const list=Object.values(m),nq=sugNorm(q);
+  if(!nq)return list.sort((a,b)=>b.t-a.t).slice(0,8);
+  return list.map(a=>{const na=sugNorm(a.name),i=na.indexOf(nq);return i<0?null:Object.assign({rank:i===0?0:1},a)}).filter(Boolean)
+    .sort((a,b)=>a.rank-b.rank||b.count-a.count).slice(0,8);
+}
+function sugUpdate(inp){
+  const box=$('sug-'+inp.id);if(!box)return;const v=inp.value.trim(),list=artistSuggest(v);
+  if(!list.length||list.length===1&&list[0].name===v){box.innerHTML=v&&!list.length?'<span class="asnew">새 아티스트로 등록돼요</span>':'';return}
+  box.innerHTML=`<span class="aslbl">${v?'등록된 가수':'최근 가수'}</span>${list.map(a=>`<button type="button" class="aschip" data-act="sugPick" data-arg="${h(a.name)}" data-target="${h(inp.id)}">${h(a.name)} <span>${a.count}곡</span></button>`).join('')}`;
+}
 let ui={rScroll:{},rKey:null,cKey:null,checkTarget:null,checkDraft:'',screen:'home',from:'home',songId:null,artist:null,tab:'lyrics',pane:'line',talk:'ask',opened:null,search:'',busy:{},progress:{},errors:{},chatLine:null,memoOpen:null,prev:null,songMenu:false,undo:null,mediaEdit:false,linkEdit:null,lineFix:null,deepSub:'interp',deepPhase:{},playing:null,found:{},lib:{view:'artist',sort:'recent',select:false,picked:[],visible:[],q:''}};
 
 /* ---------- Claude API ---------- */
@@ -1148,7 +1165,7 @@ function songMenuHtml(s){
   const artists=[...new Set(db.songs.map(x=>x.artist).filter(Boolean))];
   return `<div class="card stack editcard" style="margin-top:14px;gap:12px"><h3 style="margin:0">곡 정보</h3>
    <div class="field"><label for="editTitle">곡명</label><input class="input" id="editTitle" value="${h(s.title)}" autocomplete="off"></div>
-   <div class="field"><label for="editArtist">아티스트</label><input class="input" id="editArtist" list="editArtistList" value="${h(s.artist||'')}" placeholder="비워 두면 '아티스트 미입력' 폴더로 가요" autocomplete="off"><datalist id="editArtistList">${artists.map(a=>`<option value="${h(a)}"></option>`).join('')}</datalist></div>
+   <div class="field"><label for="editArtist">아티스트</label><input class="input" id="editArtist" data-sug="1" value="${h(s.artist||'')}" placeholder="비워 두면 '아티스트 미입력' 폴더로 가요" autocomplete="off" aria-describedby="sug-editArtist"><div class="asug" id="sug-editArtist" aria-live="polite"></div></div>
    <div class="field"><label for="editLyrics">가사</label><textarea class="input" id="editLyrics" spellcheck="false">${h(s.raw)}</textarea></div>
    <p class="basis">${s.analysis?'가사를 고치면 바뀐 줄만 다시 분석해요(한 줄에 약 10~30원). 줄을 더하거나 빼면 곡 전체를 다시 분석해야 해요.':'아직 분석 전이라 비용 없이 고칠 수 있어요.'}</p>
    <div class="row"><button class="btn" data-act="songEditSave">저장</button><button class="btn sec" data-act="songMenu">닫기</button></div>
@@ -1197,7 +1214,7 @@ function search(){
   const artists=[...new Set(db.songs.map(s=>s.artist).filter(Boolean))];
   const form=`<div class="stack"><div><h2 class="h2">새 노래 등록</h2><p class="sub">가사와 분석 결과는 이 기기의 브라우저에만 저장됩니다.</p></div>
    <div class="field"><label for="newTitle">곡명</label><input class="input" id="newTitle" placeholder="예: 夜の向こうへ" autocomplete="off"></div>
-   <div class="field"><label for="newArtist">아티스트</label><input class="input" id="newArtist" list="artistList" placeholder="가수 이름 (같은 가수는 같은 표기로)" autocomplete="off"><datalist id="artistList">${artists.map(a=>`<option value="${h(a)}"></option>`).join('')}</datalist></div>
+   <div class="field"><label for="newArtist">아티스트</label><input class="input" id="newArtist" data-sug="1" placeholder="가수 이름 일부만 써도 등록된 가수가 떠요" autocomplete="off" aria-describedby="sug-newArtist"><div class="asug" id="sug-newArtist" aria-live="polite"></div></div>
    <div class="field"><label for="newLyrics">가사 (일본어 또는 영어, 붙여넣기)</label><textarea class="input" id="newLyrics" placeholder="가사를 줄바꿈 그대로 붙여넣으세요. 빈 줄로 절을 나누면 구간 구분이 더 정확해요."></textarea></div>
    <button class="btn full" data-act="create">${getKey()?'등록하고 분석하기':'등록하기 (키 입력 후 분석)'}</button></div>`;
   return isWide()?`<div class="inner widein twocol">${form}${list}</div>`:`<div class="inner stack">${form}<hr class="sep">${list}</div>`;
@@ -1505,6 +1522,7 @@ const act={
     setTimeout(()=>{const E=db.settings.layout==='E',el=E?$('focus'):document.querySelector(`[data-act=line][data-arg="${CSS.escape(l.id)}"]`);if(!el)return;
       scrollToEl(el,E&&!isWide()?60:'center',true);const fl=E?el:el.closest('.dline');if(fl){fl.classList.add('flash');setTimeout(()=>fl.classList.remove('flash'),1800)}},60);
     if(!isWide())toastAct('가사로 이동했어요','핵심 구절로 돌아가기','backDeep')},
+  sugPick(name,el){const i=$(el.dataset.target);if(!i)return;i.value=name;const b=$('sug-'+i.id);if(b)b.innerHTML='<span class="asnew">✓ 등록된 가수예요</span>';},
   libClear(){ui.lib.q='';render(true);const i=$('libSearch');if(i)i.focus()},
   backDeep(){ui.tab='deep';$('toast').classList.remove('show');render()},
   exprSave(i){const s=song(),e=s&&s.deep&&s.deep.data&&(s.deep.data.expressions||[])[Number(i)];if(!e)return;
@@ -1594,7 +1612,13 @@ document.addEventListener('keydown',e=>{
   if(el&&(e.key==='Enter'||e.key===' ')){e.preventDefault();act[el.dataset.act](el.dataset.arg)}
   if(e.target.id==='askInput'&&e.key==='Enter'){e.preventDefault();act.askFocus()}
 });
+document.addEventListener('focusin',e=>{
+  if(e.target.closest&&e.target.closest('.asug'))return;
+  document.querySelectorAll('.asug').forEach(b=>{if(b.id!=='sug-'+e.target.id)b.innerHTML=''});
+  if(e.target.dataset&&e.target.dataset.sug)sugUpdate(e.target);
+});
 document.addEventListener('input',e=>{
+  if(e.target.dataset&&e.target.dataset.sug)sugUpdate(e.target);
   if(e.target.dataset&&e.target.dataset.input==='search'){ui.search=e.target.value;$('results').innerHTML=searchResults()}
   if(e.target.dataset&&e.target.dataset.input==='libsearch'){ui.lib.q=e.target.value;$('libClear').hidden=!ui.lib.q;ui.lib.picked=ui.lib.picked.filter(id=>db.songs.some(x=>x.id===id&&libMatch(x)));$('libBody').innerHTML=libraryBody()}
 });
