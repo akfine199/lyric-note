@@ -3,10 +3,13 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-14SPxlo704N+BBvUAWx1AeoNKvp8ox6D7eIWfqRq5nU='; style-src 'unsafe-inline'; connect-src https://api.anthropic.com; img-src data:; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-14SPxlo704N+BBvUAWx1AeoNKvp8ox6D7eIWfqRq5nU='; style-src 'unsafe-inline'; connect-src https://api.anthropic.com; img-src 'self' data:; manifest-src 'self'; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
 <meta name="theme-color" content="#0D1018">
 <meta name="mobile-web-app-capable" content="yes">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
 <title>가사 노트</title>
 <style>
 :root{--bg:#0D1018;--card:#171C28;--card2:#222839;--border:#2A3145;--line:#3A4260;--text:#F1F3FA;--soft:#C5CCDB;--muted:#9AA5BC;--muted2:#8E99B3;--dim:#7A859D;--accent:#A9B5FF;--accentbg:#252D47;--mark:#3A4570;--on:#111728;--danger:#F4A3A3;--sans:system-ui,-apple-system,'Noto Sans KR','Noto Sans JP','Noto Sans CJK KR',sans-serif;--serif:'Noto Serif CJK JP','Noto Serif JP','Noto Serif KR',serif;--lyric:17px;color-scheme:dark}
