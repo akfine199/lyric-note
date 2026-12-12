@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-SbZWW8fJkBxT1rztu55FJImKWE+E1vkBYa+pkUME+94='; style-src 'unsafe-inline'; connect-src https://api.anthropic.com; frame-src https://www.youtube.com https://open.spotify.com; img-src 'self' data:; manifest-src 'self'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-WmJv7JuWHZkigKWTeniULOCzu/CNgfhc1nxc6l+eeLk='; style-src 'unsafe-inline'; connect-src https://api.anthropic.com; frame-src https://www.youtube.com https://open.spotify.com; img-src 'self' data:; manifest-src 'self'; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
 <meta name="theme-color" content="#0D1018">
 <meta name="mobile-web-app-capable" content="yes">
@@ -138,6 +138,9 @@ body.docked.dockmin .content{padding-bottom:70px}
 @keyframes sp{to{transform:rotate(360deg)}}
 .err{padding:12px;border-radius:12px;border:1px solid var(--danger);color:var(--danger);font-size:13px;line-height:1.7}
 rt{font-size:.55em;color:var(--muted2);font-weight:400;letter-spacing:0}
+.ktag{display:inline-flex;align-items:center;gap:4px;font-size:10.5px;font-weight:800;letter-spacing:.3px;color:#8FD3C1;border:1px solid #3C6B60;border-radius:6px;padding:1px 7px;margin:2px 0 4px}
+.ktag::before{content:'';width:5px;height:5px;border-radius:50%;background:#8FD3C1}
+.eline .ktag{opacity:.8}
 .mark{background:linear-gradient(transparent 60%,var(--mark) 60%)}
 .modes{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
 .msep{flex-basis:100%;height:0}
@@ -793,7 +796,7 @@ function deepForLine(s,l){
   const d=s.deep&&s.deep.data;if(!d||!s.analysis)return '';
   const n=allLines(s).indexOf(l)+1,ks=(d.keyLines||[]).filter(k=>k.line===n);
   if(!ks.length)return '';
-  return ks.map(k=>`<div class="alt"><div class="lbl">깊이 읽기 풀이</div><p><span class="dl">뜻</span>${h(k.meaning)}</p><p>${h(k.body)}</p>${k.culture?`<p><span class="dl">문화 배경</span>${h(k.culture)}</p>`:''}${k.interpretation?`<p><span class="itag">해석</span>${h(k.interpretation)}</p>`:''}</div>`).join('');
+  return ks.map(k=>`<div class="alt"><div class="lbl">핵심 구절 · 깊이 읽기 풀이</div><p><span class="dl">뜻</span>${h(k.meaning)}</p><p>${h(k.body)}</p>${k.culture?`<p><span class="dl">문화 배경</span>${h(k.culture)}</p>`:''}${k.interpretation?`<p><span class="itag">해석</span>${h(k.interpretation)}</p>`:''}</div>`).join('');
 }
 function explainHtml(s,l){
   const alt=(l.alts||[])[0];
@@ -835,16 +838,18 @@ function lyricsList(s,wide){
   const g=analysisGate(s);if(g)return g;
   const E=db.settings.layout==='E',lines=allLines(s);
   const focus=E?(lines.find(l=>l.id===ui.opened)||lines[0]):null;
+  const dd=s.deep&&s.deep.data,keyNo=new Set(((dd&&dd.keyLines)||[]).map(k=>k.line));
+  const kt=i=>keyNo.has(i)?'<span class="ktag">핵심 구절</span>':'';
   let n=0;
   const body=s.analysis.sections.map(sec=>`<div class="${E?'esec':'dsec'}">${h(sec.label)}</div>${sec.lines.map(l=>{n++;
     const open=ui.opened===l.id;
     if(E){
-      if(l.id!==focus.id)return `<button class="eline" data-act="focus" data-arg="${h(l.id)}" aria-label="${n}번째 줄 크게 보기">${lineText(s,l)}</button>`;
-      return `<section class="efocus" id="focus">${db.settings.mode!=='tr'?origHtml(s,l)+pronHtml(l):''}${db.settings.mode!=='orig'?`<p class="tr">${h(l.translation)}</p>`:''}
+      if(l.id!==focus.id)return `<button class="eline" data-act="focus" data-arg="${h(l.id)}" aria-label="${n}번째 줄 크게 보기${keyNo.has(n)?' (핵심 구절)':''}">${kt(n)}${lineText(s,l)}</button>`;
+      return `<section class="efocus" id="focus">${kt(n)}${db.settings.mode!=='tr'?origHtml(s,l)+pronHtml(l):''}${db.settings.mode!=='orig'?`<p class="tr">${h(l.translation)}</p>`:''}
         ${wide?'':`<div class="ecard">${explainHtml(s,l)}${lineActions(l,'icons')}${memoHtml(l)}</div>`}</section>`;
     }
     return `<div class="dline ${open?'open':''}"><span class="no">${String(n).padStart(2,'0')}</span><div style="min-width:0;flex:1;display:grid;gap:10px">
-      <div class="hit" role="button" tabindex="0" data-act="line" data-arg="${h(l.id)}" aria-expanded="${open}">${lineText(s,l)}</div>
+      <div class="hit" role="button" tabindex="0" data-act="line" data-arg="${h(l.id)}" aria-expanded="${open}">${kt(n)}${lineText(s,l)}</div>
       ${open&&!wide?`${explainHtml(s,l)}${lineActions(l,'links')}${memoHtml(l)}`:''}</div></div>`;
   }).join('')}`).join('');
   return `<div class="${E?'E':'D'}">${modesHtml(s)}${body}</div>
@@ -942,7 +947,7 @@ function deepTab(s){
      ${s.artist?`<button class="btn line full" data-act="artist" data-arg="${h(s.artist)}">${h(s.artist)} 아티스트 노트 보기</button>`:''}
      ${legacyBox(s,'context',legacyContext(s),false)}`;
   }else if(sub==='lines'){
-    body=(d.keyLines||[]).map((k,i)=>{const ok=s.analysis&&k.line>0&&lines[k.line-1];
+    body=((d.keyLines||[]).length&&s.analysis?'<p class="sub" style="margin:0">여기 나온 구절은 가사에서도 <span class="ktag">핵심 구절</span> 표시로 찾을 수 있어요.</p>':'')+(d.keyLines||[]).map((k,i)=>{const ok=s.analysis&&k.line>0&&lines[k.line-1];
     return `<div class="dcard"><div class="row" style="justify-content:space-between;align-items:flex-start"><div class="dq" lang="${langOf(s)}">${i+1}. 「${h(k.quote)}」</div>${ok?`<button class="btn sec sm" data-act="deepLine" data-arg="${k.line}">가사에서 보기</button>`:''}</div>
      <p class="dp"><span class="dl">뜻</span>${h(k.meaning)}</p><p class="dp">${h(k.body)}</p>
      ${k.culture?`<div class="alt"><div class="lbl">문화 배경</div><p class="dp">${h(k.culture)}</p></div>`:''}
