@@ -1,0 +1,856 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-14SPxlo704N+BBvUAWx1AeoNKvp8ox6D7eIWfqRq5nU='; style-src 'unsafe-inline'; connect-src https://api.anthropic.com; img-src data:; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="no-referrer">
+<meta name="theme-color" content="#0D1018">
+<meta name="mobile-web-app-capable" content="yes">
+<title>가사 노트</title>
+<style>
+:root{--bg:#0D1018;--card:#171C28;--card2:#222839;--border:#2A3145;--line:#3A4260;--text:#F1F3FA;--soft:#C5CCDB;--muted:#9AA5BC;--muted2:#8E99B3;--dim:#7A859D;--accent:#A9B5FF;--accentbg:#252D47;--mark:#3A4570;--on:#111728;--danger:#F4A3A3;--sans:system-ui,-apple-system,'Noto Sans KR','Noto Sans JP','Noto Sans CJK KR',sans-serif;--serif:'Noto Serif CJK JP','Noto Serif JP','Noto Serif KR',serif;--lyric:17px;color-scheme:dark}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--text);font-family:var(--sans);-webkit-text-size-adjust:100%}
+button,input,textarea,select{font:inherit;color:inherit}
+button{cursor:pointer;border:0;background:none;padding:0}
+button:focus-visible,input:focus-visible,textarea:focus-visible,[tabindex]:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.app{height:100dvh;display:grid;grid-template-columns:1fr;grid-template-rows:auto 1fr auto;position:relative}
+#rail{display:none}
+.top{display:flex;align-items:center;gap:6px;padding:calc(env(safe-area-inset-top) + 8px) 12px 6px;border-bottom:1px solid var(--border);min-width:0}
+.top h1{margin:0;font-size:16px;font-weight:800;letter-spacing:-.3px;flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.iconbtn{width:44px;height:44px;flex:none;border-radius:12px;display:flex;align-items:center;justify-content:center;color:var(--text)}
+.chip{height:36px;flex:none;padding:0 12px;border-radius:999px;background:var(--card);border:1px solid var(--border);color:#C9D0FF;font-size:12px;font-weight:700;display:inline-flex;align-items:center;gap:6px}
+.dot{width:7px;height:7px;border-radius:50%;background:var(--accent)}
+.content{min-height:0;overflow-y:auto;padding:18px 20px 32px;-webkit-overflow-scrolling:touch}
+.inner{max-width:680px;margin:0 auto}
+.nav{display:flex;height:calc(62px + env(safe-area-inset-bottom));padding-bottom:env(safe-area-inset-bottom);border-top:1px solid var(--border);background:var(--bg)}
+.nav button{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;font-size:11px;color:var(--muted2)}
+.nav button.on{color:var(--accent);font-weight:800}
+.stack{display:grid;gap:14px}
+.h2{margin:0;font-size:23px;letter-spacing:-.8px}
+.sub{margin:0;color:var(--muted);font-size:13px;line-height:1.7}
+.caps{font-size:10px;font-weight:800;letter-spacing:1.7px;color:var(--muted2);text-transform:uppercase}
+.card{background:var(--card);border:1px solid var(--border);border-radius:16px;padding:16px}
+.card h3{margin:0 0 6px;font-size:15px}
+.card p{margin:0;color:var(--soft);font-size:13.5px;line-height:1.8;white-space:pre-wrap}
+.card p+p{margin-top:8px}
+.btn{min-height:44px;padding:0 16px;border-radius:12px;background:var(--accent);color:var(--on);font-weight:800;font-size:13px}
+.btn.sec{background:var(--card2);color:var(--text);font-weight:600}
+.btn.line{background:transparent;border:1px solid var(--accent);color:var(--accent)}
+.btn.full{width:100%}
+.btn.sm{min-height:38px;padding:0 12px;font-size:12px}
+.btn.danger{background:transparent;border:1px solid var(--danger);color:var(--danger);font-weight:600}
+.btn:disabled{opacity:.5;cursor:not-allowed}
+.field{display:grid;gap:6px}
+.field label{font-size:12px;color:var(--muted);font-weight:700}
+.input{width:100%;min-height:46px;border:1px solid var(--border);background:var(--card);border-radius:12px;padding:12px;font-size:15px}
+textarea.input{min-height:180px;resize:vertical;line-height:1.6}
+.input::placeholder{color:var(--dim)}
+.song{width:100%;display:flex;align-items:center;gap:12px;padding:12px;border-radius:16px;background:var(--card);border:1px solid var(--border);text-align:left}
+.cover{width:52px;height:52px;flex:none;border-radius:13px;background:#2C3557;display:flex;align-items:center;justify-content:center;color:#DCE1FF}
+.song .t{display:block;font-size:15px;font-weight:800;letter-spacing:-.3px}
+.song .m{display:block;font-size:12px;color:var(--muted);margin-top:2px}
+.tag{display:inline-flex;align-items:center;border-radius:999px;padding:3px 9px;background:var(--accentbg);color:var(--accent);font-size:11px;font-weight:700}
+.row{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.empty{text-align:center;padding:30px 12px;color:var(--muted);font-size:13px;line-height:1.8}
+.empty strong{display:block;color:var(--text);font-size:15px;margin-bottom:6px}
+.notice{border:1px solid var(--border);border-radius:12px;padding:12px;color:var(--muted);font-size:12px;line-height:1.75}
+.toast{position:fixed;left:50%;transform:translateX(-50%);width:min(440px,calc(100% - 32px));bottom:calc(84px + env(safe-area-inset-bottom));background:var(--text);color:var(--bg);border-radius:12px;padding:12px 14px;font-size:13px;text-align:center;z-index:9;display:none}
+.toast.show{display:block}
+.progress{display:flex;align-items:center;gap:10px;padding:14px;border-radius:14px;background:var(--accentbg);color:var(--accent);font-size:13px;font-weight:700}
+.spin{width:16px;height:16px;border-radius:50%;border:2px solid var(--accent);border-right-color:transparent;animation:sp 1s linear infinite;flex:none}
+@keyframes sp{to{transform:rotate(360deg)}}
+.err{padding:12px;border-radius:12px;border:1px solid var(--danger);color:var(--danger);font-size:13px;line-height:1.7}
+rt{font-size:.55em;color:var(--muted2);font-weight:400;letter-spacing:0}
+.mark{background:linear-gradient(transparent 60%,var(--mark) 60%)}
+.modes{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+.mode{height:36px;padding:0 11px;border-radius:9px;border:1px solid var(--border);color:var(--muted);font-size:12px}
+.mode.on{border-color:var(--accent);background:var(--accentbg);color:var(--accent);font-weight:800}
+.detail{display:grid;gap:12px}
+.lbl{font-size:10px;font-weight:800;letter-spacing:1.6px;color:var(--accent)}
+.detail p{margin:4px 0 0;font-size:13.5px;line-height:1.8;color:var(--soft)}
+.basis{font-size:11px;color:var(--dim);line-height:1.6}
+.alt{padding:12px;border-radius:12px;background:var(--card2)}
+.memo textarea{min-height:80px}
+.orig{margin:0;font-size:var(--lyric);line-height:2.15}
+.tr{margin:0;font-size:13px;color:var(--muted);line-height:1.7}
+.pron{margin:0 0 2px;font-size:13px;color:#C9D0FF;line-height:1.6;letter-spacing:.2px}
+.links{display:flex;flex-wrap:wrap;gap:2px 14px;align-items:center}
+.lk{min-height:44px;font-size:12px;text-decoration:underline;text-underline-offset:4px}
+.pill{min-height:44px;padding:0 14px;border-radius:22px;border:1px solid var(--accent);color:var(--accent);font-size:12px;font-weight:700}
+.tabsU{display:flex;border-bottom:1px solid var(--border);overflow-x:auto;scrollbar-width:none}
+.tabsU button{height:46px;padding:0 11px;color:var(--muted);font-size:13px;white-space:nowrap;border-bottom:2px solid transparent;flex:none}
+.tabsU button.on{color:var(--text);font-weight:800;border-bottom-color:var(--text)}
+.tabsP{display:flex;gap:8px;overflow-x:auto;padding-bottom:4px;scrollbar-width:none}
+.tabsP button{height:38px;flex:none;padding:0 14px;border-radius:19px;border:1px solid var(--border);color:var(--soft);font-size:13px;white-space:nowrap}
+.tabsP button.on{background:var(--accent);border-color:var(--accent);color:var(--on);font-weight:800}
+.seg{display:flex;background:var(--card);border-radius:12px;padding:4px;gap:4px}
+.seg button{flex:1;min-height:40px;border-radius:9px;color:var(--muted);font-size:13px}
+.seg button.on{background:var(--card2);color:var(--text);font-weight:800}
+/* D 에디토리얼 */
+.dhead{padding:4px 0 14px;border-bottom:1px solid var(--line)}
+.dhead .meta{font-size:11px;color:var(--muted);letter-spacing:.3px}
+.dhead h2{margin:8px 0 4px;font-family:var(--serif);font-size:28px;font-weight:600;line-height:1.3;letter-spacing:-.4px}
+.D .orig{font-family:var(--serif)}
+.dsec{margin:20px 0 4px;font-size:10px;letter-spacing:2px;color:var(--muted)}
+.dline{display:flex;gap:12px;padding:8px 0}
+.dline .no{width:20px;flex:none;padding-top:.9em;font-size:10px;color:var(--muted2)}
+.dline.open .no{color:var(--accent);font-weight:800}
+.dline.open{border-bottom:1px solid var(--border);padding-bottom:16px}
+.dline .hit{cursor:pointer;border-radius:10px}
+.wide .dline.open{border-bottom:0;padding-bottom:8px}
+.wide .dline.open .hit{background:var(--card);box-shadow:0 0 0 8px var(--card)}
+/* E 포커스 */
+.ehead{display:flex;gap:12px;align-items:center;padding:2px 0 12px}
+.ehead .t{font-size:17px;font-weight:800}
+.ehead .m{font-size:12px;color:var(--muted)}
+.esec{margin:18px 0 6px;font-size:11px;font-weight:700;letter-spacing:2px;color:var(--muted)}
+.eline{display:block;width:100%;text-align:left;padding:4px 0}
+.eline .orig,.eline .tr,.eline .pron{color:var(--dim)}
+.eline .orig{font-weight:500}
+.efocus{padding:6px 0 10px}
+.efocus .orig{font-size:calc(var(--lyric) + 8px);font-weight:900;line-height:1.9;letter-spacing:-.4px}
+.efocus .pron{font-size:15px;margin-top:2px}
+.efocus .tr{font-size:16px;font-weight:500;color:var(--accent);margin-top:4px}
+.ecard{margin-top:12px;padding:14px;border-radius:18px;background:var(--card);display:grid;gap:12px}
+.eacts{display:flex;gap:6px;flex-wrap:wrap}
+.sq{width:44px;height:44px;border-radius:12px;background:var(--card2);display:flex;align-items:center;justify-content:center;color:var(--text)}
+.sq.on{color:var(--accent);background:var(--accentbg)}
+.wbtn{flex:1;min-width:120px;min-height:44px;border-radius:12px;background:var(--card2);color:var(--accent);font-size:12px;font-weight:700}
+.ask{display:flex;gap:8px;align-items:center;padding:10px 16px calc(12px + env(safe-area-inset-bottom));border-top:1px solid var(--border)}
+.ask input{flex:1;min-width:0;height:46px;border-radius:23px;border:1px solid var(--border);background:var(--card);padding:0 16px;font-size:14px}
+.ask button{width:46px;height:46px;flex:none;border-radius:23px;background:var(--accent);color:var(--on);display:flex;align-items:center;justify-content:center}
+.bubble{padding:11px 13px;border-radius:14px;background:var(--card);font-size:13.5px;line-height:1.8;max-width:92%;white-space:pre-wrap}
+.bubble.me{background:var(--accentbg);margin-left:auto}
+.bubble.info{color:var(--muted)}
+.bubble.sum{border:1px solid var(--accent);max-width:100%}
+.bubble .who{display:block;font-size:10px;font-weight:800;letter-spacing:1.4px;color:var(--accent);margin-bottom:4px}
+.src{display:block;font-size:12px;color:var(--accent);word-break:break-all;line-height:1.6;padding:4px 0}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.pchips{display:flex;gap:6px;flex-wrap:wrap}
+.pchips button{min-height:38px;padding:0 12px;border-radius:19px;border:1px solid var(--border);font-size:12px;color:var(--soft)}
+.artistlink{color:var(--accent);text-decoration:underline;text-underline-offset:3px;font-size:12px;min-height:32px}
+hr.sep{border:0;border-top:1px solid var(--border);margin:6px 0}
+/* 태블릿 가로 (넓은 화면) */
+@media (min-width:900px){
+  :root{--lyric:19px}
+  .app.wide{grid-template-columns:88px 1fr;grid-template-rows:auto 1fr}
+  .app.wide #rail{display:flex;grid-row:1/3;grid-column:1;flex-direction:column;align-items:center;gap:6px;padding:calc(env(safe-area-inset-top) + 14px) 0 16px;border-right:1px solid var(--border)}
+  .app.wide #rail .logo{font-size:12px;font-weight:900;letter-spacing:-.3px;margin-bottom:14px;text-align:center;line-height:1.3}
+  .app.wide #rail button{width:68px;min-height:60px;border-radius:14px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;font-size:11px;color:var(--muted2)}
+  .app.wide #rail button.on{background:var(--accentbg);color:var(--accent);font-weight:800}
+  .app.wide .top{grid-column:2;padding:12px 24px 10px}
+  .app.wide .content{grid-column:2;padding:24px 32px 40px}
+  .app.wide #bottom{display:none}
+  .app.wide .content.split{padding:0;overflow:hidden;display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr)}
+  .pane{min-height:0;overflow-y:auto;padding:22px 28px 48px}
+  .pane.left{border-right:1px solid var(--border)}
+  .pane.right{background:#10141E}
+  .pane .ptitle{font-size:12px;color:var(--muted);margin-bottom:10px}
+  .twocol{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:24px;align-items:start}
+  .inner.widein{max-width:1100px}
+}
+</style>
+</head>
+<body>
+<div class="app" id="app"><nav id="rail" aria-label="메뉴"></nav><header class="top" id="top"></header><main class="content" id="content"></main><div id="bottom"></div></div>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+<script>
+'use strict';
+const KEY_STORE='lyric-note-key',DATA_STORE='lyric-note-data-v1',API='https://api.anthropic.com/v1/messages';
+const MODELS={'claude-sonnet-5-5':'Sonnet 5.5','claude-opus-5-5':'Opus 5.5'};
+const OPUS='claude-opus-5-5';
+const PERSPECTIVES=['연애','성장','상실과 이별','팬에게 하는 말','사회와 시대'];
+const $=id=>document.getElementById(id);
+const h=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const wideMQ=window.matchMedia('(min-width: 900px)');
+const isWide=()=>wideMQ.matches;
+const ICON={
+ back:'<svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg>',
+ note:'<svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg>',
+ home:'<svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M3 11l9-7 9 7v9a1 1 0 01-1 1h-5v-6H9v6H4a1 1 0 01-1-1z"/></svg>',
+ search:'<svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>',
+ lib:'<svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M4 4h6v16H4zM14 4h6v16h-6z"/></svg>',
+ gear:'<svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1L7 17M17 7l2.1-2.1"/></svg>',
+ star:'<svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9z"/></svg>',
+ pen:'<svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h4L19 9l-4-4L4 16z"/></svg>',
+ up:'<svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5M5 12l7-7 7 7"/></svg>'
+};
+
+/* ---------- 저장 ---------- */
+function load(){
+  let d={};try{d=JSON.parse(localStorage.getItem(DATA_STORE)||'{}')}catch(e){d={}}
+  return {lastExport:d.lastExport||0,songs:Array.isArray(d.songs)?d.songs:[],marks:d.marks||{},notes:d.notes||{},artists:d.artists||{},
+    settings:Object.assign({model:'claude-sonnet-5-5',layout:'D',reading:true,pron:true,mode:'both'},d.settings||{})};
+}
+let db=load();
+function save(){try{localStorage.setItem(DATA_STORE,JSON.stringify(db))}catch(e){toast('기기 저장 공간이 부족해 저장하지 못했습니다.')}}
+const getKey=()=>{try{return localStorage.getItem(KEY_STORE)||''}catch(e){return ''}};
+const song=()=>db.songs.find(s=>s.id===ui.songId);
+const artistKey=n=>String(n||'').trim().toLowerCase();
+let ui={checkTarget:null,checkDraft:'',screen:'home',from:'home',songId:null,artist:null,tab:'lyrics',pane:'line',talk:'ask',opened:null,search:'',busy:{},progress:{},errors:{},chatLine:null,memoOpen:null};
+
+/* ---------- Claude API ---------- */
+class AppError extends Error{}
+function httpMsg(status,msg){
+  const m=msg?` (${msg})`:'';
+  if(status===401)return 'API 키가 올바르지 않습니다. 설정에서 키를 확인하세요.';
+  if(status===403)return '이 키로는 요청할 권한이 없습니다.'+m;
+  if(status===429)return '요청이 많거나 사용 한도에 도달했습니다. 잠시 후 다시 시도하세요.'+m;
+  if(status===400&&/credit/i.test(msg))return '크레딧이 부족합니다. Anthropic 콘솔에서 결제 상태를 확인하세요.';
+  if(status>=500)return 'Anthropic 서버가 바쁩니다. 잠시 후 다시 시도하세요.'+m;
+  return `요청 실패 ${status}${m}`;
+}
+async function claude({model,system,messages,maxTokens=16000,effort,schema,tools,stream=true,onProgress}){
+  const key=getKey();
+  if(!key)throw new AppError('API 키가 없습니다. 설정에서 키를 먼저 입력하세요.');
+  const body={model,max_tokens:maxTokens,system,messages,fallbacks:'default'};
+  if(effort||schema){body.output_config={};if(effort)body.output_config.effort=effort;if(schema)body.output_config.format={type:'json_schema',schema}}
+  if(tools)body.tools=tools;
+  if(stream)body.stream=true;
+  let res;
+  try{
+    res=await fetch(API,{method:'POST',headers:{'content-type':'application/json','x-api-key':key,'anthropic-version':'2026-10-21','anthropic-beta':'server-side-fallback-2026-07-01','anthropic-dangerous-direct-browser-access':'true'},body:JSON.stringify(body)});
+  }catch(e){throw new AppError('인터넷 연결을 확인하세요.')}
+  if(!res.ok){let msg='';try{const j=await res.json();msg=(j.error&&j.error.message)||''}catch(e){}throw new AppError(httpMsg(res.status,msg))}
+  if(!stream){
+    const j=await res.json();
+    const content=Array.isArray(j.content)?j.content:[];
+    let start=0;content.forEach((b,i)=>{if(b.type==='fallback')start=i+1});
+    const blocks=content.slice(start);
+    return {content:blocks,stop:j.stop_reason,model:j.model,text:blocks.filter(b=>b.type==='text').map(b=>b.text).join('')};
+  }
+  const reader=res.body.getReader(),dec=new TextDecoder();
+  let buf='',text='',stop=null,served=model;
+  for(;;){
+    const {done,value}=await reader.read();
+    if(done)break;
+    buf+=dec.decode(value,{stream:true}).replace(/\r\n/g,'\n');
+    let i;
+    while((i=buf.indexOf('\n\n'))>=0){
+      const chunk=buf.slice(0,i);buf=buf.slice(i+2);
+      const data=chunk.split('\n').filter(l=>l.startsWith('data:')).map(l=>l.slice(5).trim()).join('');
+      if(!data)continue;
+      let ev;try{ev=JSON.parse(data)}catch(e){continue}
+      if(ev.type==='message_start'&&ev.message&&ev.message.model)served=ev.message.model;
+      else if(ev.type==='content_block_start'&&ev.content_block&&ev.content_block.type==='fallback'){text='';if(ev.content_block.to&&ev.content_block.to.model)served=ev.content_block.to.model}
+      else if(ev.type==='content_block_delta'&&ev.delta&&ev.delta.type==='text_delta'){text+=ev.delta.text;if(onProgress)onProgress(text)}
+      else if(ev.type==='message_delta'&&ev.delta&&ev.delta.stop_reason)stop=ev.delta.stop_reason;
+      else if(ev.type==='error')throw new AppError('AI 오류: '+((ev.error&&ev.error.message)||'알 수 없음'));
+    }
+  }
+  return {text,stop,model:served};
+}
+function checkStop(r){
+  if(r.stop==='refusal')throw new AppError('AI가 이 요청을 처리하지 않았습니다(안전 정책). 다시 시도하거나 다른 모델을 써 보세요.');
+  if(r.stop==='max_tokens')throw new AppError('응답이 너무 길어 중간에 끊겼습니다.');
+}
+function parseJSON(t){try{return JSON.parse(t)}catch(e){throw new AppError('AI 응답을 읽지 못했습니다. 다시 시도하세요.')}}
+const modelName=m=>MODELS[m]||(/opus/.test(m||'')?'Opus':/sonnet/.test(m||'')?'Sonnet':m||'');
+
+/* ---------- 프롬프트 ---------- */
+const STR={type:'string'};
+const ARR=(items)=>({type:'array',items});
+const obj=(props)=>({type:'object',additionalProperties:false,required:Object.keys(props),properties:props});
+const ANALYSIS_SCHEMA=obj({
+  language:{type:'string',enum:['ja','en','other']},
+  sections:ARR(obj({label:STR,lines:ARR(obj({
+    original:STR,reading:ARR(obj({text:STR,ruby:STR})),pronunciation:STR,translation:STR,expression:STR,interpretation:STR
+  }))}))
+});
+const LINE_SCHEMA=obj({expression:STR,interpretation:STR});
+const WHOLE_SCHEMA=obj({headline:STR,message:STR,speaker:STR,flow:STR,alternatives:STR,basis:STR});
+const PERSPECTIVE_SCHEMA=obj({reading:STR,evidence:STR,limits:STR});
+const ARTIST_SCHEMA=obj({
+  overview:STR,
+  themes:ARR(obj({title:STR,detail:STR,songs:ARR(STR)})),
+  motifs:ARR(obj({motif:STR,meaning:STR,songs:ARR(STR)})),
+  voice:STR,change:STR,basis:STR
+});
+const RULES=`모든 설명은 한국어 존댓말로 씁니다.
+해석은 가능성으로 제시하고 단정하지 않습니다.
+가사에 없는 사실(아티스트의 의도, 실제 사연, 발매 배경 등)을 지어내지 않습니다.
+마크다운 기호(#, *, 표)를 쓰지 않고 일반 문장으로 씁니다.`;
+const ANALYSIS_SYS=`당신은 일본어와 영어 노래 가사를 한국어 사용자에게 번역하고 해설하는 전문가입니다. 사용자의 목적은 언어 학습이 아니라 가수와 노래를 깊이 이해하는 것입니다.
+${RULES}
+
+작성 규칙:
+- 입력 가사의 비어 있지 않은 모든 줄을 순서대로 하나씩 lines에 넣습니다. original에는 원문을 글자 하나 바꾸지 않고 그대로 넣고, 줄을 합치거나 나누지 않습니다.
+- 빈 줄과 반복 구조를 보고 구간을 나눕니다. label은 Verse 1, Pre-Chorus, Chorus, Bridge, Outro처럼 씁니다. 구조가 분명하지 않으면 1, 2, 3처럼 번호를 씁니다.
+- language는 주로 일본어면 ja, 영어면 en, 그 밖은 other입니다.
+- reading: 일본어 줄은 줄 전체를 앞에서부터 빠짐없이 덮는 조각 배열입니다. 한자가 들어간 조각만 ruby에 히라가나 읽기를 넣고, 나머지 조각의 ruby는 빈 문자열입니다. 조각의 text를 이어 붙이면 original과 정확히 같아야 합니다. 영어 줄이나 한자가 없는 줄은 빈 배열입니다.
+- pronunciation: 이 줄을 노래로 부를 때의 실제 발음을 한글로 적습니다. 일본어는 "요루노 마도니 치이사나 아카리가 유레루"처럼, 영어는 "아이 원트 투 홀드 유어 핸드"처럼 씁니다. 원문 단어 단위로 띄어 씁니다. 장음은 소리 나는 대로 모음을 한 번 더 적습니다(예: 向こう → 무코오, 東京 → 토오쿄오). 노래에서 실제로 다르게 부르는 부분은 부르는 대로 적습니다.
+- translation: 자연스러운 한국어 번역. 직역보다 뜻과 가사의 느낌을 살립니다.
+- expression: 표현의 뉘앙스 설명 1~2문장. 원문 표현은 「」로 인용합니다. 일인칭(僕, 私, 俺 등)이나 말투가 의미를 바꾸면 짚어 줍니다.
+- interpretation: 비유와 숨은 의미 해석 1~3문장. 앞뒤 구절의 문맥을 근거로 씁니다.`;
+const allLines=s=>s&&s.analysis?s.analysis.sections.flatMap(x=>x.lines):[];
+function lyricsBlock(s,max){
+  const lines=allLines(s);
+  let body=lines.length?lines.map((l,i)=>`${i+1}. ${l.original}${l.translation?`\n   (번역: ${l.translation})`:''}`).join('\n'):s.raw;
+  if(max&&body.length>max)body=body.slice(0,max)+'\n…(이하 생략)';
+  return `곡명: ${s.title}\n아티스트: ${s.artist||'모름'}\n\n가사:\n${body}`;
+}
+
+/* ---------- AI 작업 ---------- */
+async function runTask(key,fn){
+  if(ui.busy[key])return;
+  ui.busy[key]=true;delete ui.errors[key];delete ui.progress[key];render(true);
+  try{await fn()}catch(e){ui.errors[key]=e instanceof AppError?e.message:'알 수 없는 오류가 발생했습니다: '+(e&&e.message||'')}
+  finally{delete ui.busy[key];delete ui.progress[key];save();render(true)}
+}
+function showProgress(key,label,t){
+  ui.progress[key]=t.length;
+  const el=$('prog-'+key);if(el)el.textContent=`${label} · ${t.length.toLocaleString()}자 받음`;
+}
+function analyze(s){
+  const key=s.id+'analysis';
+  return runTask(key,async()=>{
+    const r=await claude({model:db.settings.model,system:ANALYSIS_SYS,maxTokens:64000,effort:'high',schema:ANALYSIS_SCHEMA,
+      messages:[{role:'user',content:`곡명: ${s.title}\n아티스트: ${s.artist||'모름'}\n\n가사:\n${s.raw}`}],
+      onProgress:t=>showProgress(key,'가사 분석 중',t)});
+    checkStop(r);
+    const d=parseJSON(r.text);
+    s.lang=d.language;
+    s.analysis={model:r.model,at:Date.now(),sections:(d.sections||[]).map((sec,si)=>({label:sec.label,lines:(sec.lines||[]).map((l,li)=>{
+      const joined=(l.reading||[]).map(x=>x.text).join('');
+      return {id:`${s.id}-${si}-${li}`,original:l.original,reading:joined===l.original?l.reading:[],pronunciation:l.pronunciation||'',translation:l.translation,expression:l.expression,interpretation:l.interpretation,alts:[]};
+    })}))};
+  });
+}
+function reinterpretLine(s,line){
+  const key=line.id+'alt';
+  return runTask(key,async()=>{
+    const r=await claude({model:OPUS,effort:'high',schema:LINE_SCHEMA,maxTokens:16000,
+      system:`당신은 노래 가사 해설가입니다. 곡 전체 맥락 안에서 지정한 한 줄을 다시 깊이 해석합니다.\n${RULES}\nexpression은 표현 설명 1~2문장, interpretation은 해석 2~4문장입니다. 기존 해석과 다른 관점이 있으면 함께 제시합니다.`,
+      messages:[{role:'user',content:`${lyricsBlock(s)}\n\n다시 해석할 줄: ${line.original}\n기존 해석: ${line.interpretation}`}],
+      onProgress:t=>showProgress(key,'Opus가 해석 중',t)});
+    checkStop(r);
+    const d=parseJSON(r.text);
+    line.alts=[{model:r.model,at:Date.now(),expression:d.expression,interpretation:d.interpretation}];
+  });
+}
+function analyzeWhole(s,model){
+  const key=s.id+'whole';
+  return runTask(key,async()=>{
+    const r=await claude({model,effort:'high',schema:WHOLE_SCHEMA,maxTokens:16000,
+      system:`당신은 노래 가사 해설가입니다. 곡 전체의 의미를 분석합니다.\n${RULES}
+headline: 핵심을 담은 짧은 제목.
+message: 중심 메시지 3~5문장.
+speaker: 화자와 말투 분석 3~5문장. 일인칭(僕, 私, 俺, あたし, I 등), 말투(정중함, 거칢, 구어체, 문어체), 누구에게 말하는지(청자), 시점(과거 회상인지 현재인지), 성별이나 나이 느낌이 드러나는지와 그것이 의미에 주는 영향을 씁니다.
+flow: 감정의 흐름을 화살표(→)로 요약한 뒤 설명 2~3문장.
+alternatives: 다른 해석 가능성 2~4문장.
+basis: 근거가 된 구간을 한 줄로.`,
+      messages:[{role:'user',content:lyricsBlock(s)}],
+      onProgress:t=>showProgress(key,'곡 전체 분석 중',t)});
+    checkStop(r);
+    const d=parseJSON(r.text);
+    s.wholes=[{model:r.model,at:Date.now(),...d},...(s.wholes||[]).filter(w=>modelName(w.model)!==modelName(r.model))];
+  });
+}
+function readPerspective(s,label){
+  const key=s.id+'persp';
+  return runTask(key,async()=>{
+    const r=await claude({model:db.settings.model,effort:'high',schema:PERSPECTIVE_SCHEMA,maxTokens:16000,
+      system:`당신은 노래 가사 해설가입니다. 주어진 관점 하나로 곡 전체를 다시 읽습니다.\n${RULES}
+reading: 그 관점으로 읽은 곡의 의미 4~6문장.
+evidence: 그 읽기를 뒷받침하는 가사 구절과 이유 2~4문장. 원문 구절은 「」로 인용합니다.
+limits: 이 관점으로는 설명이 잘 안 되는 부분이나 무리한 점 1~3문장. 관점이 곡과 잘 맞지 않으면 솔직하게 씁니다.`,
+      messages:[{role:'user',content:`관점: ${label}\n\n${lyricsBlock(s)}`}],
+      onProgress:t=>showProgress(key,`"${label}" 관점으로 읽는 중`,t)});
+    checkStop(r);
+    const d=parseJSON(r.text);
+    s.perspectives=[{label,model:r.model,at:Date.now(),...d},...(s.perspectives||[]).filter(p=>p.label!==label)];
+  });
+}
+function researchContext(s){
+  const key=s.id+'context';
+  return runTask(key,async()=>{
+    const r=await claude({model:db.settings.model,maxTokens:16000,stream:false,
+      tools:[{type:'web_search_20260318',name:'web_search',max_uses:6}],
+      system:`당신은 노래의 배경을 조사하는 리서처입니다. 웹 검색으로 찾은, 출처가 있는 자료만 근거로 씁니다.
+- 출처로 확인되지 않은 내용은 쓰지 않습니다. 찾지 못한 항목은 "확인된 자료를 찾지 못했습니다"라고 씁니다.
+- 마크다운 기호(#, *, 표)를 쓰지 말고 일반 문장으로 씁니다.
+- 다음 소제목을 그대로 쓰고 각 소제목 아래 한두 단락으로 씁니다:
+[발매 정보] 수록 앨범이나 싱글, 발매 시기, 작사·작곡가
+[타이업과 반응] 드라마·애니메이션·영화·광고 주제가 여부, 차트 성적이나 화제가 된 계기
+[확인된 창작 배경] 곡이 만들어진 경위
+[아티스트 발언] 인터뷰나 공식 발언 요약
+[당시 아티스트의 상황] 발매 무렵 활동 시기와 커리어상의 위치
+[가사 속 문화적 맥락] 일본이나 영어권 문화를 알아야 이해되는 표현
+- 한국어 존댓말로 씁니다.`,
+      messages:[{role:'user',content:`다음 곡의 배경을 조사해 주세요.\n${lyricsBlock(s,3000)}`}]});
+    checkStop(r);
+    const sources=[];
+    r.content.forEach(b=>(b.citations||[]).forEach(c=>{if(c.url&&/^https:\/\//.test(c.url)&&!sources.some(x=>x.url===c.url))sources.push({url:c.url,title:c.title||c.url})}));
+    s.context={model:r.model,at:Date.now(),text:r.text.trim(),sources};
+  });
+}
+function artistNote(name){
+  const k=artistKey(name),key='artist'+k;
+  const songs=db.songs.filter(s=>artistKey(s.artist)===k&&s.analysis);
+  return runTask(key,async()=>{
+    if(!songs.length)throw new AppError('분석이 끝난 곡이 있어야 아티스트 노트를 만들 수 있어요.');
+    const per=Math.max(1500,Math.floor(60000/songs.length));
+    const r=await claude({model:db.settings.model,effort:'high',schema:ARTIST_SCHEMA,maxTokens:32000,
+      system:`당신은 한 아티스트의 가사 세계를 분석하는 평론가입니다. 사용자가 등록한 이 아티스트의 곡들만 근거로 분석합니다.\n${RULES}
+overview: 이 곡들에서 드러나는 아티스트의 가사 세계 요약 3~5문장.
+themes: 곡들에 반복되는 주제 2~5개. 각 주제의 설명과 해당 곡 제목 목록.
+motifs: 반복되는 이미지나 단어(예: 밤, 빛, 계절, 약속) 2~6개. 무엇을 상징하는 것 같은지와 등장 곡.
+voice: 화자와 말투의 경향(일인칭, 청자, 시점) 2~4문장.
+change: 곡들 사이의 변화나 대비 2~4문장. 곡이 하나뿐이면 "비교할 곡이 더 필요합니다"라고 씁니다.
+basis: 분석에 쓴 곡 수와 한계 한 줄.
+곡 제목은 입력에 적힌 그대로 씁니다.`,
+      messages:[{role:'user',content:`아티스트: ${name}\n등록된 곡 ${songs.length}개\n\n${songs.map(s=>lyricsBlock(s,per)).join('\n\n----\n\n')}`}],
+      onProgress:t=>showProgress(key,'아티스트 노트 작성 중',t)});
+    checkStop(r);
+    db.artists[k]={name,model:r.model,at:Date.now(),songCount:songs.length,...parseJSON(r.text)};
+  });
+}
+function sendChat(s,q){
+  const line=ui.chatLine?allLines(s).find(l=>l.id===ui.chatLine):null;
+  s.chat=s.chat||[];
+  s.chat.push({role:'user',text:line?`[선택한 구절: ${line.original}]\n${q}`:q});
+  const pending={role:'assistant',text:''};
+  return runTask(s.id+'chat',async()=>{
+    s.chat.push(pending);render(true);
+    try{
+      const r=await claude({model:db.settings.model,effort:'medium',maxTokens:16000,
+        system:`당신은 노래 가사에 대한 질문에 답하는 해설가입니다. 아래 곡을 기준으로 답합니다.\n${RULES}\n가사에서 확인되는 사실과 해석을 구분해서 말합니다. 간결하게 답합니다.\n\n${lyricsBlock(s)}`,
+        messages:s.chat.slice(0,-1).slice(-20).map(m=>({role:m.role,content:m.text})),
+        onProgress:t=>{pending.text=t;const el=$('live-reply');if(el)el.textContent=t}});
+      checkStop(r);pending.text=r.text;pending.model=r.model;
+    }catch(e){s.chat.pop();throw e}
+  });
+}
+const VERDICTS=['가능성 높음','가능성 있음','가능성 낮음','판단하기 어려움'];
+const CHECK_SCHEMA=obj({
+  verdict:{type:'string',enum:VERDICTS},
+  summary:STR,
+  support:ARR(obj({quote:STR,reason:STR})),
+  against:ARR(obj({quote:STR,reason:STR})),
+  outside:STR,
+  followup:STR
+});
+const CHECK_SYS=`당신은 노래 해석을 증거로 검증하는 해설가입니다. 사용자가 "이런 해석도 가능하지 않을까?" 하고 해석 가능성을 제안하면, 그 해석이 얼마나 그럴듯한지 증거를 따져 판정합니다. 사용자의 목적은 노래와 가수를 깊이 이해하는 것입니다.
+${RULES}
+판정 규칙:
+- verdict는 가사 속 증거의 양과 질로만 정합니다. 사용자의 의견에 맞춰 주지 않고, 근거가 약하면 낮게 판정합니다. 근거가 충분하지 않으면 "판단하기 어려움"을 씁니다.
+- summary: 판정 이유 2~4문장. 가사로 확인되는 것과 추측을 분명히 구분합니다. "~일 가능성이 높은 추측입니다"처럼 확신의 정도를 말로 표현합니다.
+- support: 이 해석을 뒷받침하는 가사 구절. quote에는 원문 구절을 그대로, reason에는 왜 근거가 되는지 한 문장. 없으면 빈 배열.
+- against: 이 해석과 맞지 않거나 다른 해석을 더 지지하는 구절과 이유. 없으면 빈 배열.
+- outside: 가사 밖에서 확인해야 판단이 바뀔 수 있는 것(아티스트 발언, 발매 배경, 타이업 작품 등). 널리 알려진 사실이라도 확실하지 않으면 "배경 탭에서 확인이 필요합니다"라고 쓰고, 지어내지 않습니다.
+- followup: 이어서 생각해 볼 만한 질문 하나.`;
+function checkInterpretation(s,question,target){
+  const key=s.id+'check';
+  return runTask(key,async()=>{
+    const prev=(s.checks||[]).slice(0,5).map(c=>`- 질문: ${c.question} → 판정: ${c.verdict}`).join('\n');
+    const r=await claude({model:db.settings.model,effort:'high',schema:CHECK_SCHEMA,maxTokens:16000,system:CHECK_SYS,
+      messages:[{role:'user',content:`${lyricsBlock(s)}${target?`\n\n검증 대상(앱이 제시했던 해석):\n${target.label}\n${target.text}`:''}${prev?`\n\n이전에 검증한 질문들:\n${prev}`:''}\n\n사용자가 제안하는 해석 가능성:\n${question}`}],
+      onProgress:t=>showProgress(key,'증거를 따져 보는 중',t)});
+    checkStop(r);
+    const d=parseJSON(r.text);
+    s.checks=[{id:'c'+Date.now().toString(36),question,target:target?target.label:'',model:r.model,at:Date.now(),...d},...(s.checks||[])];
+  });
+}
+
+/* ---------- 화면 조각 ---------- */
+function rubyHtml(l){
+  if(db.settings.reading&&l.reading&&l.reading.length)return l.reading.map(x=>x.ruby?`<ruby>${h(x.text)}<rt>${h(x.ruby)}</rt></ruby>`:h(x.text)).join('');
+  return h(l.original);
+}
+const langOf=s=>s&&s.lang==='en'?'en':'ja';
+function origHtml(s,l){const inner=rubyHtml(l);return `<p class="orig" lang="${langOf(s)}">${db.marks[l.id]?`<span class="mark">${inner}</span>`:inner}</p>`}
+const pronHtml=l=>db.settings.pron&&l.pronunciation?`<p class="pron">${h(l.pronunciation)}</p>`:'';
+function lineText(s,l){const m=db.settings.mode;return `${m!=='tr'?origHtml(s,l)+pronHtml(l):''}${m!=='orig'?`<p class="tr">${h(l.translation)}</p>`:''}`}
+function songRow(s){
+  return `<button class="song" data-act="open" data-arg="${h(s.id)}"><span class="cover">${ICON.note}</span><span style="min-width:0;flex:1"><span class="t">${h(s.title)}</span><span class="m">${h(s.artist||'아티스트 미입력')}${s.lang?` · ${s.lang==='ja'?'일본어':s.lang==='en'?'영어':'기타'}`:''}${s.analysis?'':' · 분석 전'}</span></span><span aria-hidden="true" style="color:var(--muted2)">›</span></button>`;
+}
+function busyHtml(key,label){
+  if(!ui.busy[key])return '';
+  const n=ui.progress[key];
+  return `<div class="progress"><span class="spin"></span><span id="prog-${h(key)}">${h(label)}${n?` · ${n.toLocaleString()}자 받음`:' · 연결 중'}</span></div>`;
+}
+const errHtml=key=>ui.errors[key]?`<div class="err" role="alert">${h(ui.errors[key])}</div>`:'';
+function modesHtml(s){
+  const m=db.settings.mode;
+  return `<div class="modes">${[['both','원문+번역'],['orig','원문'],['tr','번역']].map(([k,t])=>`<button class="mode ${m===k?'on':''}" data-act="mode" data-arg="${k}">${t}</button>`).join('')}</div>
+  <div class="modes" style="margin-top:6px"><span style="font-size:11px;color:var(--muted2);margin-right:2px">함께 보기</span>${s.lang==='ja'?`<button class="mode ${db.settings.reading?'on':''}" data-act="reading" aria-pressed="${!!db.settings.reading}">후리가나</button>`:''}<button class="mode ${db.settings.pron?'on':''}" data-act="pron" aria-pressed="${!!db.settings.pron}">한글 발음</button></div>`;
+}
+function explainHtml(s,l){
+  const alt=(l.alts||[])[0];
+  return `<div class="detail">
+    <div><div class="lbl">표현 · ${h(modelName(s.analysis.model))}</div><p>${h(l.expression)}</p></div>
+    <div><div class="lbl">해석 · 가능성</div><p>${h(l.interpretation)}</p></div>
+    ${alt?`<div class="alt"><div class="lbl">${h(modelName(alt.model))} 다시 해석</div><p>${h(alt.expression)}</p><p>${h(alt.interpretation)}</p></div>`:''}
+    <div class="basis">근거: 이 구절과 앞뒤 가사의 문맥. 창작 의도를 확인한 내용이 아닙니다.</div>
+    ${busyHtml(l.id+'alt','Opus가 해석 중')}${errHtml(l.id+'alt')}
+  </div>`;
+}
+function lineActions(l,style){
+  const busy=ui.busy[l.id+'alt']?'disabled':'';
+  if(style==='links')return `<div class="links"><button class="lk" data-act="mark" data-arg="${h(l.id)}">${db.marks[l.id]?'하이라이트 해제':'하이라이트'}</button><button class="lk" data-act="memo" data-arg="${h(l.id)}">메모</button><button class="lk" data-act="askLine" data-arg="${h(l.id)}">질문</button><button class="lk" data-act="checkLine" data-arg="${h(l.id)}">다른 해석 검증</button><button class="pill" data-act="alt" data-arg="${h(l.id)}" ${busy}>Opus로 다시 해석</button></div>`;
+  return `<div class="eacts"><button class="sq ${db.marks[l.id]?'on':''}" data-act="mark" data-arg="${h(l.id)}" aria-label="하이라이트" aria-pressed="${!!db.marks[l.id]}">${ICON.star}</button><button class="sq" data-act="memo" data-arg="${h(l.id)}" aria-label="메모">${ICON.pen}</button><button class="wbtn" data-act="checkLine" data-arg="${h(l.id)}">다른 해석 검증</button><button class="wbtn" data-act="alt" data-arg="${h(l.id)}" ${busy}>Opus로 다시 해석</button></div>`;
+}
+function memoHtml(l){
+  if(ui.memoOpen!==l.id&&!db.notes[l.id])return '';
+  return `<div class="field memo"><label for="memo-${h(l.id)}">내 메모</label><textarea class="input" id="memo-${h(l.id)}" placeholder="이 구절에 대한 내 생각">${h(db.notes[l.id]||'')}</textarea><button class="btn sec" data-act="saveMemo" data-arg="${h(l.id)}">메모 저장</button></div>`;
+}
+const rawLines=s=>`<div class="notice" lang="ja" style="white-space:pre-wrap;font-size:14px;color:var(--soft)">${h(s.raw)}</div>`;
+function analysisGate(s){
+  if(s.analysis)return '';
+  const key=s.id+'analysis';
+  if(ui.busy[key])return `<div class="stack">${busyHtml(key,'가사 분석 중')}<p class="sub">곡 길이에 따라 1~3분 걸릴 수 있어요. 다른 화면으로 가도 분석은 계속됩니다.</p>${rawLines(s)}</div>`;
+  return `<div class="stack">${errHtml(key)}<div class="card"><h3>아직 분석하지 않은 곡이에요</h3><p>${getKey()?`${h(modelName(db.settings.model))}로 번역, 후리가나, 한글 발음, 구절 해설을 한 번에 만듭니다.`:'설정에서 API 키를 먼저 입력하세요.'}</p></div>${getKey()?`<button class="btn full" data-act="analyze">분석하기</button>`:`<button class="btn full" data-act="go" data-arg="settings">설정으로 가기</button>`}${rawLines(s)}</div>`;
+}
+
+/* ---------- 가사 목록 (D / E) ---------- */
+function lyricsList(s,wide){
+  const g=analysisGate(s);if(g)return g;
+  const E=db.settings.layout==='E',lines=allLines(s);
+  const focus=E?(lines.find(l=>l.id===ui.opened)||lines[0]):null;
+  let n=0;
+  const body=s.analysis.sections.map(sec=>`<div class="${E?'esec':'dsec'}">${h(sec.label)}</div>${sec.lines.map(l=>{n++;
+    const open=ui.opened===l.id;
+    if(E){
+      if(l.id!==focus.id)return `<button class="eline" data-act="focus" data-arg="${h(l.id)}" aria-label="${n}번째 줄 크게 보기">${lineText(s,l)}</button>`;
+      return `<section class="efocus" id="focus">${db.settings.mode!=='tr'?origHtml(s,l)+pronHtml(l):''}${db.settings.mode!=='orig'?`<p class="tr">${h(l.translation)}</p>`:''}
+        ${wide?'':`<div class="ecard">${explainHtml(s,l)}${lineActions(l,'icons')}${memoHtml(l)}</div>`}</section>`;
+    }
+    return `<div class="dline ${open?'open':''}"><span class="no">${String(n).padStart(2,'0')}</span><div style="min-width:0;flex:1;display:grid;gap:10px">
+      <div class="hit" role="button" tabindex="0" data-act="line" data-arg="${h(l.id)}" aria-expanded="${open}">${lineText(s,l)}</div>
+      ${open&&!wide?`${explainHtml(s,l)}${lineActions(l,'links')}${memoHtml(l)}`:''}</div></div>`;
+  }).join('')}`).join('');
+  return `<div class="${E?'E':'D'}">${modesHtml(s)}${body}</div>
+   <div class="notice" style="margin-top:22px">번역과 해석은 AI가 만든 것으로, 틀릴 수 있어요. 해석이 이상하면 구절의 "Opus로 다시 해석"이나 "다른 해석 검증"을 써 보세요.</div>
+   <button class="btn danger full" style="margin-top:12px" data-act="reanalyze">가사 전체 다시 분석</button>`;
+}
+
+/* ---------- 오른쪽 패널 / 탭 내용 ---------- */
+function linePanel(s){
+  if(!s.analysis)return `<div class="empty"><strong>가사 분석이 끝나면</strong>왼쪽에서 구절을 누를 때 여기에 해설이 나와요.</div>`;
+  const lines=allLines(s);
+  const l=lines.find(x=>x.id===ui.opened)||(db.settings.layout==='E'?lines[0]:null);
+  if(!l)return `<div class="empty"><strong>구절을 눌러 보세요</strong>왼쪽 가사에서 구절을 누르면 표현 설명과 해석이 여기에 나와요.</div>`;
+  return `<div class="stack"><div class="card" style="background:var(--card2)">${origHtml(s,l)}${pronHtml(l)}<p class="tr" style="margin-top:4px">${h(l.translation)}</p></div>${explainHtml(s,l)}${lineActions(l,'icons')}${memoHtml(l)}</div>`;
+}
+function wholeTab(s){
+  const key=s.id+'whole',w=s.wholes||[];
+  if(!s.analysis)return analysisGate(s);
+  const pk=s.id+'persp',ps=s.perspectives||[];
+  return `<div class="stack">${busyHtml(key,'곡 전체 분석 중')}${errHtml(key)}
+   ${w.length?w.map((x,i)=>`<div class="card"><div class="row" style="margin-bottom:8px"><span class="tag">${h(modelName(x.model))}</span><span class="caps">MAIN MESSAGE</span></div><h3>${h(x.headline)}</h3><p>${h(x.message)}</p></div>
+     ${x.speaker?`<div class="card"><h3>화자와 말투</h3><p>${h(x.speaker)}</p></div>`:''}
+     <div class="card"><h3>감정의 흐름</h3><p>${h(x.flow)}</p></div>
+     <div class="card"><h3>다른 해석 가능성</h3><p>${h(x.alternatives)}</p><p class="basis" style="margin-top:10px">근거: ${h(x.basis)}</p></div>
+     <button class="btn line full" data-act="checkWhole" data-arg="${i}">이 해석과 다른 가능성 검증하기</button>`).join('<hr class="sep">')
+   :(ui.busy[key]?'':`<div class="empty"><strong>곡 전체 분석이 아직 없어요</strong>중심 메시지, 화자와 말투, 감정의 흐름, 다른 해석 가능성을 정리합니다.</div>`)}
+   <div class="row"><button class="btn" style="flex:1" data-act="whole" data-arg="default" ${ui.busy[key]?'disabled':''}>${w.length?'다시 분석':'분석하기'} · ${h(modelName(db.settings.model))}</button>
+   ${db.settings.model!==OPUS?`<button class="btn line" style="flex:1" data-act="whole" data-arg="opus" ${ui.busy[key]?'disabled':''}>Opus로 분석</button>`:''}</div>
+   <hr class="sep"><div><h3 style="margin:0 0 4px;font-size:15px">관점 바꿔 읽기</h3><p class="sub">하나의 관점으로 곡 전체를 다시 읽고, 그 관점의 한계도 함께 보여 줍니다.</p></div>
+   <div class="pchips">${PERSPECTIVES.map(p=>`<button data-act="persp" data-arg="${h(p)}" ${ui.busy[pk]?'disabled':''}>${h(p)}</button>`).join('')}</div>
+   <div class="row"><label class="sr" for="perspInput">직접 정한 관점</label><input class="input" id="perspInput" style="flex:1" placeholder="직접 관점 입력 (예: 가족에게 하는 말)" autocomplete="off"><button class="btn sec" data-act="perspCustom" ${ui.busy[pk]?'disabled':''}>읽기</button></div>
+   ${busyHtml(pk,'관점으로 읽는 중')}${errHtml(pk)}
+   ${ps.map((p,i)=>`<div class="card"><div class="row" style="margin-bottom:8px"><span class="tag">${h(p.label)}</span><span class="tag" style="background:var(--card2);color:var(--muted)">${h(modelName(p.model))}</span></div><p>${h(p.reading)}</p><p style="color:var(--muted)">근거: ${h(p.evidence)}</p><p style="color:var(--muted)">한계: ${h(p.limits)}</p><button class="btn sec sm" style="margin-top:10px" data-act="checkPersp" data-arg="${i}">이 관점 더 따져 보기</button></div>`).join('')}
+   <p class="sub" style="font-size:12px">AI가 가사만 보고 쓴 해석이며 공식 창작 의도가 아닙니다.</p></div>`;
+}
+function contextTab(s){
+  const key=s.id+'context',c=s.context;
+  return `<div class="stack">${busyHtml(key,'웹에서 자료 찾는 중')}${errHtml(key)}
+   ${c?`<div class="card"><div class="row" style="margin-bottom:8px"><span class="tag">${h(modelName(c.model))} · 웹 검색</span></div><p>${h(c.text)}</p></div>
+     <div class="card"><h3>출처</h3>${c.sources.length?c.sources.map(x=>`<a class="src" href="${h(x.url)}" target="_blank" rel="noopener noreferrer">${h(x.title)}</a>`).join(''):'<p>인용된 출처가 없습니다. 위 내용은 확인된 사실로 보지 마세요.</p>'}</div>`
+   :(ui.busy[key]?'':`<div class="empty"><strong>곡의 배경을 조사해 볼까요?</strong>발매 정보, 타이업, 창작 배경, 아티스트 발언, 당시 아티스트의 상황을 웹에서 찾아 출처와 함께 정리합니다.<br>검색 1회당 약 $0.01가 추가로 들어요.</div>`)}
+   <button class="btn ${c?'sec':''} full" data-act="context" ${ui.busy[key]?'disabled':''}>${c?'다시 조사하기':'자료 조사하기'}</button>
+   ${s.artist?`<button class="btn line full" data-act="artist" data-arg="${h(s.artist)}">${h(s.artist)} 아티스트 노트 보기</button>`:''}</div>`;
+}
+function bubbles(list,key,label){
+  return list.map((m,i)=>{
+    const live=i===list.length-1&&m.role==='assistant'&&ui.busy[key];
+    return `<div class="bubble ${m.role==='user'?'me':''}">${m.role==='assistant'?`<span class="who">${h(label)}${m.model?' · '+h(modelName(m.model)):''}</span>`:''}<span ${live?'id="live-reply"':''}>${h(m.text)}</span></div>`;
+  }).join('');
+}
+function talkTab(s){
+  return `<div class="stack"><div class="seg"><button class="${ui.talk==='ask'?'on':''}" data-act="talk" data-arg="ask">질문</button><button class="${ui.talk==='check'?'on':''}" data-act="talk" data-arg="check">해석 검증</button></div>${ui.talk==='check'?checkView(s):askView(s)}</div>`;
+}
+function askView(s){
+  const key=s.id+'chat',line=ui.chatLine?allLines(s).find(l=>l.id===ui.chatLine):null,chat=s.chat||[];
+  return `${line?`<div class="bubble info">선택한 구절: <span lang="${langOf(s)}">${h(line.original)}</span> <button class="lk" style="min-height:32px;color:var(--accent)" data-act="clearLine">해제</button></div>`:''}
+   ${chat.length?'':'<div class="bubble info">이 곡에 대해 궁금한 점을 물어보세요. 앞선 대화를 기억하고 답합니다.</div>'}
+   ${bubbles(chat,key,'해설가')}
+   ${ui.busy[key]&&!(chat.length&&chat[chat.length-1].text)?'<div class="progress"><span class="spin"></span>답변 작성 중</div>':''}
+   ${errHtml(key)}
+   <div class="field"><label for="chatInput">질문</label><textarea class="input" id="chatInput" style="min-height:90px" placeholder="예: 왜 목소리가 길을 비춘다고 표현했을까?"></textarea></div>
+   <button class="btn full" data-act="send" ${ui.busy[key]?'disabled':''}>질문 보내기 · ${h(modelName(db.settings.model))}</button>
+   ${chat.length?'<button class="btn sec full" data-act="clearChat">대화 기록 지우기</button>':''}`;
+}
+const VERDICT_STYLE={'가능성 높음':'background:#1F3A33;color:#8FD3C1','가능성 있음':'background:var(--accentbg);color:var(--accent)','가능성 낮음':'background:#3A2A2F;color:#F4A3A3','판단하기 어려움':'background:var(--card2);color:var(--muted)'};
+function evidenceList(list,s){
+  return (list||[]).map(e=>`<p><span lang="${langOf(s)}" style="color:var(--text)">「${h(e.quote)}」</span>\n${h(e.reason)}</p>`).join('')||'<p style="color:var(--muted)">해당하는 구절이 없습니다.</p>';
+}
+function checkView(s){
+  const key=s.id+'check',t=ui.checkTarget,checks=s.checks||[];
+  return `<div class="card"><h3>이런 해석도 가능할까?</h3><p>떠오른 해석을 적으면, 가사 속 증거를 따져 얼마나 그럴듯한지 판정해 줍니다. 뒷받침하는 구절과 맞지 않는 구절, 가사 밖에서 확인할 점까지 알려 줘요.</p></div>
+   ${t?`<div class="bubble info" style="max-width:100%">검증 대상: ${h(t.label)} <button class="lk" style="min-height:32px;color:var(--accent)" data-act="clearTarget">해제</button></div>`:''}
+   <div class="field"><label for="checkInput">내가 생각한 해석</label><textarea class="input" id="checkInput" style="min-height:100px" placeholder="예: 여기서 '너'는 연인이 아니라 과거의 나 자신일 수도 있지 않아?">${h(ui.checkDraft||'')}</textarea></div>
+   <button class="btn full" data-act="checkSend" ${ui.busy[key]?'disabled':''}>가능성 검토하기 · ${h(modelName(db.settings.model))}</button>
+   ${busyHtml(key,'증거를 따져 보는 중')}${errHtml(key)}
+   ${checks.map(c=>`<div class="card stack" style="gap:10px">
+     <div class="bubble me" style="max-width:100%">${h(c.question)}</div>
+     ${c.target?`<div class="basis">검증 대상: ${h(c.target)}</div>`:''}
+     <div class="row"><span class="tag" style="${VERDICT_STYLE[c.verdict]||''};font-size:13px;padding:5px 12px">${h(c.verdict)}</span><span class="basis">${h(modelName(c.model))}</span></div>
+     <p>${h(c.summary)}</p>
+     <div><div class="lbl" style="margin-bottom:6px">뒷받침하는 근거</div>${evidenceList(c.support,s)}</div>
+     <div><div class="lbl" style="margin-bottom:6px">맞지 않는 근거</div>${evidenceList(c.against,s)}</div>
+     <div><div class="lbl" style="margin-bottom:6px">가사 밖에서 확인할 점</div><p>${h(c.outside)}</p></div>
+     <div class="alt"><div class="lbl">이어서 생각해 볼 질문</div><p>${h(c.followup)}</p></div>
+     <div class="row"><button class="btn sec sm" data-act="checkFollow" data-arg="${h(c.id)}">이 질문으로 이어서 검증</button><button class="btn danger sm" data-act="checkDel" data-arg="${h(c.id)}">삭제</button></div>
+   </div>`).join('')}`;
+}
+
+/* ---------- 곡 화면 ---------- */
+const PHONE_TABS=[['lyrics','가사'],['whole','곡 해석'],['context','배경'],['talk','질문·검증']];
+const WIDE_TABS=[['line','구절 해설'],['whole','곡 해석'],['context','배경'],['talk','질문·검증']];
+function songHead(s){
+  const lang=s.lang==='en'?'영어':s.lang==='ja'?'일본어':'가사';
+  const artistBtn=s.artist?`<button class="artistlink" data-act="artist" data-arg="${h(s.artist)}">${h(s.artist)} 노트 ›</button>`:'';
+  if(db.settings.layout==='E')return `<div class="ehead"><span class="cover">${ICON.note}</span><div style="min-width:0"><div class="t" lang="${langOf(s)}">${h(s.title)}</div><div class="m">${lang} → 한국어 · ${artistBtn||'아티스트 미입력'}</div></div></div>`;
+  return `<div class="dhead"><div class="meta">${lang} → 한국어 · ${artistBtn||'아티스트 미입력'}</div><h2 lang="${langOf(s)}">${h(s.title)}</h2></div>`;
+}
+function tabsHtml(list,cur){
+  const E=db.settings.layout==='E';
+  return `<nav class="${E?'tabsP':'tabsU'}" aria-label="곡 화면 탭">${list.map(([k,t])=>`<button class="${cur===k?'on':''}" data-act="${list===WIDE_TABS?'pane':'tab'}" data-arg="${k}">${t}</button>`).join('')}</nav>`;
+}
+function detailPhone(s){
+  let body;
+  if(ui.tab==='lyrics')body=lyricsList(s,false);
+  else if(ui.tab==='whole')body=wholeTab(s);
+  else if(ui.tab==='context')body=contextTab(s);
+  else body=talkTab(s);
+  return `<div class="inner">${songHead(s)}${tabsHtml(PHONE_TABS,ui.tab)}<div style="padding-top:14px">${body}</div></div>`;
+}
+function detailWide(s){
+  let right;
+  if(ui.pane==='line')right=linePanel(s);
+  else if(ui.pane==='whole')right=wholeTab(s);
+  else if(ui.pane==='context')right=contextTab(s);
+  else right=talkTab(s);
+  return `<div class="pane left" id="paneL">${songHead(s)}<div style="padding-top:14px">${lyricsList(s,true)}</div></div>
+   <div class="pane right" id="paneR">${tabsHtml(WIDE_TABS,ui.pane)}<div style="padding-top:16px">${right}</div></div>`;
+}
+
+/* ---------- 일반 화면 ---------- */
+function home(){
+  const recent=[...db.songs].sort((a,b)=>(b.openedAt||0)-(a.openedAt||0)).slice(0,isWide()?6:3);
+  return `<div class="inner ${isWide()?'widein':''} stack">
+   <div style="padding:10px 0 4px"><div class="caps" style="color:var(--accent)">READ THE LYRICS, FEEL THE STORY</div><h2 class="h2" style="font-size:28px;line-height:1.35;margin-top:10px">가사 너머의<br>이야기를 읽다.</h2><p class="sub" style="margin-top:8px">J-POP과 팝송을 한 줄씩, 가수와 노래를 더 깊이.</p></div>
+   ${getKey()?'':'<div class="card"><h3>시작하려면 API 키가 필요해요</h3><p>설정에서 Anthropic API 키를 입력하면 이 기기에만 저장됩니다.</p><button class="btn full" style="margin-top:12px" data-act="go" data-arg="settings">키 입력하러 가기</button></div>'}
+   <button class="btn full" data-act="newSong">＋ 새 노래 등록</button>
+   <div><h3 style="margin:6px 0 10px;font-size:15px">최근 읽은 노래</h3>
+   ${recent.length?`<div class="${isWide()?'twocol':'stack'}" style="gap:8px">${recent.map(songRow).join('')}</div>`:'<div class="empty"><strong>아직 등록한 노래가 없어요</strong>가사를 붙여넣어 첫 곡을 등록해 보세요.</div>'}</div>
+   <div class="card"><h3>깊게 읽는 방법</h3><p>구절을 눌러 해설을 보고, 해석이 마음에 들지 않으면 "다른 해석 검증"으로 내 생각이 얼마나 그럴듯한지 따져 보세요. 같은 가수의 곡을 여러 개 등록하면 아티스트 노트로 반복되는 주제를 볼 수 있어요.</p></div></div>`;
+}
+function searchResults(){
+  const q=ui.search.toLowerCase().trim();
+  const found=db.songs.filter(s=>!q||[s.title,s.artist,s.raw].join(' ').toLowerCase().includes(q));
+  return found.length?found.map(songRow).join(''):'<div class="empty">찾는 곡이 없어요.</div>';
+}
+function search(){
+  const list=`<div class="stack"><div><h2 class="h2">노래 찾기</h2><p class="sub">등록한 곡의 제목, 아티스트, 가사로 찾습니다.</p></div>
+   <label class="sr" for="searchInput">검색어</label><input class="input" id="searchInput" data-input="search" value="${h(ui.search)}" placeholder="제목, 아티스트, 가사 일부" autocomplete="off">
+   <div id="results" class="stack" style="gap:8px">${searchResults()}</div></div>`;
+  const artists=[...new Set(db.songs.map(s=>s.artist).filter(Boolean))];
+  const form=`<div class="stack"><div><h2 class="h2">새 노래 등록</h2><p class="sub">가사와 분석 결과는 이 기기의 브라우저에만 저장됩니다.</p></div>
+   <div class="field"><label for="newTitle">곡명</label><input class="input" id="newTitle" placeholder="예: 夜の向こうへ" autocomplete="off"></div>
+   <div class="field"><label for="newArtist">아티스트</label><input class="input" id="newArtist" list="artistList" placeholder="가수 이름 (같은 가수는 같은 표기로)" autocomplete="off"><datalist id="artistList">${artists.map(a=>`<option value="${h(a)}"></option>`).join('')}</datalist></div>
+   <div class="field"><label for="newLyrics">가사 (일본어 또는 영어, 붙여넣기)</label><textarea class="input" id="newLyrics" placeholder="가사를 줄바꿈 그대로 붙여넣으세요. 빈 줄로 절을 나누면 구간 구분이 더 정확해요."></textarea></div>
+   <button class="btn full" data-act="create">${getKey()?'등록하고 분석하기':'등록하기 (키 입력 후 분석)'}</button></div>`;
+  return isWide()?`<div class="inner widein twocol">${form}${list}</div>`:`<div class="inner stack">${form}<hr class="sep">${list}</div>`;
+}
+function library(){
+  const saved=db.songs.filter(s=>s.saved);
+  const nNotes=Object.values(db.notes).filter(v=>v&&v.trim()).length;
+  const groups={};db.songs.forEach(s=>{const k=artistKey(s.artist)||'_';(groups[k]=groups[k]||{name:s.artist||'아티스트 미입력',songs:[]}).songs.push(s)});
+  return `<div class="inner ${isWide()?'widein':''} stack"><div><h2 class="h2">보관함</h2><p class="sub">저장한 노래와 아티스트별 노트를 이어서 읽으세요.</p></div>
+   <div class="row"><span class="tag">보관한 곡 ${saved.length}</span><span class="tag">하이라이트 ${Object.keys(db.marks).length}</span><span class="tag">메모 ${nNotes}</span><span class="tag">아티스트 노트 ${Object.keys(db.artists).length}</span></div>
+   ${saved.length?`<div class="${isWide()?'twocol':'stack'}" style="gap:8px">${saved.map(songRow).join('')}</div>`:'<div class="empty"><strong>보관한 노래가 없어요</strong>곡 화면 위쪽의 "보관하기"를 눌러 보세요.</div>'}
+   <hr class="sep"><h3 style="margin:0;font-size:15px">아티스트별</h3>
+   ${Object.entries(groups).map(([k,g])=>`<div class="card"><div class="row" style="justify-content:space-between"><h3 style="margin:0">${h(g.name)}</h3>${k!=='_'?`<button class="btn sec sm" data-act="artist" data-arg="${h(g.name)}">아티스트 노트${db.artists[k]?'':' 만들기'}</button>`:''}</div><p style="color:var(--muted);margin-top:4px">${g.songs.map(s=>h(s.title)).join(' · ')}</p></div>`).join('')||'<div class="empty">등록한 곡이 없어요.</div>'}</div>`;
+}
+function artistScreen(){
+  const name=ui.artist,k=artistKey(name),key='artist'+k,a=db.artists[k];
+  const songs=db.songs.filter(s=>artistKey(s.artist)===k),ready=songs.filter(s=>s.analysis);
+  const listHtml=`<div class="stack"><div class="caps">등록한 곡 ${songs.length}개 · 분석 완료 ${ready.length}개</div>${songs.map(songRow).join('')}<button class="btn sec full" data-act="newSongFor" data-arg="${h(name)}">＋ 이 아티스트의 곡 등록</button></div>`;
+  const note=`<div class="stack">${busyHtml(key,'아티스트 노트 작성 중')}${errHtml(key)}
+   ${a?`<div class="card"><div class="row" style="margin-bottom:8px"><span class="tag">${h(modelName(a.model))} · 곡 ${a.songCount}개 기준</span></div><h3>가사 세계</h3><p>${h(a.overview)}</p></div>
+     <div class="card"><h3>반복되는 주제</h3>${(a.themes||[]).map(t=>`<p><strong style="color:var(--text)">${h(t.title)}</strong>\n${h(t.detail)}\n<span style="color:var(--muted)">${h((t.songs||[]).join(' · '))}</span></p>`).join('')}</div>
+     <div class="card"><h3>반복되는 이미지와 단어</h3>${(a.motifs||[]).map(m=>`<p><strong style="color:var(--text)">${h(m.motif)}</strong> · ${h(m.meaning)}\n<span style="color:var(--muted)">${h((m.songs||[]).join(' · '))}</span></p>`).join('')}</div>
+     <div class="card"><h3>화자와 말투의 경향</h3><p>${h(a.voice)}</p></div>
+     <div class="card"><h3>곡 사이의 변화</h3><p>${h(a.change)}</p><p class="basis" style="margin-top:10px">${h(a.basis)}</p></div>
+     ${a.songCount<ready.length?`<div class="notice">노트를 만든 뒤 분석한 곡이 ${ready.length-a.songCount}개 늘었어요. 다시 만들면 반영됩니다.</div>`:''}`
+   :(ui.busy[key]?'':`<div class="empty"><strong>아티스트 노트가 아직 없어요</strong>등록한 곡들의 가사를 함께 읽고, 반복되는 주제와 이미지, 화자의 경향을 찾아 줍니다. 곡이 2개 이상이면 더 의미 있어요.</div>`)}
+   <button class="btn full" data-act="artistNote" data-arg="${h(name)}" ${ui.busy[key]||!ready.length?'disabled':''}>${a?'다시 만들기':'아티스트 노트 만들기'} · ${h(modelName(db.settings.model))}</button>
+   ${ready.length?'':'<p class="sub">분석이 끝난 곡이 있어야 만들 수 있어요.</p>'}</div>`;
+  return isWide()?`<div class="inner widein"><h2 class="h2" style="margin-bottom:16px">${h(name)}</h2><div class="twocol">${note}${listHtml}</div></div>`
+    :`<div class="inner stack"><h2 class="h2">${h(name)}</h2>${note}<hr class="sep">${listHtml}</div>`;
+}
+function settings(){
+  const key=getKey(),st=db.settings;
+  return `<div class="inner stack"><h2 class="h2">설정</h2>
+   <div class="card"><div class="caps">API 키</div><h3 style="margin-top:6px">${key?`저장됨 · ${h(key.slice(0,7))}…${h(key.slice(-4))}`:'아직 없음'}</h3>
+     <p>키는 이 기기의 브라우저 안에만 저장되고, Anthropic 서버로만 전송됩니다. 태블릿과 휴대폰에 각각 입력해야 해요.</p>
+     <div class="field" style="margin-top:12px"><label for="keyInput">${key?'새 키로 바꾸기':'API 키 입력'}</label><input class="input" id="keyInput" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="sk-ant-..."></div>
+     <div class="row" style="margin-top:10px"><button class="btn" data-act="saveKey">키 저장</button>${key?'<button class="btn danger" data-act="delKey">키 삭제</button>':''}</div></div>
+   <div class="card"><div class="caps">기본 AI 모델</div><p style="margin:6px 0 10px">분석, 질문, 해석 검증에 쓰는 모델입니다. 구절별 "Opus로 다시 해석"은 항상 Opus를 씁니다.</p>
+     <div class="seg">${Object.entries(MODELS).map(([k,t])=>`<button class="${st.model===k?'on':''}" data-act="model" data-arg="${k}">${t}${k==='claude-sonnet-5-5'?' (기본)':''}</button>`).join('')}</div>
+     <p style="margin-top:10px;font-size:12px;color:var(--muted)">곡 1개 분석 예상 비용: Sonnet 약 150~300원, Opus 약 300~600원. 해석 검증은 한 번에 약 10~30원.</p></div>
+   <div class="card"><div class="caps">가사 화면 방식</div><p style="margin:6px 0 10px">곡 화면 위쪽 버튼으로도 바로 바꿀 수 있어요.</p>
+     <div class="seg"><button class="${st.layout==='D'?'on':''}" data-act="layout" data-arg="D">D · 에디토리얼</button><button class="${st.layout==='E'?'on':''}" data-act="layout" data-arg="E">E · 포커스</button></div></div>
+   <div class="card"><div class="caps">백업 · 기기 간 옮기기</div><h3 style="margin-top:6px">내보내기 / 가져오기</h3>
+     <p>등록한 곡, 분석, 하이라이트, 메모, 아티스트 노트를 파일 하나로 저장합니다. API 키는 파일에 들어가지 않아요. 태블릿에서 내보낸 파일을 휴대폰에서 가져오면 같은 내용을 볼 수 있습니다.</p>
+     <div class="row" style="margin-top:12px"><button class="btn" data-act="exportData">내보내기</button><button class="btn sec" data-act="importPick">가져오기</button></div>
+     <label class="sr" for="importFile">백업 파일 선택</label><input class="sr" type="file" id="importFile" accept=".json,application/json" tabindex="-1">
+     <p class="basis" style="margin-top:10px">가져오기는 지금 내용에 합칩니다. 같은 곡은 파일 쪽 내용으로 바뀌어요.${db.lastExport?` 마지막 내보내기: ${h(new Date(db.lastExport).toLocaleString('ko-KR'))}`:''}</p></div>
+   <div class="card"><div class="caps">안전하게 쓰기</div><p>1. Anthropic 콘솔에서 이 앱 전용 키를 만들고 월 사용 한도를 걸어 두세요.\n2. 기기 화면 잠금을 켜 두세요.\n3. 키가 의심되면 여기서 삭제하고, 콘솔에서도 키를 폐기하세요.\n4. 크롬에서 사이트 데이터를 지우면 키와 등록한 곡이 함께 지워집니다.\n5. 등록한 곡은 기기마다 따로 저장돼요. 다른 기기로 옮길 때나 사이트 데이터를 지우기 전에는 백업을 내보내 두세요.</p></div>
+   <button class="btn danger full" data-act="wipe">등록한 곡과 메모 모두 지우기</button>
+   <p class="sub" style="font-size:12px;text-align:center">가사 노트 · 개인용</p></div>`;
+}
+
+/* ---------- 렌더 ---------- */
+const NAV=[['home','홈',ICON.home],['search','찾기·등록',ICON.search],['library','보관함',ICON.lib],['settings','설정',ICON.gear]];
+function render(keep){
+  const wide=isWide(),c=$('content');
+  const ys={c:c.scrollTop,l:$('paneL')?$('paneL').scrollTop:0,r:$('paneR')?$('paneR').scrollTop:0};
+  const s=ui.screen==='detail'?song():null;
+  if(ui.screen==='detail'&&!s)ui.screen='home';
+  $('app').className='app'+(wide?' wide':'');
+  const navOn=k=>ui.screen===k||((ui.screen==='detail'||ui.screen==='artist')&&ui.from===k);
+  $('rail').innerHTML=`<div class="logo">가사<br>노트</div>${NAV.map(([k,t,i])=>`<button class="${navOn(k)?'on':''}" data-act="go" data-arg="${k}">${i}${t}</button>`).join('')}`;
+  const back=(ui.screen==='detail'||ui.screen==='artist')?`<button class="iconbtn" data-act="back" aria-label="뒤로">${ICON.back}</button>`:'';
+  $('top').innerHTML=s
+    ?`${back}<h1>${wide?h(s.title):'가사 노트'}</h1><button class="chip" data-act="save" aria-pressed="${!!s.saved}">${s.saved?'보관됨':'보관하기'}</button><button class="chip" data-act="layout" data-arg="${db.settings.layout==='D'?'E':'D'}" aria-label="화면 방식 바꾸기">화면 ${db.settings.layout}</button>${wide?`<button class="chip" data-act="go" data-arg="settings"><span class="dot"></span>${h(modelName(db.settings.model))}</button>`:''}`
+    :`${back}<h1 style="${back?'':'padding-left:8px'}">${ui.screen==='artist'?'아티스트 노트':'가사 노트'}</h1><button class="chip" data-act="go" data-arg="settings"><span class="dot"></span>${h(modelName(db.settings.model))}</button>`;
+  const split=wide&&s;
+  c.className='content'+(split?' split':'');
+  c.innerHTML=s?(wide?detailWide(s):detailPhone(s)):({home,search,library,settings,artist:artistScreen}[ui.screen]||home)();
+  const showAsk=!wide&&s&&db.settings.layout==='E'&&ui.tab==='lyrics'&&s.analysis;
+  $('bottom').innerHTML=wide?'':showAsk
+    ?`<div class="ask"><label class="sr" for="askInput">이 구절에 대해 질문</label><input id="askInput" placeholder="이 구절에 대해 물어보기…" autocomplete="off"><button data-act="askFocus" aria-label="질문 보내기">${ICON.up}</button></div>`
+    :`<nav class="nav" aria-label="하단 메뉴">${NAV.map(([k,t,i])=>`<button class="${navOn(k)?'on':''}" data-act="go" data-arg="${k}">${i}${t}</button>`).join('')}</nav>`;
+  c.scrollTop=keep?ys.c:0;
+  if($('paneL'))$('paneL').scrollTop=keep?ys.l:0;
+  if($('paneR'))$('paneR').scrollTop=keep===true?ys.r:0;
+}
+function toast(t){const el=$('toast');el.textContent=t;el.classList.add('show');clearTimeout(toast.t);toast.t=setTimeout(()=>el.classList.remove('show'),2600)}
+
+/* ---------- 동작 ---------- */
+function openCheck(target,draft){
+  ui.checkTarget=target||null;ui.checkDraft=draft||'';ui.talk='check';
+  if(isWide())ui.pane='talk';else ui.tab='talk';
+  render(isWide()?'left':false);
+  setTimeout(()=>{const el=$('checkInput');if(el){el.focus();el.setSelectionRange(el.value.length,el.value.length)}},60);
+}
+const act={
+  go(a){ui.screen=a;render()},
+  open(id){const s=db.songs.find(x=>x.id===id);if(!s)return;if(ui.screen!=='detail'&&ui.screen!=='artist')ui.from=ui.screen;ui.songId=id;ui.screen='detail';ui.tab='lyrics';ui.pane='line';ui.opened=null;ui.chatLine=null;ui.memoOpen=null;s.openedAt=Date.now();save();render()},
+  back(){ui.screen=ui.from||'home';render()},
+  artist(name){if(ui.screen!=='detail'&&ui.screen!=='artist')ui.from=ui.screen;ui.artist=name;ui.screen='artist';render()},
+  artistNote(name){artistNote(name)},
+  newSong(){ui.screen='search';render();setTimeout(()=>{const el=$('newTitle');if(el)el.focus()},60)},
+  newSongFor(name){ui.screen='search';render();setTimeout(()=>{$('newArtist').value=name;$('newTitle').focus()},60)},
+  create(){
+    const title=$('newTitle').value.trim(),artist=$('newArtist').value.trim(),raw=$('newLyrics').value.replace(/\r\n/g,'\n').trim();
+    if(!title||!raw){toast('곡명과 가사를 입력하세요.');return}
+    if(raw.length>12000){toast('가사가 너무 깁니다. 12,000자 이하로 나눠서 등록하세요.');return}
+    const known=db.songs.find(s=>artistKey(s.artist)===artistKey(artist));
+    const s={id:'s'+Date.now().toString(36),title,artist:known?known.artist:artist,raw,createdAt:Date.now(),saved:true};
+    db.songs.unshift(s);save();act.open(s.id);
+    if(getKey())analyze(s);
+  },
+  analyze(){const s=song();if(s)analyze(s)},
+  reanalyze(){const s=song();if(!s||!confirm('가사 전체를 다시 분석할까요? 구절별 하이라이트, 메모, Opus 해석은 초기화됩니다.'))return;
+    allLines(s).forEach(l=>{delete db.marks[l.id];delete db.notes[l.id]});s.analysis=null;save();analyze(s)},
+  tab(t){ui.tab=t;render()},
+  pane(t){ui.pane=t;render('left')},
+  talk(t){ui.talk=t;render(true)},
+  line(id){
+    if(isWide()){ui.opened=id;ui.pane='line';ui.memoOpen=null;render('left')}
+    else{ui.opened=ui.opened===id?null:id;render(true)}
+  },
+  focus(id){ui.opened=id;ui.memoOpen=null;if(isWide())ui.pane='line';render(isWide()?'left':true);if(!isWide()){const f=$('focus');if(f)f.scrollIntoView({block:'start',behavior:'smooth'})}},
+  mode(m){db.settings.mode=m;save();render(true)},
+  reading(){db.settings.reading=!db.settings.reading;save();render(true)},
+  pron(){db.settings.pron=!db.settings.pron;save();render(true)},
+  mark(id){if(db.marks[id])delete db.marks[id];else db.marks[id]=true;save();render(true);toast(db.marks[id]?'하이라이트했어요':'하이라이트를 해제했어요')},
+  memo(id){ui.memoOpen=id;render(true);const el=$('memo-'+id);if(el)el.focus()},
+  saveMemo(id){const v=$('memo-'+id).value;if(v.trim())db.notes[id]=v;else delete db.notes[id];save();toast('메모를 저장했어요')},
+  askLine(id){ui.chatLine=id;ui.talk='ask';if(isWide())ui.pane='talk';else ui.tab='talk';render(isWide()?'left':false)},
+  askFocus(){const s=song(),q=$('askInput').value.trim();if(!q){toast('질문을 입력하세요.');return}
+    const lines=allLines(s);ui.chatLine=(lines.find(l=>l.id===ui.opened)||lines[0]).id;ui.talk='ask';ui.tab='talk';sendChat(s,q)},
+  clearLine(){ui.chatLine=null;render(true)},
+  alt(id){const s=song(),l=allLines(s).find(x=>x.id===id);if(l)reinterpretLine(s,l)},
+  whole(a){const s=song();if(s)analyzeWhole(s,a==='opus'?OPUS:db.settings.model)},
+  persp(label){const s=song();if(s)readPerspective(s,label)},
+  perspCustom(){const v=$('perspInput').value.trim();if(!v){toast('관점을 입력하세요.');return}act.persp(v)},
+  context(){const s=song();if(s)researchContext(s)},
+  send(){const s=song(),q=$('chatInput').value.trim();if(!q){toast('질문을 입력하세요.');return}sendChat(s,q)},
+  clearChat(){const s=song();if(s&&confirm('이 곡의 질문 기록을 지울까요?')){s.chat=[];save();render(true)}},
+  checkLine(id){const s=song(),l=allLines(s).find(x=>x.id===id);if(!l)return;
+    openCheck({label:`구절 「${l.original}」의 해석`,text:l.interpretation},'')},
+  checkWhole(i){const s=song(),w=(s.wholes||[])[+i];if(!w)return;openCheck({label:`곡 전체 해석: ${w.headline}`,text:`${w.message}\n화자와 말투: ${w.speaker||''}\n감정의 흐름: ${w.flow}`},'')},
+  checkPersp(i){const s=song(),p=(s.perspectives||[])[+i];if(!p)return;openCheck({label:`"${p.label}" 관점으로 읽기`,text:p.reading},'')},
+  clearTarget(){ui.checkTarget=null;ui.checkDraft=$('checkInput').value;render(true)},
+  checkSend(){const s=song(),q=$('checkInput').value.trim();if(!q){toast('검증할 해석을 적어 주세요.');return}
+    const t=ui.checkTarget;ui.checkDraft='';checkInterpretation(s,q,t)},
+  checkFollow(id){const s=song(),c=(s.checks||[]).find(x=>x.id===id);if(c)openCheck(ui.checkTarget,c.followup)},
+  checkDel(id){const s=song();if(s&&confirm('이 검증 결과를 지울까요?')){s.checks=(s.checks||[]).filter(x=>x.id!==id);save();render(true)}},
+  save(){const s=song();if(!s)return;s.saved=!s.saved;save();render(true);toast(s.saved?'보관함에 저장했어요':'보관함에서 뺐어요')},
+  layout(a){db.settings.layout=a;save();render(ui.screen==='detail'?true:false)},
+  model(a){if(MODELS[a]){db.settings.model=a;save();render(true)}},
+  saveKey(){const v=$('keyInput').value.trim();if(!/^sk-ant-[A-Za-z0-9_-]{20,}$/.test(v)){toast('API 키 형식이 아닙니다. sk-ant-로 시작하는 키를 붙여넣으세요.');return}
+    try{localStorage.setItem(KEY_STORE,v)}catch(e){toast('키를 저장하지 못했습니다.');return}render(true);toast('키를 이 기기에 저장했어요')},
+  delKey(){if(confirm('이 기기에서 API 키를 삭제할까요?')){localStorage.removeItem(KEY_STORE);render(true);toast('키를 삭제했어요')}},
+  exportData(){
+    const data={app:'lyric-note',version:1,exportedAt:new Date().toISOString(),songs:db.songs,marks:db.marks,notes:db.notes,artists:db.artists};
+    const blob=new Blob([JSON.stringify(data)],{type:'application/json'});
+    const url=URL.createObjectURL(blob),a=document.createElement('a'),d=new Date();
+    a.href=url;a.download=`lyric-note-backup-${d.getFullYear()}${String(d.getMonth()+1).padStart(2,'0')}${String(d.getDate()).padStart(2,'0')}.json`;
+    document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),5000);
+    db.lastExport=Date.now();save();render(true);toast(`곡 ${db.songs.length}개를 파일로 내보냈어요`);
+  },
+  importPick(){$('importFile').click()},
+  wipe(){if(confirm('등록한 곡, 분석, 하이라이트, 메모, 아티스트 노트를 모두 지울까요? 되돌릴 수 없습니다.')){db={lastExport:db.lastExport,songs:[],marks:{},notes:{},artists:{},settings:db.settings};save();render();toast('모두 지웠어요')}}
+};
+document.addEventListener('click',e=>{
+  const el=e.target.closest('[data-act]');if(!el||el.disabled)return;
+  const f=act[el.dataset.act];if(f)f(el.dataset.arg,el,e);
+});
+document.addEventListener('keydown',e=>{
+  const el=e.target.closest&&e.target.closest('[role="button"][data-act]');
+  if(el&&(e.key==='Enter'||e.key===' ')){e.preventDefault();act[el.dataset.act](el.dataset.arg)}
+  if(e.target.id==='askInput'&&e.key==='Enter'){e.preventDefault();act.askFocus()}
+});
+document.addEventListener('input',e=>{
+  if(e.target.dataset&&e.target.dataset.input==='search'){ui.search=e.target.value;$('results').innerHTML=searchResults()}
+});
+document.addEventListener('change',async e=>{
+  if(e.target.id!=='importFile'||!e.target.files||!e.target.files[0])return;
+  const f=e.target.files[0];e.target.value='';
+  if(f.size>20*1024*1024){toast('파일이 너무 큽니다.');return}
+  let d;try{d=JSON.parse(await f.text())}catch(err){toast('백업 파일을 읽지 못했습니다.');return}
+  const okSong=x=>x&&typeof x==='object'&&typeof x.id==='string'&&typeof x.title==='string'&&typeof x.raw==='string'&&(!x.analysis||(typeof x.analysis==='object'&&Array.isArray(x.analysis.sections)));
+  if(!d||d.app!=='lyric-note'||!Array.isArray(d.songs)||!d.songs.every(okSong)){toast('가사 노트 백업 파일이 아닙니다.');return}
+  const plain=o=>o&&typeof o==='object'&&!Array.isArray(o)?o:{};
+  const isNew=d.songs.filter(x=>!db.songs.some(y=>y.id===x.id)).length;
+  if(!confirm(`곡 ${d.songs.length}개를 가져올까요? (새 곡 ${isNew}개, 이미 있는 곡 ${d.songs.length-isNew}개는 파일 내용으로 바뀝니다)`))return;
+  const backup=JSON.stringify(db);
+  d.songs.forEach(x=>{const i=db.songs.findIndex(y=>y.id===x.id);if(i>=0)db.songs[i]=x;else db.songs.push(x)});
+  Object.assign(db.marks,plain(d.marks));Object.assign(db.notes,plain(d.notes));Object.assign(db.artists,plain(d.artists));
+  try{localStorage.setItem(DATA_STORE,JSON.stringify(db))}catch(err){db=JSON.parse(backup);toast('기기 저장 공간이 부족해 가져오지 못했습니다.');render(true);return}
+  render(true);toast(`곡 ${d.songs.length}개를 가져왔어요`);
+});
+wideMQ.addEventListener('change',()=>render(true));
+window.addEventListener('storage',e=>{if(e.key===DATA_STORE){db=load();render(true)}});
+render();
+</script>
+</body>
+</html>
