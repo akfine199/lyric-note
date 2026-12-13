@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-XD4QIGCm4aS5C6Cob8BgGhx7vbwywweHGuzLP4NJBGA='; style-src 'unsafe-inline'; connect-src https://api.anthropic.com; frame-src https://www.youtube.com https://open.spotify.com; img-src 'self' data:; manifest-src 'self'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-uZpjeKP3H9aUWieLDkS1gnYvdP4OKsU7Fni8DVmoCU8='; style-src 'unsafe-inline'; connect-src https://api.anthropic.com; frame-src https://www.youtube.com https://open.spotify.com; img-src 'self' data:; manifest-src 'self'; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
 <meta name="theme-color" content="#0D1018">
 <meta name="mobile-web-app-capable" content="yes">
@@ -106,6 +106,14 @@ a.btn{display:inline-flex;align-items:center;justify-content:center;text-decorat
 .dock .yt iframe{aspect-ratio:16/9;height:auto;max-height:calc(100vh - 64px);max-height:calc(100dvh - 64px)}
 .dock .sp iframe{height:152px}
 .dock.min .dbody{height:0;overflow:hidden}
+.dock .dbody.sized iframe{height:100%;aspect-ratio:auto;max-height:none}
+.dock .rz{position:absolute;z-index:2;touch-action:none}
+.dock .rz.l,.dock .rz.r{top:44px;bottom:16px;width:14px;cursor:ew-resize}.dock .rz.l{left:0}.dock .rz.r{right:0}
+.dock .rz.b{left:22px;right:22px;bottom:0;height:14px;cursor:ns-resize}
+.dock .rz.bl,.dock .rz.br{bottom:0;width:24px;height:24px}.dock .rz.bl{left:0;cursor:nesw-resize}.dock .rz.br{right:0;cursor:nwse-resize}
+.dock .rz.br::after{content:"";position:absolute;right:4px;bottom:4px;width:9px;height:9px;border-right:2px solid var(--muted);border-bottom:2px solid var(--muted);border-bottom-right-radius:3px;opacity:.8}
+.dock.min .rz.b,.dock.min .rz.bl,.dock.min .rz.br{display:none}.dock.min .rz.l,.dock.min .rz.r{top:0;bottom:0}
+.dock.drag .rz.br::after{border-color:var(--accent)}
 .frow{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:8px 0;border-top:1px solid var(--border)}
 .frow .fk{font-size:10px;font-weight:900;letter-spacing:.5px;padding:3px 7px;border-radius:6px;flex:none}
 .frow .fk.yt{background:#3A2026;color:#FF9BA8}.frow .fk.sp{background:#1D3527;color:#8FE3AE}
@@ -1155,22 +1163,54 @@ function openDock(s,l){
   const el=$('dock'),yt=l.kind==='yt',rep=!!db.settings.repeat;
   const src=yt?`${YT_ORIGIN}/embed/${l.mid}?playsinline=1&rel=0&autoplay=1&enablejsapi=1&origin=${encodeURIComponent(location.origin)}${rep?`&loop=1&playlist=${l.mid}`:''}`:`https://open.spotify.com/embed/${l.type}/${l.mid}`;
   ui.playing={songId:s.id,kind:l.kind,linkKey:l.kind+l.mid};
-  el.innerHTML=`<div class="dhd" title="끌어서 옮기기 · 두 번 탭하면 원래 자리"><span class="grip" aria-hidden="true">⠿</span><span class="dt">♪ ${h(s.title)}${l.label?` · ${h(l.label)}`:''}</span>${yt?`<button data-act="repeat" id="repeatBtn" aria-pressed="${rep}" class="${rep?'on':''}">🔁 반복${rep?' 켬':''}</button>`:''}<a href="${h(linkUrl(l))}" target="_blank" rel="noopener noreferrer">앱</a><button data-act="dockMin" id="dockMinBtn">접기</button><button data-act="dockClose">닫기</button></div>
-   <div class="dbody ${l.kind}"><iframe class="${yt?'ytf':''}" src="${h(src)}" title="${h(s.title)} 플레이어" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" referrerpolicy="strict-origin-when-cross-origin"></iframe></div>`;
+  el.innerHTML=`<div class="dhd" title="끌어서 옮기기 · 가장자리로 크기 조절 · 두 번 탭하면 원래대로"><span class="grip" aria-hidden="true">⠿</span><span class="dt">♪ ${h(s.title)}${l.label?` · ${h(l.label)}`:''}</span>${yt?`<button data-act="repeat" id="repeatBtn" aria-pressed="${rep}" class="${rep?'on':''}">🔁 반복${rep?' 켬':''}</button>`:''}<a href="${h(linkUrl(l))}" target="_blank" rel="noopener noreferrer">앱</a><button data-act="dockMin" id="dockMinBtn">접기</button><button data-act="dockClose">닫기</button></div>
+   <div class="dbody ${l.kind}"><iframe class="${yt?'ytf':''}" src="${h(src)}" title="${h(s.title)} 플레이어" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" referrerpolicy="strict-origin-when-cross-origin"></iframe></div><i class="rz l" data-rz="l"></i><i class="rz r" data-rz="r"></i><i class="rz b" data-rz="b"></i><i class="rz bl" data-rz="bl"></i><i class="rz br" data-rz="br" aria-hidden="true"></i>`;
   if(yt){const f=el.querySelector('iframe');f.addEventListener('load',()=>{ytPost({event:'listening',id:1,channel:'widget'});setTimeout(()=>ytPost({event:'listening',id:1,channel:'widget'}),1500)})}
   el.classList.remove('min');el.hidden=false;document.body.classList.add('docked');document.body.classList.remove('dockmin');dockPlace();
 }
 /* 재생 창 위치: 끌어서 옮기기. 화면 비율(0~1)로 저장해 회전·크기 변화에도 화면 안에 남음. 넓은 화면/폰 따로 기억 */
 const dockKey=()=>isWide()?'w':'n';
 function dockPosGet(){const a=db.settings.dockPos,p=a&&a[dockKey()];return p&&isFinite(p.x)&&isFinite(p.y)?{x:Math.min(1,Math.max(0,p.x)),y:Math.min(1,Math.max(0,p.y))}:null}
+function dockSizeGet(){const a=db.settings.dockSize,z=a&&a[dockKey()];return z&&isFinite(z.w)&&isFinite(z.h)?z:null}
+const DOCK_MINW=280,DOCK_MINH=90,DOCK_M=8;
 function dockPlace(){
-  const el=$('dock');if(!el||el.hidden)return;const p=dockPosGet();
-  if(!p){el.style.left=el.style.top=el.style.right=el.style.bottom=el.style.width='';return}
-  const m=8,vw=innerWidth,vh=innerHeight;
-  el.style.right=el.style.bottom='auto';el.style.width=isWide()?'':(vw-2*m)+'px';
+  const el=$('dock');if(!el||el.hidden)return;const p=dockPosGet(),z=dockSizeGet(),body=el.querySelector('.dbody'),m=DOCK_M,vw=innerWidth,vh=innerHeight;
+  el.style.left=el.style.top=el.style.right=el.style.bottom=el.style.width='';
+  if(body){body.style.height='';body.classList.toggle('sized',!!z)}
+  if(z){el.style.width=Math.min(vw-2*m,Math.max(DOCK_MINW,z.w))+'px';if(!isWide()&&!p)el.style.left='auto';
+    if(body&&!el.classList.contains('min')){const hh=el.querySelector('.dhd').offsetHeight;body.style.height=Math.min(vh-2*m-hh-2,Math.max(DOCK_MINH,z.h))+'px'}}
+  if(!p)return;
+  el.style.right=el.style.bottom='auto';if(!z&&!isWide())el.style.width=(vw-2*m)+'px';
   const r=el.getBoundingClientRect(),fw=Math.max(0,vw-r.width-2*m),fh=Math.max(0,vh-r.height-2*m);
   el.style.left=(m+p.x*fw)+'px';el.style.top=(m+p.y*fh)+'px';
 }
+function dockSavePos(el){const m=DOCK_M,r=el.getBoundingClientRect(),fw=Math.max(0,innerWidth-r.width-2*m),fh=Math.max(0,innerHeight-r.height-2*m);
+  db.settings.dockPos=Object.assign({},db.settings.dockPos,{[dockKey()]:{x:fw?Math.min(1,Math.max(0,(r.left-m)/fw)):0,y:fh?Math.min(1,Math.max(0,(r.top-m)/fh)):0}})}
+let dockRz=null;
+document.addEventListener('pointerdown',e=>{
+  const hnd=e.target.closest('#dock .rz');if(!hnd||e.button>0)return;
+  const el=$('dock'),r=el.getBoundingClientRect(),body=el.querySelector('.dbody');
+  dockRz={id:e.pointerId,dir:hnd.dataset.rz,sx:e.clientX,sy:e.clientY,l:r.left,t:r.top,w:r.width,bh:body?body.getBoundingClientRect().height:0,hh:r.height-(body?body.getBoundingClientRect().height:0)};
+  el.classList.add('drag');el.style.right=el.style.bottom='auto';el.style.left=r.left+'px';el.style.top=r.top+'px';el.style.width=r.width+'px';
+  if(body){body.classList.add('sized');body.style.height=dockRz.bh+'px'}
+  try{hnd.setPointerCapture(e.pointerId)}catch(err){}e.preventDefault();
+});
+document.addEventListener('pointermove',e=>{
+  const d=dockRz;if(!d||e.pointerId!==d.id)return;e.preventDefault();
+  const el=$('dock'),body=el.querySelector('.dbody'),m=DOCK_M,vw=innerWidth,vh=innerHeight,dx=e.clientX-d.sx,dy=e.clientY-d.sy;
+  let l=d.l,w=d.w,bh=d.bh;
+  if(d.dir.includes('r'))w=Math.min(vw-m-d.l,Math.max(DOCK_MINW,d.w+dx));
+  if(d.dir.includes('l')){w=Math.min(d.l+d.w-m,Math.max(DOCK_MINW,d.w-dx));l=d.l+d.w-w}
+  if(d.dir.includes('b')&&!el.classList.contains('min'))bh=Math.min(vh-m-d.t-d.hh,Math.max(DOCK_MINH,d.bh+dy));
+  el.style.left=l+'px';el.style.width=w+'px';if(body&&!el.classList.contains('min'))body.style.height=bh+'px';
+  d.res={w,h:bh};
+},{passive:false});
+function dockRzEnd(e){
+  const d=dockRz;if(!d||e.pointerId!==d.id)return;dockRz=null;const el=$('dock');if(!el)return;el.classList.remove('drag');
+  if(d.res){const old=dockSizeGet();db.settings.dockSize=Object.assign({},db.settings.dockSize,{[dockKey()]:{w:Math.round(d.res.w),h:Math.round(el.classList.contains('min')&&old?old.h:d.res.h)}});dockSavePos(el);save()}
+  dockPlace();
+}
+document.addEventListener('pointerup',dockRzEnd);document.addEventListener('pointercancel',dockRzEnd);
 let dockDrag=null;
 document.addEventListener('pointerdown',e=>{
   const hd=e.target.closest('#dock .dhd');if(!hd||e.target.closest('button,a')||e.button>0)return;
@@ -1182,7 +1222,7 @@ document.addEventListener('pointermove',e=>{
   if(!dockDrag||e.pointerId!==dockDrag.id)return;
   if(!dockDrag.moved&&Math.hypot(e.clientX-dockDrag.sx,e.clientY-dockDrag.sy)<6)return;
   const el=$('dock'),m=8,vw=innerWidth,vh=innerHeight;
-  if(!dockDrag.moved){dockDrag.moved=true;el.classList.add('drag');el.style.right=el.style.bottom='auto';if(!isWide())el.style.width=(vw-2*m)+'px'}
+  if(!dockDrag.moved){dockDrag.moved=true;el.classList.add('drag');el.style.right=el.style.bottom='auto';if(!isWide()&&!dockSizeGet())el.style.width=(vw-2*m)+'px'}
   e.preventDefault();
   const r=el.getBoundingClientRect(),fw=Math.max(0,vw-r.width-2*m),fh=Math.max(0,vh-r.height-2*m);
   const x=Math.min(m+fw,Math.max(m,e.clientX-dockDrag.dx)),y=Math.min(m+fh,Math.max(m,e.clientY-dockDrag.dy));
@@ -1197,9 +1237,9 @@ function dockDragEnd(e){
 document.addEventListener('pointerup',dockDragEnd);document.addEventListener('pointercancel',dockDragEnd);
 document.addEventListener('dblclick',e=>{
   if(!e.target.closest('#dock .dhd')||e.target.closest('button,a'))return;
-  if(db.settings.dockPos&&db.settings.dockPos[dockKey()]){delete db.settings.dockPos[dockKey()];save();dockPlace();toast('재생 창을 원래 자리로 옮겼어요.')}
+  const k=dockKey(),a=db.settings.dockPos,z=db.settings.dockSize;if((a&&a[k])||(z&&z[k])){if(a)delete a[k];if(z)delete z[k];save();dockPlace();toast('재생 창을 원래 자리와 크기로 되돌렸어요.')}
 });
-addEventListener('resize',()=>{if(!dockDrag)dockPlace()});
+addEventListener('resize',()=>{if(!dockDrag&&!dockRz)dockPlace()});
 window.addEventListener('message',e=>{
   if(e.origin!==YT_ORIGIN||!db.settings.repeat||typeof e.data!=='string')return;
   let d;try{d=JSON.parse(e.data)}catch(err){return}
