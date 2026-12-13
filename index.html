@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-9iF/xPDECzQdVgbYZAwt008BVSwRejBUjl47C/YIZ0Y='; style-src 'unsafe-inline'; connect-src https://api.anthropic.com; frame-src https://www.youtube.com https://open.spotify.com; img-src 'self' data:; manifest-src 'self'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-2ImyJKBvkZMx5S/OMcLRjsJw779kPI1617Elds7gXq8='; style-src 'unsafe-inline'; connect-src https://api.anthropic.com; frame-src https://www.youtube.com https://open.spotify.com; img-src 'self' data:; manifest-src 'self'; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
 <meta name="theme-color" content="#0D1018">
 <meta name="mobile-web-app-capable" content="yes">
@@ -854,14 +854,15 @@ function explainHtml(s,l){
 function fixHtml(l){
   const k=l.id+'fix';
   if(ui.lineFix!==l.id)return busyHtml(k,'고친 줄 분석 중')+errHtml(k);
-  return `<div class="card stack editcard" style="gap:10px;margin-top:8px"><div class="field"><label for="fixInput">이 줄 고치기</label><input class="input" id="fixInput" value="${h(l.original)}" autocomplete="off" spellcheck="false"></div>
-   <p class="basis">이 줄만 다시 분석해요(약 10~30원). 하이라이트와 메모는 그대로 남아요.</p>
-   <div class="row"><button class="btn" data-act="lineFixSave" data-arg="${h(l.id)}">저장하고 다시 분석</button><button class="btn sec" data-act="lineFix" data-arg="">취소</button></div></div>`;
+  return `<div class="card stack editcard" style="gap:10px;margin-top:8px"><div class="field"><label for="fixInput">가사</label><input class="input" id="fixInput" value="${h(l.original)}" autocomplete="off" spellcheck="false"></div>
+   <div class="field"><label for="fixPron">한국어 발음</label><input class="input" id="fixPron" value="${h(l.pronunciation||'')}" placeholder="예: 요루노 마도니" autocomplete="off" spellcheck="false"></div>
+   <p class="basis">발음만 고치면 비용 없이 바로 저장돼요. 가사를 고치면 이 줄만 다시 분석해요(약 10~30원). 둘 다 고치면 분석 후 내가 쓴 발음으로 저장돼요. 하이라이트와 메모는 그대로 남아요.</p>
+   <div class="row"><button class="btn" data-act="lineFixSave" data-arg="${h(l.id)}">저장</button><button class="btn sec" data-act="lineFix" data-arg="">취소</button></div></div>`;
 }
 function lineActions(l,style){
   const busy=ui.busy[l.id+'alt']?'disabled':'',wl=isWide()?'wl':'';
-  if(style==='links')return `<div class="links"><button class="lk" data-act="mark" data-arg="${h(l.id)}">${db.marks[l.id]?'하이라이트 해제':'하이라이트'}</button><button class="lk" data-act="memo" data-arg="${h(l.id)}">메모</button><button class="lk" data-act="askLine" data-arg="${h(l.id)}">질문</button><button class="lk" data-act="checkLine" data-arg="${h(l.id)}">다른 해석 검증</button><button class="lk" data-act="lineFix" data-arg="${h(l.id)}">줄 고치기</button><button class="pill" data-act="alt" data-arg="${h(l.id)}" ${busy}>Opus로 다시 해석</button></div>${fixHtml(l)}`;
-  return `<div class="eacts"><button class="sq ${wl} ${db.marks[l.id]?'on':''}" data-act="mark" data-arg="${h(l.id)}" aria-label="하이라이트" aria-pressed="${!!db.marks[l.id]}">${ICON.marker}${wl?`<span>${db.marks[l.id]?'하이라이트됨':'하이라이트'}</span>`:''}</button><button class="sq ${wl} ${db.notes[l.id]?'on':''}" data-act="memo" data-arg="${h(l.id)}" aria-label="메모">${ICON.pen}${wl?'<span>메모</span>':''}</button><button class="wbtn" data-act="checkLine" data-arg="${h(l.id)}">다른 해석 검증</button><button class="wbtn" data-act="alt" data-arg="${h(l.id)}" ${busy}>Opus로 다시 해석</button><button class="wbtn" data-act="lineFix" data-arg="${h(l.id)}">줄 고치기</button></div>${fixHtml(l)}`;
+  if(style==='links')return `<div class="links"><button class="lk" data-act="mark" data-arg="${h(l.id)}">${db.marks[l.id]?'하이라이트 해제':'하이라이트'}</button><button class="lk" data-act="memo" data-arg="${h(l.id)}">메모</button><button class="lk" data-act="askLine" data-arg="${h(l.id)}">질문</button><button class="lk" data-act="checkLine" data-arg="${h(l.id)}">다른 해석 검증</button><button class="lk" data-act="lineFix" data-arg="${h(l.id)}">가사·발음 고치기</button><button class="pill" data-act="alt" data-arg="${h(l.id)}" ${busy}>Opus로 다시 해석</button></div>${fixHtml(l)}`;
+  return `<div class="eacts"><button class="sq ${wl} ${db.marks[l.id]?'on':''}" data-act="mark" data-arg="${h(l.id)}" aria-label="하이라이트" aria-pressed="${!!db.marks[l.id]}">${ICON.marker}${wl?`<span>${db.marks[l.id]?'하이라이트됨':'하이라이트'}</span>`:''}</button><button class="sq ${wl} ${db.notes[l.id]?'on':''}" data-act="memo" data-arg="${h(l.id)}" aria-label="메모">${ICON.pen}${wl?'<span>메모</span>':''}</button><button class="wbtn" data-act="checkLine" data-arg="${h(l.id)}">다른 해석 검증</button><button class="wbtn" data-act="alt" data-arg="${h(l.id)}" ${busy}>Opus로 다시 해석</button><button class="wbtn" data-act="lineFix" data-arg="${h(l.id)}">가사·발음 고치기</button></div>${fixHtml(l)}`;
 }
 function memoHtml(l){
   if(ui.memoOpen!==l.id&&!db.notes[l.id])return '';
@@ -1418,7 +1419,7 @@ function applyLyrics(s,nr){
   const mostly=items.length>Math.max(3,oldR.length/2);
   if(oldR.length===newR.length&&all.length===oldR.length&&!mostly){
     s.raw=nr;save();
-    if(items.length){if(!getKey())toast('키가 없어 가사만 저장했어요. 키를 넣은 뒤 각 줄의 "줄 고치기"로 다시 분석하세요.');else fixLines(s,items)}
+    if(items.length){if(!getKey())toast('키가 없어 가사만 저장했어요. 키를 넣은 뒤 각 줄의 "가사·발음 고치기"로 다시 분석하세요.');else fixLines(s,items)}
     return true;
   }
   if(confirm(`${mostly?`가사가 대부분(${items.length}줄) 바뀌어서`:`줄 수가 바뀌어서(${oldR.length}줄 → ${newR.length}줄)`} 곡 전체를 다시 분석해야 해요. 약 200~400원이 들고, 이 곡의 하이라이트·메모·Opus 해석은 초기화됩니다.\n\n지금 다시 분석할까요? 취소를 누르면 가사만 저장하고, 분석은 나중에 할 수 있어요.`)){
@@ -1502,11 +1503,14 @@ const act={
   analyze(){const s=song();if(s)analyze(s)},
   lineFix(id){ui.lineFix=id||null;render(true);const el=$('fixInput');if(el){el.focus();el.setSelectionRange(el.value.length,el.value.length)}},
   lineFixSave(id){const s=song(),l=s&&allLines(s).find(x=>x.id===id);if(!l)return;const v=$('fixInput').value.trim();if(!v){toast('내용을 입력하세요.');return}
-    ui.lineFix=null;if(v===l.original){render(true);return}
+    const pe=$('fixPron'),pv=pe?pe.value.trim().replace(/\s+/g,' '):(l.pronunciation||''),pch=pv!==(l.pronunciation||'');
+    ui.lineFix=null;
+    if(v===l.original){if(pch){l.pronunciation=pv;l.pronFixed=true;save();toast(pv?'발음을 저장했어요.':'발음을 지웠어요.')}render(true);return}
     if(!getKey()){toast('설정에서 API 키를 먼저 입력하세요.');render(true);return}
     const all=allLines(s),idx=all.indexOf(l),rl=s.raw.split('\n'),nonEmpty=rl.map((x,i)=>x.trim()?i:-1).filter(i=>i>=0);
     let ri=nonEmpty.length===all.length?nonEmpty[idx]:rl.findIndex(x=>x.trim()===l.original.trim());
-    if(ri>=0)rl[ri]=v;s.raw=rl.join('\n');save();fixLines(s,[{line:l,text:v}])},
+    if(ri>=0)rl[ri]=v;s.raw=rl.join('\n');save();
+    fixLines(s,[{line:l,text:v}]).then(()=>{if(pch&&!ui.errors[l.id+'fix']&&l.original===v){l.pronunciation=pv;l.pronFixed=true;save();render(true)}})},
   deep(arg){const s=song();if(!s)return;if(!getKey()){toast('설정에서 API 키를 먼저 입력하세요.');return}
     if(arg==='refresh'&&!confirm('웹 검색으로 자료를 처음부터 다시 조사하고 리포트를 새로 써요. 약 600~900원이 들어요. 진행할까요?'))return;
     deepRead(s,arg==='opus'?OPUS:db.settings.model,arg==='refresh')},
