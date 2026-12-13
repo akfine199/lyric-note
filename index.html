@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-dThaWUcayysbdmWgPbcG5JzGLBoWMCNro0bCnQ45Odk='; style-src 'unsafe-inline'; connect-src https://api.anthropic.com; frame-src https://www.youtube.com https://open.spotify.com; img-src 'self' data:; manifest-src 'self'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-/9kU/KiOYGRP/VrGJzF3UEk8/gJXQx2h2xeLRe9+6F8='; style-src 'unsafe-inline'; connect-src https://api.anthropic.com; frame-src https://www.youtube.com https://open.spotify.com; img-src 'self' data:; manifest-src 'self'; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
 <meta name="theme-color" content="#0D1018">
 <meta name="mobile-web-app-capable" content="yes">
@@ -189,6 +189,12 @@ rt{font-size:.55em;color:var(--muted2);font-weight:400;letter-spacing:0}
 .ktag::before{content:'';width:5px;height:5px;border-radius:50%;background:#8FD3C1}
 .eline .ltags{opacity:.8}
 .ltags{display:flex;gap:6px;flex-wrap:wrap}
+.lklist{display:grid;gap:6px;margin-top:4px}
+.lkrow{display:flex;flex-wrap:wrap;gap:4px 8px;align-items:baseline;width:100%;text-align:left;padding:9px 12px;border:1px solid var(--line);border-radius:10px;background:var(--card2);min-height:44px}
+.lkno{font-weight:800;color:var(--accent);white-space:nowrap}
+.lkk{font-size:12px;font-weight:700;color:#8FD3C1;border:1px solid #3C6B60;border-radius:6px;padding:0 6px;white-space:nowrap}
+.lkw{flex:1 1 220px;color:var(--soft);font-size:14px;line-height:1.55}
+.lkhead{display:flex;justify-content:space-between;align-items:center;width:100%;min-height:44px;font-weight:800;text-align:left}
 .mtag{display:inline-flex;align-items:center;gap:4px;font-size:12px;font-weight:700;color:var(--soft);border:1px solid var(--line);border-radius:6px;padding:1px 7px;margin:2px 0 4px}
 .mtag svg{width:12px;height:12px}
 @keyframes flash{0%,60%{background:rgba(143,211,193,.16)}100%{background:transparent}}
@@ -567,10 +573,13 @@ const modelName=m=>MODELS[m]||(/opus/.test(m||'')?'Opus':/sonnet/.test(m||'')?'S
 const STR={type:'string'};
 const ARR=(items)=>({type:'array',items});
 const obj=(props)=>({type:'object',additionalProperties:false,required:Object.keys(props),properties:props});
+/* 구절 연결: 곡 안의 다른 줄과 이어지는 점(반복, 같은 말 다른 뜻, 복선 등)을 해설에 쓰고 links로도 받음 */
+const LINK_KINDS=['같은 말 다른 뜻','반복·변주','대비','시간·시점','화자·대상','복선·회수','질문·답','이미지·모티프','표기 차이','생략된 말','언어 전환','처음과 끝','제목'];
+const LINKS_ITEM={type:'array',items:{type:'object',additionalProperties:false,required:['line','kind','why'],properties:{line:{type:'integer'},kind:{type:'string',enum:LINK_KINDS},why:{type:'string'}}}};
 const ANALYSIS_SCHEMA=obj({
   language:{type:'string',enum:['ja','en','other']},
   sections:ARR(obj({label:STR,lines:ARR(obj({
-    original:STR,reading:ARR(obj({text:STR,ruby:STR})),pronunciation:STR,translation:STR,expression:STR,interpretation:STR
+    original:STR,reading:ARR(obj({text:STR,ruby:STR})),pronunciation:STR,translation:STR,expression:STR,interpretation:STR,links:LINKS_ITEM
   }))}))
 });
 const LINE_SCHEMA=obj({expression:STR,interpretation:STR});
@@ -587,6 +596,26 @@ const RULES=`모든 설명은 한국어 존댓말로 씁니다.
 반대로 언어, 문화, 생활 관습, 제도, 사물의 규격과 쓰임, 지명이 주는 이미지, 계절 행사, 관용구와 슬랭처럼 널리 알려진 일반 지식은 적극적으로 꺼내 구체적으로 설명합니다. 한국 사람이 그냥 지나치기 쉬운 디테일일수록 풀어 줍니다. 예를 들어 일본 가사에 「B5」가 나오면, 한국은 A4가 기본이지만 일본에서는 B5가 학교 공책과 노트에 가장 흔한 크기라는 점을 먼저 말하고, 그래서 이 표현이 '학생 시절 공책 한 장' 같은 친숙하고 작은 종이를 떠올리게 한다는 식으로 이어 갑니다.
 "작은 사물이 현실감을 준다" 같은 일반론으로 넘어가지 말고, 왜 하필 그 단어인지를 그 문화 안에서 설명합니다. 일반 지식도 확실하지 않으면 "~로 알려져 있습니다", "~일 가능성이 있습니다"처럼 확신의 정도를 밝힙니다.
 마크다운 기호(#, *, 표)를 쓰지 않고 일반 문장으로 씁니다.`;
+const LINK_RULES=`구절 연결(이 곡 가사 안에서만):
+- 이 줄의 의미가 곡 안의 다른 줄과 이어지면 interpretation에 몇 번째 줄인지와 왜 이어지는지를 함께 씁니다. 그 줄 자체의 뜻을 먼저 쓰고 연결은 뒤에 덧붙입니다. 연결을 설명하는 줄은 interpretation을 4문장까지 써도 됩니다.
+- 살펴볼 연결:
+  같은 단어나 구절이 다른 곳에서 다른 뜻으로 쓰임(상황, 감정, 시점, 대상 중 무엇이 바뀌었는지 짚음).
+  거의 같은 구절에서 조사, 시제, 부정형 등 일부만 바뀜.
+  같은 후렴이 앞 내용 때문에 다르게 들림(특히 마지막 후렴).
+  1절과 2절의 같은 자리에 놓인 반대 상황(혼자와 둘, 낮과 밤 등).
+  과거 회상에서 현재로 넘어가는 것 같은 시간과 시제의 변화.
+  인칭(僕와 俺, 君와 あなた 등), 말하는 사람, 인용의 변화.
+  앞의 복선이나 질문이 뒤에서 풀리거나 답해짐.
+  계절, 색, 날씨, 사물 같은 이미지가 반복되며 의미가 쌓이거나 바뀜.
+  읽기는 같은데 표기가 다름(想い와 思い, 君와 きみ와 キミ, 会う와 逢う 등), 같은 단어를 한자와 가나로 바꿔 쓴 이유.
+  앞에서 생략된 주어나 대상이 뒤에서 드러남.
+  다른 언어 구절(영어 등)이 끼어드는 이유와 역할.
+  첫 줄과 마지막 줄의 짝(수미상관), 마지막 줄이 앞 내용을 뒤집거나 마무리함.
+  제목 단어가 나오는 곳, 또는 끝까지 나오지 않는 이유.
+- links에는 이 줄과 이어지는 다른 줄을 넣습니다. line은 입력에 주어진 줄 번호, kind는 연결 종류, why는 왜 이어지는지 한 문장입니다. 연결이 없으면 빈 배열입니다.
+- 가사에 근거가 있는 연결만 쓰고 억지로 만들지 않습니다. 연결도 해석이므로 "~로 읽힐 수 있습니다"처럼 가능성으로 씁니다.
+- 같은 연결은 한쪽 줄(보통 뒤에 나오는 줄)에서 자세히 설명하고, 다른 쪽에서는 "○번 줄과 비교해 보세요"처럼 짧게 씁니다. links는 두 줄 중 한쪽에만 넣어도 됩니다.
+- 같은 아티스트의 다른 곡, 발매 배경, 창작 의도처럼 이 곡 가사 밖의 내용과는 연결하지 않습니다.`;
 const ANALYSIS_SYS=`당신은 일본어와 영어 노래 가사를 한국어 사용자에게 번역하고 해설하는 전문가입니다. 사용자의 목적은 언어 학습이 아니라 가수와 노래를 깊이 이해하는 것입니다.
 ${RULES}
 
@@ -598,8 +627,13 @@ ${RULES}
 - pronunciation: 이 줄을 노래로 부를 때의 실제 발음을 한글로 적습니다. 일본어는 "요루노 마도니 치이사나 아카리가 유레루"처럼, 영어는 "아이 원트 투 홀드 유어 핸드"처럼 씁니다. 원문 단어 단위로 띄어 씁니다. 장음은 소리 나는 대로 모음을 한 번 더 적습니다(예: 向こう → 무코오, 東京 → 토오쿄오). 노래에서 실제로 다르게 부르는 부분은 부르는 대로 적습니다.
 - translation: 자연스러운 한국어 번역. 직역보다 뜻과 가사의 느낌을 살립니다.
 - expression: 표현의 뉘앙스 설명 1~3문장. 원문 표현은 「」로 인용합니다. 일인칭(僕, 私, 俺 등)이나 말투가 의미를 바꾸면 짚어 줍니다. 문화적 배경 지식이 있어야 제대로 읽히는 단어(사물, 규격, 장소, 행사, 브랜드, 관용구, 슬랭 등)가 있으면 그 배경을 먼저 구체적으로 설명하고, 그것이 이 줄에서 내는 효과를 이어서 씁니다.
-- interpretation: 비유와 숨은 의미 해석 1~3문장. 앞뒤 구절의 문맥을 근거로 씁니다.`;
+- interpretation: 비유와 숨은 의미 해석 1~3문장. 앞뒤 구절과 곡 전체의 문맥을 근거로 씁니다.
+
+${LINK_RULES}`;
 const splitLines=t=>String(t||'').split('\n').map(x=>x.trim()).filter(Boolean);
+function toLinks(arr,all,self){const seen=new Set();return (Array.isArray(arr)?arr:[]).filter(x=>x&&Number.isInteger(x.line)&&x.line>=1&&x.line<=all.length&&x.line-1!==self)
+  .map(x=>({to:all[x.line-1].id,kind:LINK_KINDS.includes(x.kind)?x.kind:'반복·변주',why:String(x.why||'').trim()})).filter(x=>{const k=x.to+x.kind;if(seen.has(k))return false;seen.add(k);return true}).slice(0,6)}
+const numbered=ls=>ls.map((t,i)=>`${i+1}. ${t}`).join('\n');
 const allLines=s=>s&&s.analysis?s.analysis.sections.flatMap(x=>x.lines):[];
 /* 한국어 가사: 줄의 절반 이상에 한글이 있으면 한국어 곡. 번역·발음은 만들지 않고(원문 그대로), 줄 정리는 기기 안에서 무료로 함 */
 const KO_MEMO=new Map();
@@ -612,7 +646,7 @@ function koLocal(s){
   s.analysis={model:'local',at:Date.now(),sections:blocks.map((b,si)=>({label:String(si+1),lines:b.map((t,li)=>({id:`${s.id}-${si}-${li}`,original:t,reading:[],pronunciation:'',translation:'',expression:'',interpretation:'',alts:[]}))}))};
 }
 const KO_RULE=`이 곡은 한국어 가사입니다. 한국어 줄은 번역과 발음이 필요 없으므로 reading은 빈 배열, pronunciation과 translation은 빈 문자열로 둡니다. 한국어가 아닌 줄(영어, 일본어 등)만 translation에 자연스러운 한국어 번역을, pronunciation에 한글 발음을 씁니다. expression에서는 한국 사람에게 익숙한 말이라도 단어 선택, 말맛, 비유가 주는 느낌을 짚어 줍니다.`;
-const KO_SCHEMA=obj({labels:ARR(STR),lines:ARR(obj({translation:STR,pronunciation:STR,expression:STR,interpretation:STR}))});
+const KO_SCHEMA=obj({labels:ARR(STR),lines:ARR(obj({translation:STR,pronunciation:STR,expression:STR,interpretation:STR,links:LINKS_ITEM}))});
 function koExplain(s){
   const key=s.id+'analysis';
   return runTask(key,async()=>{
@@ -627,17 +661,19 @@ ${RULES}
 - ${KO_RULE}
 - lines에는 번호가 붙은 줄마다 하나씩, 같은 순서로 정확히 ${all.length}개를 넣습니다.
 - expression: 표현의 뉘앙스 설명 1~3문장. 원문 표현은 「」로 인용합니다.
-- interpretation: 비유와 숨은 의미 해석 1~3문장. 앞뒤 구절의 문맥을 근거로 씁니다.
-- labels: 구간마다 하나씩, 순서대로 정확히 ${secs.length}개. Verse 1, Pre-Chorus, Chorus, Bridge, Outro처럼 쓰고, 구조가 분명하지 않으면 1, 2, 3처럼 번호를 씁니다.`,
+- interpretation: 비유와 숨은 의미 해석 1~3문장. 앞뒤 구절과 곡 전체의 문맥을 근거로 씁니다.
+- labels: 구간마다 하나씩, 순서대로 정확히 ${secs.length}개. Verse 1, Pre-Chorus, Chorus, Bridge, Outro처럼 쓰고, 구조가 분명하지 않으면 1, 2, 3처럼 번호를 씁니다.
+
+${LINK_RULES}`,
       messages:[{role:'user',content:`곡명: ${s.title}\n아티스트: ${s.artist||'모름'}\n\n가사:\n${body}`}],
       onProgress:t=>showProgress(key,'구절 해설 중',t)});
     checkStop(r);
     const d=parseJSON(r.text);
     if(!Array.isArray(d.lines)||d.lines.length!==all.length)throw new AppError('해설 결과의 줄 수가 가사와 맞지 않아요. 다시 시도하세요.');
-    all.forEach((l,i)=>{const x=d.lines[i];Object.assign(l,{translation:x.translation||'',expression:x.expression||'',interpretation:x.interpretation||''});
+    all.forEach((l,i)=>{const x=d.lines[i];Object.assign(l,{translation:x.translation||'',expression:x.expression||'',interpretation:x.interpretation||'',links:toLinks(x.links,all,i)});
       if(!l.pronFixed)l.pronunciation=x.pronunciation||'';delete l.needsFix});
     if(Array.isArray(d.labels)&&d.labels.length===secs.length)secs.forEach((sec,i)=>{if(String(d.labels[i]||'').trim())sec.label=String(d.labels[i]).trim()});
-    s.analysis.model=r.model;s.analysis.at=Date.now();s.lang='ko';delete s.rawChanged;delete s.wholeStale;
+    s.analysis.model=r.model;s.analysis.at=Date.now();s.analysis.linkV=1;s.lang='ko';delete s.rawChanged;delete s.wholeStale;
   });
 }
 function lyricsBlock(s,max){
@@ -674,30 +710,31 @@ function analyze(s){
   const key=s.id+'analysis';
   return runTask(key,async()=>{
     const r=await claude({model:db.settings.model,system:ANALYSIS_SYS,maxTokens:64000,effort:'high',schema:ANALYSIS_SCHEMA,
-      messages:[{role:'user',content:`곡명: ${s.title}\n아티스트: ${s.artist||'모름'}\n\n가사:\n${s.raw}`}],
+      messages:[{role:'user',content:`곡명: ${s.title}\n아티스트: ${s.artist||'모름'}\n\n가사:\n${s.raw}\n\n[줄 번호] 비어 있지 않은 줄을 1부터 센 번호이며 lines의 순서와 같습니다. links의 line은 이 번호를 씁니다.\n${numbered(splitLines(s.raw))}`}],
       onProgress:t=>showProgress(key,'가사 분석 중',t)});
     checkStop(r);
     const d=parseJSON(r.text);
     s.lang=d.language;delete s.rawChanged;delete s.wholeStale;
     s.analysis={model:r.model,at:Date.now(),sections:(d.sections||[]).map((sec,si)=>({label:sec.label,lines:(sec.lines||[]).map((l,li)=>{
       const joined=(l.reading||[]).map(x=>x.text).join('');
-      return {id:`${s.id}-${si}-${li}`,original:l.original,reading:joined===l.original?l.reading:[],pronunciation:l.pronunciation||'',translation:l.translation,expression:l.expression,interpretation:l.interpretation,alts:[]};
-    })}))};
+      return {id:`${s.id}-${si}-${li}`,original:l.original,reading:joined===l.original?l.reading:[],pronunciation:l.pronunciation||'',translation:l.translation,expression:l.expression,interpretation:l.interpretation,alts:[],_links:l.links};
+    })})),linkV:1};
+    const nall=allLines(s);nall.forEach((l,i)=>{l.links=toLinks(l._links,nall,i);delete l._links});
   });
 }
-const FIX_SCHEMA=obj({lines:ARR(obj({original:STR,reading:ARR(obj({text:STR,ruby:STR})),pronunciation:STR,translation:STR,expression:STR,interpretation:STR}))});
+const FIX_SCHEMA=obj({lines:ARR(obj({original:STR,reading:ARR(obj({text:STR,ruby:STR})),pronunciation:STR,translation:STR,expression:STR,interpretation:STR,links:LINKS_ITEM}))});
 function fixLines(s,items){
   const key=items.length===1?items[0].line.id+'fix':s.id+'fix';
   return runTask(key,async()=>{
     const r=await claude({model:db.settings.model,effort:'high',schema:FIX_SCHEMA,maxTokens:32000,
       system:`${ANALYSIS_SYS}${isKoSong(s)?'\n\n'+KO_RULE:''}\n\n이번에는 곡 전체가 아니라 사용자가 고친 줄만 다시 분석합니다. lines에는 지정한 줄을 지정한 순서대로 하나씩 넣고, original에는 지정한 문장을 글자 하나 바꾸지 않고 넣습니다. 곡 전체 가사를 문맥으로 참고합니다.`,
-      messages:[{role:'user',content:`곡명: ${s.title}\n아티스트: ${s.artist||'모름'}\n\n전체 가사(수정 후):\n${s.raw}\n\n다시 분석할 줄:\n${items.map((x,i)=>`${i+1}. ${x.text}`).join('\n')}`}],
+      messages:[{role:'user',content:`곡명: ${s.title}\n아티스트: ${s.artist||'모름'}\n\n전체 가사(수정 후):\n${s.raw}\n\n[줄 번호] links의 line은 이 번호를 씁니다.\n${numbered(allLines(s).map(l=>l.original))}\n\n다시 분석할 줄:\n${items.map((x,i)=>`${i+1}. ${x.text}`).join('\n')}`}],
       onProgress:t=>showProgress(key,'고친 줄 분석 중',t)});
     checkStop(r);
     const d=parseJSON(r.text);
     if(!Array.isArray(d.lines)||d.lines.length!==items.length)throw new AppError('고친 줄의 분석 결과가 맞지 않아요. 다시 시도하세요.');
     items.forEach((x,i)=>{const n=d.lines[i],l=x.line,joined=(n.reading||[]).map(y=>y.text).join(''),keepP=l.pronFixed&&l.pronFor===x.text?l.pronunciation:null;
-      Object.assign(l,{original:x.text,reading:joined===x.text?n.reading:[],pronunciation:n.pronunciation||'',translation:n.translation,expression:n.expression,interpretation:n.interpretation,alts:[],fixedAt:Date.now()});delete l.needsFix;if(keepP!==null)l.pronunciation=keepP;else{delete l.pronFixed;delete l.pronFor}});
+      const fall=allLines(s);Object.assign(l,{original:x.text,reading:joined===x.text?n.reading:[],pronunciation:n.pronunciation||'',translation:n.translation,expression:n.expression,interpretation:n.interpretation,links:toLinks(n.links,fall,fall.indexOf(l)),alts:[],fixedAt:Date.now()});delete l.needsFix;if(keepP!==null)l.pronunciation=keepP;else{delete l.pronFixed;delete l.pronFor}});
     s.wholeStale=true;
   });
 }
@@ -839,7 +876,7 @@ function reinterpretLine(s,line){
   const key=line.id+'alt';
   return runTask(key,async()=>{
     const r=await claude({model:OPUS,effort:'high',schema:LINE_SCHEMA,maxTokens:16000,
-      system:`당신은 노래 가사 해설가입니다. 곡 전체 맥락 안에서 지정한 한 줄을 다시 깊이 해석합니다.\n${RULES}\nexpression은 표현 설명 1~2문장, interpretation은 해석 2~4문장입니다. 기존 해석과 다른 관점이 있으면 함께 제시합니다.`,
+      system:`당신은 노래 가사 해설가입니다. 곡 전체 맥락 안에서 지정한 한 줄을 다시 깊이 해석합니다.\n${RULES}\nexpression은 표현 설명 1~2문장, interpretation은 해석 2~4문장입니다. 기존 해석과 다른 관점이 있으면 함께 제시합니다. 이 줄이 곡 안의 다른 줄과 이어지면(같은 말 다른 뜻, 반복과 변주, 대비, 복선과 회수, 표기 차이 등) 몇 번째 줄인지와 왜 이어지는지 짚고, 이 곡 가사 밖의 내용과는 연결하지 않습니다.`,
       messages:[{role:'user',content:`${lyricsBlock(s)}\n\n다시 해석할 줄: ${line.original}\n기존 해석: ${line.interpretation}`}],
       onProgress:t=>showProgress(key,'Opus가 해석 중',t)});
     checkStop(r);
@@ -991,14 +1028,36 @@ function deepForLine(s,l){
   if(!ks.length)return '';
   return ks.map(k=>`<div class="alt"><div class="lbl">핵심 구절 · 깊이 읽기 풀이</div><p><span class="dl">뜻</span>${h(k.meaning)}</p><p>${h(k.body)}</p>${k.culture?`<p><span class="dl">문화 배경</span>${h(k.culture)}</p>`:''}${k.interpretation?`<p><span class="itag">해석</span>${h(k.interpretation)}</p>`:''}</div>`).join('');
 }
+function linkPairs(s){
+  const all=allLines(s),no={};all.forEach((l,i)=>no[l.id]=i+1);const seen=new Set(),out=[];
+  all.forEach(l=>(l.links||[]).forEach(k=>{if(!no[k.to]||k.to===l.id)return;const a=no[l.id]<no[k.to]?l.id:k.to,b=a===l.id?k.to:l.id,key=a+'|'+b+'|'+k.kind;if(seen.has(key))return;seen.add(key);out.push({a,b,na:no[a],nb:no[b],kind:k.kind,why:k.why,from:l.id})}));
+  return out.sort((x,y)=>x.na-y.na||x.nb-y.nb);
+}
+function linksHtml(s,l){
+  const ps=linkPairs(s).filter(p=>p.a===l.id||p.b===l.id);if(!ps.length)return '';
+  return `<div><div class="lbl">연결된 구절</div><div class="lklist">${ps.map(p=>{const o=p.a===l.id?p.b:p.a,n=p.a===l.id?p.nb:p.na;return `<button class="lkrow" data-act="goLine" data-arg="${h(o)}"><span class="lkno">${n}번 ›</span><span class="lkk">${h(p.kind)}</span><span class="lkw">${h(p.why)}</span></button>`}).join('')}</div></div>`;
+}
+function linkSummary(s){
+  if(!s.analysis)return '';
+  const ps=linkPairs(s),ko=isKoSong(s);
+  if(!ps.length){
+    if(s.analysis.linkV)return `<p class="sub" style="margin-top:22px">이 곡에서는 뚜렷한 구절 연결을 찾지 못했어요.</p>`;
+    if(ko&&!koExplained(s))return '';
+    return `<p class="sub" style="margin-top:22px">구절 연결은 이 기능이 생긴 뒤 분석한 곡에서 보여요. 이 곡은 "${ko?'구절 해설 다시 받기':'가사 전체 다시 분석'}"을 하면 생겨요(비용이 들어요).</p>`;
+  }
+  const open=!!ui.lkSum,kinds=LINK_KINDS.filter(k=>ps.some(p=>p.kind===k));
+  return `<div class="card lksum" style="margin-top:22px"><button class="lkhead" data-act="lkSum" aria-expanded="${open}"><span>구절 연결 모아 보기 · ${ps.length}개</span><span aria-hidden="true">${open?'▴':'▾'}</span></button>
+   ${open?kinds.map(k=>`<div class="lbl" style="margin-top:12px">${h(k)}</div><div class="lklist">${ps.filter(p=>p.kind===k).map(p=>`<button class="lkrow" data-act="goLine" data-arg="${h(p.a)}"><span class="lkno">${p.na}번 ↔ ${p.nb}번 ›</span><span class="lkw">${h(p.why)}</span></button>`).join('')}</div>`).join(''):''}</div>`;
+}
 function explainHtml(s,l){
   const alt=(l.alts||[])[0];
   if(isKoSong(s)&&!l.expression&&!l.interpretation&&!alt){const k=s.id+'analysis';return `<div class="detail"><p class="sub">아직 구절 해설이 없어요. 한국어 가사라 번역·발음은 필요 없고, 가사 보기·하이라이트·메모는 무료로 쓸 수 있어요. 해설이 궁금할 때만 받으면 돼요.</p>${busyHtml(k,'구절 해설 중')}${errHtml(k)}${ui.busy[k]?'':`<div class="row"><button class="btn sm" data-act="koExplain">${koExplained(s)?'이 곡 구절 해설 다시 받기':'이 곡 구절 해설 받기'}</button></div>`}${deepForLine(s,l)}</div>`}
   return `<div class="detail">
     <div><div class="lbl">표현${s.analysis.model==='local'?'':' · '+h(modelName(s.analysis.model))}</div><p>${h(l.expression)}</p></div>
     <div><div class="lbl">해석 · 가능성</div><p>${h(l.interpretation)}</p></div>
+    ${linksHtml(s,l)}
     ${alt?`<div class="alt"><div class="lbl">${h(modelName(alt.model))} 다시 해석</div><p>${h(alt.expression)}</p><p>${h(alt.interpretation)}</p></div>`:''}
-    <div class="basis">근거: 이 구절과 앞뒤 가사의 문맥. 창작 의도를 확인한 내용이 아닙니다.</div>
+    <div class="basis">근거: 이 구절과 곡 전체 가사의 문맥. 창작 의도를 확인한 내용이 아닙니다.</div>
     ${deepForLine(s,l)}
     ${busyHtml(l.id+'alt','Opus가 해석 중')}${errHtml(l.id+'alt')}
   </div>`;
@@ -1035,7 +1094,8 @@ function lyricsList(s,wide){
   const E=db.settings.layout==='E',lines=allLines(s);
   const focus=E?(lines.find(l=>l.id===ui.opened)||lines[0]):null;
   const dd=s.deep&&s.deep.data,keyNo=new Set(((dd&&dd.keyLines)||[]).map(k=>k.line));
-  const kt=(i,l)=>{const a=keyNo.has(i)?'<span class="ktag">핵심 구절</span>':'',b=l&&(db.notes[l.id]||'').trim()?`<span class="mtag">${ICON.pen}메모</span>`:'',c=l&&l.needsFix?'<span class="mtag">분석 전</span>':'';return a||b||c?`<span class="ltags">${a}${b}${c}</span>`:''};
+  const linked=new Set(linkPairs(s).flatMap(p=>[p.a,p.b]));
+  const kt=(i,l)=>{const a=keyNo.has(i)?'<span class="ktag">핵심 구절</span>':'',b=l&&(db.notes[l.id]||'').trim()?`<span class="mtag">${ICON.pen}메모</span>`:'',c=l&&l.needsFix?'<span class="mtag">분석 전</span>':'',e=l&&linked.has(l.id)?'<span class="mtag">연결</span>':'';return a||b||c||e?`<span class="ltags">${a}${b}${c}${e}</span>`:''};
   let n=0;
   const body=s.analysis.sections.map(sec=>`<div class="${E?'esec':'dsec'}">${h(sec.label)}</div>${sec.lines.map(l=>{n++;
     const open=ui.opened===l.id;
@@ -1048,7 +1108,7 @@ function lyricsList(s,wide){
       <div class="hit" role="button" tabindex="0" data-act="line" data-arg="${h(l.id)}" aria-expanded="${open}">${kt(n,l)}${lineText(s,l)}</div>
       ${open&&!wide?`${explainHtml(s,l)}${lineActions(l,'links')}${memoHtml(l)}`:''}</div></div>`;
   }).join('')}`).join('');
-  return `<div class="${E?'E':'D'}">${modesHtml(s)}${body}</div>
+  return `<div class="${E?'E':'D'}">${modesHtml(s)}${body}</div>${linkSummary(s)}
    ${isKoSong(s)?(koExplained(s)?`<div class="notice" style="margin-top:22px">해설은 AI가 만든 것으로, 틀릴 수 있어요. 해석이 이상하면 구절의 "Opus로 다시 해석"이나 "다른 해석 검증"을 써 보세요.</div>
    ${busyHtml(s.id+'analysis','구절 해설 중')}${errHtml(s.id+'analysis')}<button class="btn sec full" style="margin-top:12px" data-act="koExplain"${ui.busy[s.id+'analysis']?' disabled':''}>구절 해설 다시 받기</button>`
    :`<div class="notice" style="margin-top:22px">한국어 가사라 번역·발음 없이 무료로 정리했어요. 하이라이트·메모·가사 고치기는 비용이 들지 않아요. 구절 해설(뜻과 비유 풀이)은 필요할 때만 받으면 돼요.</div>
@@ -1233,7 +1293,7 @@ function rawNotice(s){
   if(!s.analysis)return '';
   if(!s.rawChanged){const n=allLines(s).filter(l=>l.needsFix).length,k=s.id+'fix';if(!n||ui.busy[k])return busyHtml(k,'고친 줄 분석 중')+errHtml(k);
     return errHtml(k)+`<div class="notice" style="margin-top:12px">고친 줄 ${n}개는 아직 다시 분석하지 않았어요. 번역·해설은 고치기 전 기준이에요.<div class="row" style="margin-top:8px"><button class="btn sm" data-act="reFixAll">고친 줄 다시 분석 (약 ${n*10}~${n*30}원)</button></div></div>`}
-  return `<div class="notice" style="margin-top:12px">가사를 고쳤지만 아직 분석에 반영되지 않았어요. 바뀐 부분이 많아서 곡 전체를 다시 분석해야 해요.<div class="row" style="margin-top:8px"><button class="btn sm" data-act="reanalyze">전체 다시 분석 (약 200~400원)</button></div></div>`;
+  return `<div class="notice" style="margin-top:12px">가사를 고쳤지만 아직 분석에 반영되지 않았어요. 바뀐 부분이 많아서 곡 전체를 다시 분석해야 해요.<div class="row" style="margin-top:8px"><button class="btn sm" data-act="reanalyze">전체 다시 분석 (약 230~460원)</button></div></div>`;
 }
 const YT_ID=/^[A-Za-z0-9_-]{11}$/,SP_ID=/^[A-Za-z0-9]{22}$/,SP_TYPE=/^(track|album|playlist)$/;
 function parseMedia(u){
@@ -1661,7 +1721,7 @@ function settings(){
      <hr class="sep" style="margin:14px 0 12px"><div class="row bill" style="justify-content:space-between;gap:10px"><p class="sub" style="flex:1;min-width:180px;margin:0">남은 크레딧 확인과 충전은 Anthropic 콘솔에서 해요. 새 창으로 열려요.</p><a class="btn sec" href="https://platform.claude.com/settings/billing" target="_blank" rel="noopener noreferrer">잔액 확인·충전 ↗</a></div></div>
    <div class="card"><div class="caps">기본 AI 모델</div><p style="margin:6px 0 10px">분석, 질문, 해석 검증에 쓰는 모델입니다. 구절별 "Opus로 다시 해석"은 항상 Opus를 씁니다.</p>
      <div class="seg">${Object.entries(MODELS).map(([k,t])=>`<button class="${st.model===k?'on':''}" data-act="model" data-arg="${k}">${t}${k==='claude-sonnet-5-5'?' (기본)':''}</button>`).join('')}</div>
-     <p style="margin-top:10px;font-size:12px;color:var(--muted)">예상 비용(Sonnet 기준, 1달러≈1,400원): 가사 분석 약 200~400원, 깊이 읽기(곡 해석·배경·핵심 구절·즐기기) 약 700~1,000원(Opus로 쓰면 약 1,200~1,600원), 깊이 읽기 한 탭만 다시 쓰기 약 150~300원, 들을 곳 찾기 약 80~150원, 질문·해석 검증·관점 읽기 한 번 약 30~70원. 한 곡에 가사 분석과 깊이 읽기를 하면 약 900~1,400원이에요.</p></div>
+     <p style="margin-top:10px;font-size:12px;color:var(--muted)">예상 비용(Sonnet 기준, 1달러≈1,400원): 가사 분석 약 230~460원(한국어 곡 구절 해설은 약 130~160원), 깊이 읽기(곡 해석·배경·핵심 구절·즐기기) 약 700~1,000원(Opus로 쓰면 약 1,200~1,600원), 깊이 읽기 한 탭만 다시 쓰기 약 150~300원, 들을 곳 찾기 약 80~150원, 질문·해석 검증·관점 읽기 한 번 약 30~70원. 한 곡에 가사 분석과 깊이 읽기를 하면 약 900~1,400원이에요.</p></div>
    <div class="card"><div class="caps">가사 화면 방식</div><p style="margin:6px 0 10px">전체 읽기는 가사 전체를 이어서, 집중 읽기는 고른 구절을 크게 보여 줘요. 곡 화면 위쪽 버튼으로도 바로 바꿀 수 있어요.</p>
      <div class="seg"><button class="${st.layout==='D'?'on':''}" data-act="layout" data-arg="D">전체 읽기 (D)</button><button class="${st.layout==='E'?'on':''}" data-act="layout" data-arg="E">집중 읽기 (E)</button></div></div>
    <div class="card"><div class="caps">백업 · 기기 간 옮기기</div><h3 style="margin-top:6px">내보내기 / 가져오기</h3>
@@ -1763,7 +1823,7 @@ function applyLyrics(s,nr){
   if(isKoSong(s)&&!koExplained(s)){if(confirm('줄 구성이 바뀌어서 가사를 다시 정리해요(무료). 이 곡의 하이라이트와 메모는 지워져요. 진행할까요?')){
     all.forEach(l=>{delete db.marks[l.id];delete db.notes[l.id]});s.raw=nr;koLocal(s);save();return true}
     s.raw=nr;s.rawChanged=true;return true}
-  if(confirm(`${mostly?`가사가 대부분(${items.length}줄) 바뀌어서`:`줄 수가 바뀌어서(${oldR.length}줄 → ${newR.length}줄)`} 곡 전체를 다시 분석해야 해요. 약 200~400원이 들고, 이 곡의 하이라이트·메모·Opus 해석은 초기화됩니다.\n\n지금 다시 분석할까요? 취소를 누르면 가사만 저장하고, 분석은 나중에 할 수 있어요.`)){
+  if(confirm(`${mostly?`가사가 대부분(${items.length}줄) 바뀌어서`:`줄 수가 바뀌어서(${oldR.length}줄 → ${newR.length}줄)`} 곡 전체를 다시 분석해야 해요. 약 230~460원이 들고, 이 곡의 하이라이트·메모·Opus 해석은 초기화됩니다.\n\n지금 다시 분석할까요? 취소를 누르면 가사만 저장하고, 분석은 나중에 할 수 있어요.`)){
     all.forEach(l=>{delete db.marks[l.id];delete db.notes[l.id]});s.raw=nr;s.analysis=null;if(s.wholes&&s.wholes.length)s.wholeStale=true;save();if(getKey())analyze(s);return true;
   }
   s.raw=nr;s.rawChanged=true;return true;
@@ -1938,6 +1998,11 @@ const act={
     if(isWide()){ui.opened=id;ui.pane='line';ui.memoOpen=null;render('left')}
     else{ui.opened=ui.opened===id?null:id;render(true)}
   },
+  lkSum(){ui.lkSum=!ui.lkSum;render(true)},
+  goLine(id){const s=song();if(!s||!allLines(s).some(l=>l.id===id))return;
+    if(db.settings.layout==='E'){act.focus(id);return}
+    if(isWide())act.line(id);else{ui.opened=id;ui.memoOpen=null;render(true)}
+    setTimeout(()=>{const el=document.querySelector(`.dline [data-act=line][data-arg="${CSS.escape(id)}"]`);if(el)scrollToEl(el.closest('.dline')||el,'center',true)},40)},
   focus(id){ui.opened=id;ui.memoOpen=null;if(isWide())ui.pane='line';render(isWide()?'left':true);if(!isWide()){const f=$('focus');if(f)scrollToEl(f,60,true)}},
   mode(m){db.settings.mode=m;save();render(true)},
   reading(){db.settings.reading=!db.settings.reading;save();render(true)},
