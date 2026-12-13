@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-2ImyJKBvkZMx5S/OMcLRjsJw779kPI1617Elds7gXq8='; style-src 'unsafe-inline'; connect-src https://api.anthropic.com; frame-src https://www.youtube.com https://open.spotify.com; img-src 'self' data:; manifest-src 'self'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-XD4QIGCm4aS5C6Cob8BgGhx7vbwywweHGuzLP4NJBGA='; style-src 'unsafe-inline'; connect-src https://api.anthropic.com; frame-src https://www.youtube.com https://open.spotify.com; img-src 'self' data:; manifest-src 'self'; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
 <meta name="theme-color" content="#0D1018">
 <meta name="mobile-web-app-capable" content="yes">
@@ -95,12 +95,15 @@ textarea.input{min-height:180px;resize:vertical;line-height:1.6}
 a.btn{display:inline-flex;align-items:center;justify-content:center;text-decoration:none}
 .dock{position:fixed;right:8px;left:8px;bottom:calc(84px + env(safe-area-inset-bottom));background:var(--card2);border:1px solid var(--line);border-radius:14px;z-index:8;overflow:hidden;box-shadow:0 10px 30px rgba(0,0,0,.55)}
 .dock[hidden]{display:none}
-.dock .dhd{display:flex;align-items:center;gap:4px;padding:4px 6px 4px 12px}
+.dock .dhd{display:flex;align-items:center;gap:4px;padding:4px 6px 4px 4px;touch-action:none;cursor:grab;user-select:none;-webkit-user-select:none}
+.dock .grip{flex:none;width:26px;min-height:34px;display:inline-flex;align-items:center;justify-content:center;color:var(--muted);font-size:20px;line-height:1}
+.dock.drag{cursor:grabbing;box-shadow:0 14px 40px rgba(0,0,0,.7);outline:2px solid var(--accent)}
+.dock.drag iframe{pointer-events:none}
 .dock .dt{flex:1;min-width:0;font-size:12px;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .dock .dhd button.on{color:var(--accent);font-weight:800}
 .dock .dhd button,.dock .dhd a{min-height:34px;padding:0 9px;border-radius:9px;font-size:12px;color:var(--soft);text-decoration:none;display:inline-flex;align-items:center}
 .dock iframe{display:block;width:100%;border:0}
-.dock .yt iframe{aspect-ratio:16/9;height:auto}
+.dock .yt iframe{aspect-ratio:16/9;height:auto;max-height:calc(100vh - 64px);max-height:calc(100dvh - 64px)}
 .dock .sp iframe{height:152px}
 .dock.min .dbody{height:0;overflow:hidden}
 .frow{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:8px 0;border-top:1px solid var(--border)}
@@ -338,7 +341,7 @@ function httpMsg(status,msg){
   if(status===401)return 'API 키가 올바르지 않습니다. 설정에서 키를 확인하세요.';
   if(status===403)return '이 키로는 요청할 권한이 없습니다.'+m;
   if(status===429)return '요청이 많거나 사용 한도에 도달했습니다. 잠시 후 다시 시도하세요.'+m;
-  if(status===400&&/credit/i.test(msg))return '크레딧이 부족합니다. Anthropic 콘솔에서 결제 상태를 확인하세요.';
+  if(status===400&&/credit/i.test(msg))return '크레딧이 부족합니다. 설정 → API 키의 "잔액 확인·충전"에서 충전하세요.';
   if(status>=500)return 'Anthropic 서버가 바쁩니다. 잠시 후 다시 시도하세요.'+m;
   return `요청 실패 ${status}${m}`;
 }
@@ -546,8 +549,8 @@ function fixLines(s,items){
     checkStop(r);
     const d=parseJSON(r.text);
     if(!Array.isArray(d.lines)||d.lines.length!==items.length)throw new AppError('고친 줄의 분석 결과가 맞지 않아요. 다시 시도하세요.');
-    items.forEach((x,i)=>{const n=d.lines[i],l=x.line,joined=(n.reading||[]).map(y=>y.text).join('');
-      Object.assign(l,{original:x.text,reading:joined===x.text?n.reading:[],pronunciation:n.pronunciation||'',translation:n.translation,expression:n.expression,interpretation:n.interpretation,alts:[],fixedAt:Date.now()})});
+    items.forEach((x,i)=>{const n=d.lines[i],l=x.line,joined=(n.reading||[]).map(y=>y.text).join(''),keepP=l.pronFixed&&l.pronFor===x.text?l.pronunciation:null;
+      Object.assign(l,{original:x.text,reading:joined===x.text?n.reading:[],pronunciation:n.pronunciation||'',translation:n.translation,expression:n.expression,interpretation:n.interpretation,alts:[],fixedAt:Date.now()});delete l.needsFix;if(keepP!==null)l.pronunciation=keepP;else{delete l.pronFixed;delete l.pronFor}});
     s.wholeStale=true;
   });
 }
@@ -853,11 +856,11 @@ function explainHtml(s,l){
 }
 function fixHtml(l){
   const k=l.id+'fix';
-  if(ui.lineFix!==l.id)return busyHtml(k,'고친 줄 분석 중')+errHtml(k);
+  if(ui.lineFix!==l.id)return busyHtml(k,'고친 줄 분석 중')+errHtml(k)+(l.needsFix&&!ui.busy[k]?`<div class="notice" style="margin-top:8px">가사를 고쳤어요. 번역·해설은 아직 고치기 전 기준이에요.<div class="row" style="margin-top:8px"><button class="btn sm" data-act="lineRe" data-arg="${h(l.id)}">이 줄 다시 분석 (약 10~30원)</button></div></div>`:'');
   return `<div class="card stack editcard" style="gap:10px;margin-top:8px"><div class="field"><label for="fixInput">가사</label><input class="input" id="fixInput" value="${h(l.original)}" autocomplete="off" spellcheck="false"></div>
    <div class="field"><label for="fixPron">한국어 발음</label><input class="input" id="fixPron" value="${h(l.pronunciation||'')}" placeholder="예: 요루노 마도니" autocomplete="off" spellcheck="false"></div>
-   <p class="basis">발음만 고치면 비용 없이 바로 저장돼요. 가사를 고치면 이 줄만 다시 분석해요(약 10~30원). 둘 다 고치면 분석 후 내가 쓴 발음으로 저장돼요. 하이라이트와 메모는 그대로 남아요.</p>
-   <div class="row"><button class="btn" data-act="lineFixSave" data-arg="${h(l.id)}">저장</button><button class="btn sec" data-act="lineFix" data-arg="">취소</button></div></div>`;
+   <p class="basis">저장은 비용 없이 고친 내용만 저장해요. 가사를 고쳤다면 번역·해설은 "다시 분석"을 눌러야 새로 반영돼요(이 줄만, 약 10~30원). 직접 쓴 발음은 다시 분석해도 그대로 남아요. 하이라이트와 메모도 그대로예요.</p>
+   <div class="row"><button class="btn" data-act="lineFixSave" data-arg="${h(l.id)}">저장</button><button class="btn sec" data-act="lineFixRe" data-arg="${h(l.id)}">다시 분석</button><button class="btn sec" data-act="lineFix" data-arg="">취소</button></div></div>`;
 }
 function lineActions(l,style){
   const busy=ui.busy[l.id+'alt']?'disabled':'',wl=isWide()?'wl':'';
@@ -882,7 +885,7 @@ function lyricsList(s,wide){
   const E=db.settings.layout==='E',lines=allLines(s);
   const focus=E?(lines.find(l=>l.id===ui.opened)||lines[0]):null;
   const dd=s.deep&&s.deep.data,keyNo=new Set(((dd&&dd.keyLines)||[]).map(k=>k.line));
-  const kt=(i,l)=>{const a=keyNo.has(i)?'<span class="ktag">핵심 구절</span>':'',b=l&&(db.notes[l.id]||'').trim()?`<span class="mtag">${ICON.pen}메모</span>`:'';return a||b?`<span class="ltags">${a}${b}</span>`:''};
+  const kt=(i,l)=>{const a=keyNo.has(i)?'<span class="ktag">핵심 구절</span>':'',b=l&&(db.notes[l.id]||'').trim()?`<span class="mtag">${ICON.pen}메모</span>`:'',c=l&&l.needsFix?'<span class="mtag">분석 전</span>':'';return a||b||c?`<span class="ltags">${a}${b}${c}</span>`:''};
   let n=0;
   const body=s.analysis.sections.map(sec=>`<div class="${E?'esec':'dsec'}">${h(sec.label)}</div>${sec.lines.map(l=>{n++;
     const open=ui.opened===l.id;
@@ -1073,7 +1076,9 @@ function songHead(s){
   return `<div class="dhead"><div class="meta">${lang} → 한국어 · ${artistBtn||'아티스트 미입력'}</div><h2 lang="${langOf(s)}">${h(s.title)}</h2></div>`;
 }
 function rawNotice(s){
-  if(!s.rawChanged||!s.analysis)return '';
+  if(!s.analysis)return '';
+  if(!s.rawChanged){const n=allLines(s).filter(l=>l.needsFix).length,k=s.id+'fix';if(!n||ui.busy[k])return busyHtml(k,'고친 줄 분석 중')+errHtml(k);
+    return errHtml(k)+`<div class="notice" style="margin-top:12px">고친 줄 ${n}개는 아직 다시 분석하지 않았어요. 번역·해설은 고치기 전 기준이에요.<div class="row" style="margin-top:8px"><button class="btn sm" data-act="reFixAll">고친 줄 다시 분석 (약 ${n*10}~${n*30}원)</button></div></div>`}
   return `<div class="notice" style="margin-top:12px">가사를 고쳤지만 아직 분석에 반영되지 않았어요. 바뀐 부분이 많아서 곡 전체를 다시 분석해야 해요.<div class="row" style="margin-top:8px"><button class="btn sm" data-act="reanalyze">전체 다시 분석 (약 200~400원)</button></div></div>`;
 }
 const YT_ID=/^[A-Za-z0-9_-]{11}$/,SP_ID=/^[A-Za-z0-9]{22}$/,SP_TYPE=/^(track|album|playlist)$/;
@@ -1150,11 +1155,51 @@ function openDock(s,l){
   const el=$('dock'),yt=l.kind==='yt',rep=!!db.settings.repeat;
   const src=yt?`${YT_ORIGIN}/embed/${l.mid}?playsinline=1&rel=0&autoplay=1&enablejsapi=1&origin=${encodeURIComponent(location.origin)}${rep?`&loop=1&playlist=${l.mid}`:''}`:`https://open.spotify.com/embed/${l.type}/${l.mid}`;
   ui.playing={songId:s.id,kind:l.kind,linkKey:l.kind+l.mid};
-  el.innerHTML=`<div class="dhd"><span class="dt">♪ ${h(s.title)}${l.label?` · ${h(l.label)}`:''}</span>${yt?`<button data-act="repeat" id="repeatBtn" aria-pressed="${rep}" class="${rep?'on':''}">🔁 반복${rep?' 켬':''}</button>`:''}<a href="${h(linkUrl(l))}" target="_blank" rel="noopener noreferrer">앱</a><button data-act="dockMin" id="dockMinBtn">접기</button><button data-act="dockClose">닫기</button></div>
+  el.innerHTML=`<div class="dhd" title="끌어서 옮기기 · 두 번 탭하면 원래 자리"><span class="grip" aria-hidden="true">⠿</span><span class="dt">♪ ${h(s.title)}${l.label?` · ${h(l.label)}`:''}</span>${yt?`<button data-act="repeat" id="repeatBtn" aria-pressed="${rep}" class="${rep?'on':''}">🔁 반복${rep?' 켬':''}</button>`:''}<a href="${h(linkUrl(l))}" target="_blank" rel="noopener noreferrer">앱</a><button data-act="dockMin" id="dockMinBtn">접기</button><button data-act="dockClose">닫기</button></div>
    <div class="dbody ${l.kind}"><iframe class="${yt?'ytf':''}" src="${h(src)}" title="${h(s.title)} 플레이어" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" referrerpolicy="strict-origin-when-cross-origin"></iframe></div>`;
   if(yt){const f=el.querySelector('iframe');f.addEventListener('load',()=>{ytPost({event:'listening',id:1,channel:'widget'});setTimeout(()=>ytPost({event:'listening',id:1,channel:'widget'}),1500)})}
-  el.classList.remove('min');el.hidden=false;document.body.classList.add('docked');document.body.classList.remove('dockmin');
+  el.classList.remove('min');el.hidden=false;document.body.classList.add('docked');document.body.classList.remove('dockmin');dockPlace();
 }
+/* 재생 창 위치: 끌어서 옮기기. 화면 비율(0~1)로 저장해 회전·크기 변화에도 화면 안에 남음. 넓은 화면/폰 따로 기억 */
+const dockKey=()=>isWide()?'w':'n';
+function dockPosGet(){const a=db.settings.dockPos,p=a&&a[dockKey()];return p&&isFinite(p.x)&&isFinite(p.y)?{x:Math.min(1,Math.max(0,p.x)),y:Math.min(1,Math.max(0,p.y))}:null}
+function dockPlace(){
+  const el=$('dock');if(!el||el.hidden)return;const p=dockPosGet();
+  if(!p){el.style.left=el.style.top=el.style.right=el.style.bottom=el.style.width='';return}
+  const m=8,vw=innerWidth,vh=innerHeight;
+  el.style.right=el.style.bottom='auto';el.style.width=isWide()?'':(vw-2*m)+'px';
+  const r=el.getBoundingClientRect(),fw=Math.max(0,vw-r.width-2*m),fh=Math.max(0,vh-r.height-2*m);
+  el.style.left=(m+p.x*fw)+'px';el.style.top=(m+p.y*fh)+'px';
+}
+let dockDrag=null;
+document.addEventListener('pointerdown',e=>{
+  const hd=e.target.closest('#dock .dhd');if(!hd||e.target.closest('button,a')||e.button>0)return;
+  const el=$('dock'),r=el.getBoundingClientRect();
+  dockDrag={id:e.pointerId,dx:e.clientX-r.left,dy:e.clientY-r.top,sx:e.clientX,sy:e.clientY,moved:false,p:null};
+  try{hd.setPointerCapture(e.pointerId)}catch(err){}
+});
+document.addEventListener('pointermove',e=>{
+  if(!dockDrag||e.pointerId!==dockDrag.id)return;
+  if(!dockDrag.moved&&Math.hypot(e.clientX-dockDrag.sx,e.clientY-dockDrag.sy)<6)return;
+  const el=$('dock'),m=8,vw=innerWidth,vh=innerHeight;
+  if(!dockDrag.moved){dockDrag.moved=true;el.classList.add('drag');el.style.right=el.style.bottom='auto';if(!isWide())el.style.width=(vw-2*m)+'px'}
+  e.preventDefault();
+  const r=el.getBoundingClientRect(),fw=Math.max(0,vw-r.width-2*m),fh=Math.max(0,vh-r.height-2*m);
+  const x=Math.min(m+fw,Math.max(m,e.clientX-dockDrag.dx)),y=Math.min(m+fh,Math.max(m,e.clientY-dockDrag.dy));
+  el.style.left=x+'px';el.style.top=y+'px';
+  dockDrag.p={x:fw?(x-m)/fw:0,y:fh?(y-m)/fh:0};
+},{passive:false});
+function dockDragEnd(e){
+  if(!dockDrag||e.pointerId!==dockDrag.id)return;const d=dockDrag;dockDrag=null;
+  const el=$('dock');if(el)el.classList.remove('drag');
+  if(d.moved&&d.p){db.settings.dockPos=Object.assign({},db.settings.dockPos,{[dockKey()]:d.p});save()}
+}
+document.addEventListener('pointerup',dockDragEnd);document.addEventListener('pointercancel',dockDragEnd);
+document.addEventListener('dblclick',e=>{
+  if(!e.target.closest('#dock .dhd')||e.target.closest('button,a'))return;
+  if(db.settings.dockPos&&db.settings.dockPos[dockKey()]){delete db.settings.dockPos[dockKey()];save();dockPlace();toast('재생 창을 원래 자리로 옮겼어요.')}
+});
+addEventListener('resize',()=>{if(!dockDrag)dockPlace()});
 window.addEventListener('message',e=>{
   if(e.origin!==YT_ORIGIN||!db.settings.repeat||typeof e.data!=='string')return;
   let d;try{d=JSON.parse(e.data)}catch(err){return}
@@ -1322,7 +1367,8 @@ function settings(){
    <div class="card"><div class="caps">API 키</div><h3 style="margin-top:6px">${key?`저장됨 · ${h(key.slice(0,7))}…${h(key.slice(-4))}`:'아직 없음'}</h3>
      <p>키는 이 기기의 브라우저 안에만 저장되고, Anthropic 서버로만 전송됩니다. 태블릿과 휴대폰에 각각 입력해야 해요.</p>
      <div class="field" style="margin-top:12px"><label for="keyInput">${key?'새 키로 바꾸기':'API 키 입력'}</label><input class="input" id="keyInput" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="sk-ant-..."></div>
-     <div class="row" style="margin-top:10px"><button class="btn" data-act="saveKey">키 저장</button>${key?'<button class="btn danger" data-act="delKey">키 삭제</button>':''}</div></div>
+     <div class="row" style="margin-top:10px"><button class="btn" data-act="saveKey">키 저장</button>${key?'<button class="btn danger" data-act="delKey">키 삭제</button>':''}</div>
+     <hr class="sep" style="margin:14px 0 12px"><div class="row bill" style="justify-content:space-between;gap:10px"><p class="sub" style="flex:1;min-width:180px;margin:0">남은 크레딧 확인과 충전은 Anthropic 콘솔에서 해요. 새 창으로 열려요.</p><a class="btn sec" href="https://platform.claude.com/settings/billing" target="_blank" rel="noopener noreferrer">잔액 확인·충전 ↗</a></div></div>
    <div class="card"><div class="caps">기본 AI 모델</div><p style="margin:6px 0 10px">분석, 질문, 해석 검증에 쓰는 모델입니다. 구절별 "Opus로 다시 해석"은 항상 Opus를 씁니다.</p>
      <div class="seg">${Object.entries(MODELS).map(([k,t])=>`<button class="${st.model===k?'on':''}" data-act="model" data-arg="${k}">${t}${k==='claude-sonnet-5-5'?' (기본)':''}</button>`).join('')}</div>
      <p style="margin-top:10px;font-size:12px;color:var(--muted)">예상 비용(Sonnet 기준, 1달러≈1,400원): 가사 분석 약 200~400원, 깊이 읽기(곡 해석·배경·핵심 구절·즐기기) 약 700~1,000원(Opus로 쓰면 약 1,200~1,600원), 깊이 읽기 한 탭만 다시 쓰기 약 150~300원, 들을 곳 찾기 약 80~150원, 질문·해석 검증·관점 읽기 한 번 약 30~70원. 한 곡에 가사 분석과 깊이 읽기를 하면 약 900~1,400원이에요.</p></div>
@@ -1418,8 +1464,7 @@ function applyLyrics(s,nr){
   const items=[];if(oldR.length===newR.length)newR.forEach((x,i)=>{if(x!==oldR[i])items.push({line:all[i],text:x})});
   const mostly=items.length>Math.max(3,oldR.length/2);
   if(oldR.length===newR.length&&all.length===oldR.length&&!mostly){
-    s.raw=nr;save();
-    if(items.length){if(!getKey())toast('키가 없어 가사만 저장했어요. 키를 넣은 뒤 각 줄의 "가사·발음 고치기"로 다시 분석하세요.');else fixLines(s,items)}
+    s.raw=nr;items.forEach(x=>{const l=x.line;l.original=x.text;l.reading=[];l.needsFix=true;if(l.pronFixed&&l.pronFor!==x.text){delete l.pronFixed;delete l.pronFor}});if(items.length)s.wholeStale=true;save();
     return true;
   }
   if(confirm(`${mostly?`가사가 대부분(${items.length}줄) 바뀌어서`:`줄 수가 바뀌어서(${oldR.length}줄 → ${newR.length}줄)`} 곡 전체를 다시 분석해야 해요. 약 200~400원이 들고, 이 곡의 하이라이트·메모·Opus 해석은 초기화됩니다.\n\n지금 다시 분석할까요? 취소를 누르면 가사만 저장하고, 분석은 나중에 할 수 있어요.`)){
@@ -1449,7 +1494,7 @@ const act={
   playFound(arg){const s=song(),m=s&&foundItem(s,arg);if(!m)return;const l=addLink(s,m,m.title&&m.title.split(' · ').pop());playLink(s,l)},
   keepFound(arg){const s=song(),m=s&&foundItem(s,arg);if(!m)return;addLink(s,m,m.title&&m.title.split(' · ').pop());save();render(true);toast('이 곡에 링크를 보관했어요')},
   repeat(){db.settings.repeat=!db.settings.repeat;save();const b=$('repeatBtn');if(b){b.setAttribute('aria-pressed',db.settings.repeat);b.classList.toggle('on',db.settings.repeat);b.textContent='🔁 반복'+(db.settings.repeat?' 켬':'')}toast(db.settings.repeat?'한 곡 반복을 켰어요':'반복을 껐어요')},
-  dockMin(){const el=$('dock');el.classList.toggle('min');document.body.classList.toggle('dockmin',el.classList.contains('min'));const b=$('dockMinBtn');if(b)b.textContent=el.classList.contains('min')?'펼치기':'접기'},
+  dockMin(){const el=$('dock');el.classList.toggle('min');document.body.classList.toggle('dockmin',el.classList.contains('min'));const b=$('dockMinBtn');if(b)b.textContent=el.classList.contains('min')?'펼치기':'접기';dockPlace()},
   dockClose(){const el=$('dock');el.hidden=true;document.body.classList.remove('docked','dockmin');el.innerHTML='';ui.playing=null;if(ui.screen==='detail')render(true)},
   mediaEdit(){ui.mediaEdit=!ui.mediaEdit;ui.linkEdit=null;render(true)},
   linkAdd(){const s=song();if(!s)return;const r=parseMedia($('mediaInput').value);if(!r){toast('유튜브나 스포티파이 링크를 붙여넣으세요.');return}
@@ -1476,7 +1521,7 @@ const act={
     const lyr=nr!==s.raw.trim();if(lyr&&!applyLyrics(s,nr))return;
     const changedArtist=artistKey(ar)!==artistKey(s.artist);
     if(changedArtist)moveSongs([s.id],ar);else{snapshot();s.artist=ar.trim()?canonicalArtist(ar,[s.id])||ar.trim():'';save()}
-    s.title=t;save();ui.songMenu=false;if(changedArtist){ui.artist=s.artist;}render(true);if(lyr){ui.undo=null;toast(s.rawChanged?'가사를 저장했어요. 분석은 아직 반영 전이에요':'가사를 저장했어요')}else toastUndo('곡 정보를 저장했어요')},
+    s.title=t;save();ui.songMenu=false;if(changedArtist){ui.artist=s.artist;}render(true);if(lyr){ui.undo=null;toast(s.rawChanged||allLines(s).some(l=>l.needsFix)?'가사를 저장했어요. 분석은 위 알림의 "다시 분석"으로 반영할 수 있어요':'가사를 저장했어요')}else toastUndo('곡 정보를 저장했어요')},
   songDelete(){const s=song();if(!s)return;if(deleteSongs([s.id])){ui.songMenu=false;ui.screen=ui.prev==='artist'&&db.songs.some(x=>artistKey(x.artist)===artistKey(ui.artist))?'artist':(ui.from||'library');render()}},
   artistRename(){const old=ui.artist||'',k=artistKey(old);const v=prompt(k?`'${old}'의 새 이름을 입력하세요.
 이미 있는 아티스트 이름을 쓰면 두 폴더가 합쳐집니다.`:'이 곡들을 어느 아티스트로 옮길까요?',old);if(v===null)return;
@@ -1502,15 +1547,22 @@ const act={
   },
   analyze(){const s=song();if(s)analyze(s)},
   lineFix(id){ui.lineFix=id||null;render(true);const el=$('fixInput');if(el){el.focus();el.setSelectionRange(el.value.length,el.value.length)}},
-  lineFixSave(id){const s=song(),l=s&&allLines(s).find(x=>x.id===id);if(!l)return;const v=$('fixInput').value.trim();if(!v){toast('내용을 입력하세요.');return}
-    const pe=$('fixPron'),pv=pe?pe.value.trim().replace(/\s+/g,' '):(l.pronunciation||''),pch=pv!==(l.pronunciation||'');
+  lineFixSave(id,el,e,re){const s=song(),l=s&&allLines(s).find(x=>x.id===id);if(!l)return;const v=$('fixInput').value.trim();if(!v){toast('내용을 입력하세요.');return}
+    const pe=$('fixPron'),pv=pe?pe.value.trim().replace(/\s+/g,' '):(l.pronunciation||''),pch=pv!==(l.pronunciation||''),lch=v!==l.original;
+    if(re&&!getKey()){toast('설정에서 API 키를 먼저 입력하세요.');return}
     ui.lineFix=null;
-    if(v===l.original){if(pch){l.pronunciation=pv;l.pronFixed=true;save();toast(pv?'발음을 저장했어요.':'발음을 지웠어요.')}render(true);return}
-    if(!getKey()){toast('설정에서 API 키를 먼저 입력하세요.');render(true);return}
-    const all=allLines(s),idx=all.indexOf(l),rl=s.raw.split('\n'),nonEmpty=rl.map((x,i)=>x.trim()?i:-1).filter(i=>i>=0);
-    let ri=nonEmpty.length===all.length?nonEmpty[idx]:rl.findIndex(x=>x.trim()===l.original.trim());
-    if(ri>=0)rl[ri]=v;s.raw=rl.join('\n');save();
-    fixLines(s,[{line:l,text:v}]).then(()=>{if(pch&&!ui.errors[l.id+'fix']&&l.original===v){l.pronunciation=pv;l.pronFixed=true;save();render(true)}})},
+    if(lch){const all=allLines(s),idx=all.indexOf(l),rl=s.raw.split('\n'),nonEmpty=rl.map((x,i)=>x.trim()?i:-1).filter(i=>i>=0);
+      const ri=nonEmpty.length===all.length?nonEmpty[idx]:rl.findIndex(x=>x.trim()===l.original.trim());
+      if(ri>=0)rl[ri]=v;s.raw=rl.join('\n');l.original=v;l.reading=[];l.needsFix=true;s.wholeStale=true;
+      if(!pch&&l.pronFixed){delete l.pronFixed;delete l.pronFor}}
+    if(pch){l.pronunciation=pv;if(pv){l.pronFixed=true;l.pronFor=v}else{delete l.pronFixed;delete l.pronFor}}
+    save();
+    if(re){fixLines(s,[{line:l,text:v}]);return}
+    toast(lch?'가사를 저장했어요. 번역·해설은 "다시 분석"으로 반영할 수 있어요.':pch?(pv?'발음을 저장했어요.':'발음을 지웠어요.'):'바뀐 내용이 없어요.');render(true)},
+  lineFixRe(id){act.lineFixSave(id,null,null,true)},
+  lineRe(id){const s=song(),l=s&&allLines(s).find(x=>x.id===id);if(!l)return;if(!getKey()){toast('설정에서 API 키를 먼저 입력하세요.');return}fixLines(s,[{line:l,text:l.original}])},
+  reFixAll(){const s=song();if(!s||!s.analysis)return;if(!getKey()){toast('설정에서 API 키를 먼저 입력하세요.');return}
+    const items=allLines(s).filter(l=>l.needsFix).map(l=>({line:l,text:l.original}));if(items.length)fixLines(s,items)},
   deep(arg){const s=song();if(!s)return;if(!getKey()){toast('설정에서 API 키를 먼저 입력하세요.');return}
     if(arg==='refresh'&&!confirm('웹 검색으로 자료를 처음부터 다시 조사하고 리포트를 새로 써요. 약 600~900원이 들어요. 진행할까요?'))return;
     deepRead(s,arg==='opus'?OPUS:db.settings.model,arg==='refresh')},
