@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-fLUuXqtNp0P+FQb+SO2RIQdLwfiIob7DU+vGBN+wY5A='; style-src 'unsafe-inline'; connect-src https://api.anthropic.com; frame-src https://www.youtube.com https://open.spotify.com; img-src 'self' data:; manifest-src 'self'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-gJdm5KOtbzY3OvZqOHlCObA5dDqf/XuvVef0AEOd+1E='; style-src 'unsafe-inline'; connect-src https://api.anthropic.com; frame-src https://www.youtube.com https://open.spotify.com; img-src 'self' data:; manifest-src 'self'; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
 <meta name="theme-color" content="#0D1018">
 <meta name="mobile-web-app-capable" content="yes">
@@ -90,7 +90,6 @@ textarea.input{min-height:180px;resize:vertical;line-height:1.6}
 .crumbs .cur{padding:0 6px;color:var(--text);font-weight:800}
 .fsec{margin:6px 0 2px;font-size:13px;font-weight:800;color:var(--soft);letter-spacing:.2px}.fsec .sub{font-size:12px;font-weight:500;margin-left:6px}
 .fact{gap:8px}
-.lhit{color:var(--accent);font-weight:700}
 .achip{display:inline-flex;align-items:center;gap:2px;padding:0 0 0 10px;border-radius:999px;background:var(--card2);border:1px solid var(--line);font-size:13px;font-weight:700;min-height:32px}.achip button{min-width:32px;min-height:32px;border-radius:999px;color:var(--muted);font-size:16px}.infold{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
 .sheetbg{position:fixed;inset:0;z-index:30;background:rgba(5,8,15,.62);display:flex;align-items:flex-end;justify-content:center}
 .sheet{width:100%;max-width:560px;max-height:82vh;max-height:82dvh;display:flex;flex-direction:column;background:var(--card);border:1px solid var(--line);border-radius:18px 18px 0 0;box-shadow:0 -10px 40px rgba(0,0,0,.5)}
@@ -394,7 +393,7 @@ function phon(t){
   flush();return o.replace(/(.)\1+/g,'$1').replace(/TS/g,'S').replace(/(.)\1+/g,'$1');
 }
 /* 한 글자 모음(우, 요, 에…)만 입력했을 때는 이름의 첫 모음 글자도 맞춰 봄(우 → Uru, 요 → YOASOBI) */
-const V_OK=['a','ae','ya','y','oaue','ea','y','y','o','w','w','wo','yo','uo','w','w','w','yu','ue','u','iey'];
+const V_OK=['a','ae','ya','y','aue','ea','y','y','o','w','w','wo','yo','u','w','w','w','yu','ue','u','iey'];
 function qVowel(q){const c=String(q).trim()[0]||'',cp=c.codePointAt(0)||0;if(cp>=0xAC00&&cp<=0xD7A3)return V_OK[Math.floor(((cp-0xAC00)%588)/28)];const j='ㅏㅐㅑㅒㅓㅔㅕㅖㅗㅘㅙㅚㅛㅜㅝㅞㅟㅠㅡㅢㅣ'.indexOf(c);return j>=0?V_OK[j]:null}
 const KV={'あ':'a','い':'i','う':'u','え':'e','お':'o','や':'y','ゆ':'y','よ':'y','わ':'w','を':'w'};
 function nVowel(n){const c=(String(n).normalize('NFKC').trim().toLowerCase().replace(/[\u30a1-\u30f6]/g,x=>String.fromCharCode(x.charCodeAt(0)-0x60)))[0]||'';return /[a-z]/.test(c)?c:KV[c]||''}
@@ -917,15 +916,9 @@ const langOf=s=>s&&s.lang==='en'?'en':'ja';
 function origHtml(s,l){const inner=rubyHtml(l);return `<p class="orig" lang="${langOf(s)}">${db.marks[l.id]?`<span class="mark">${inner}</span>`:inner}</p>`}
 const pronHtml=l=>db.settings.pron&&l.pronunciation?`<p class="pron">${h(l.pronunciation)}</p>`:'';
 function lineText(s,l){const m=db.settings.mode;return `${m!=='tr'?origHtml(s,l)+pronHtml(l):''}${m!=='orig'?`<p class="tr">${h(l.translation)}</p>`:''}`}
-/* 검색어가 제목·가수가 아니라 가사에만 있어서 나온 곡이면 그 이유를 표시 */
-function lyricHit(s){
-  const q=(ui.screen==='search'?ui.search:ui.screen==='library'&&ui.lib.view!=='folder'?ui.lib.q:'').trim().toLowerCase();
-  if(!q||String(s.title).toLowerCase().includes(q)||String(s.artist||'').toLowerCase().includes(q)||artistHit(s.artist,q)>=0)return '';
-  return String(s.raw||'').toLowerCase().includes(q)?' · <span class="lhit">가사에 있음</span>':'';
-}
 function songRow(s){
   const sel=ui.lib.select&&(ui.screen==='library'||ui.screen==='artist'||ui.screen==='folder'),on=sel&&ui.lib.picked.includes(s.id);
-  return `<button class="song${on?' picked':''}" data-act="${sel?'pick':'open'}" data-arg="${h(s.id)}"${sel?` aria-pressed="${on}"`:''}>${sel?`<span class="chk${on?' on':''}">${on?ICON.check:''}</span>`:''}<span class="cover">${ICON.note}</span><span style="min-width:0;flex:1"><span class="t">${h(s.title)}${s.fav?'<span class="favmark" aria-label="즐겨찾기">★</span>':''}</span><span class="m">${h(s.artist||'아티스트 미입력')}${s.lang?` · ${s.lang==='ja'?'일본어':s.lang==='en'?'영어':'기타'}`:''}${s.analysis?'':' · 분석 전'}${lyricHit(s)}</span></span>${sel?'':'<span aria-hidden="true" style="color:var(--muted2)">›</span>'}</button>`;
+  return `<button class="song${on?' picked':''}" data-act="${sel?'pick':'open'}" data-arg="${h(s.id)}"${sel?` aria-pressed="${on}"`:''}>${sel?`<span class="chk${on?' on':''}">${on?ICON.check:''}</span>`:''}<span class="cover">${ICON.note}</span><span style="min-width:0;flex:1"><span class="t">${h(s.title)}${s.fav?'<span class="favmark" aria-label="즐겨찾기">★</span>':''}</span><span class="m">${h(s.artist||'아티스트 미입력')}${s.lang?` · ${s.lang==='ja'?'일본어':s.lang==='en'?'영어':'기타'}`:''}${s.analysis?'':' · 분석 전'}</span></span>${sel?'':'<span aria-hidden="true" style="color:var(--muted2)">›</span>'}</button>`;
 }
 function busyHtml(key,label){
   if(!ui.busy[key])return '';
@@ -1383,12 +1376,12 @@ function home(){
 }
 function searchResults(){
   const q=ui.search.toLowerCase().trim();
-  const found=db.songs.filter(s=>!q||[s.title,s.artist,s.raw].join(' ').toLowerCase().includes(q)||artistHit(s.artist,q)>=0);
+  const found=db.songs.filter(s=>!q||[s.title,s.artist].join(' ').toLowerCase().includes(q)||artistHit(s.artist,q)>=0);
   return found.length?found.map(songRow).join(''):'<div class="empty">찾는 곡이 없어요.</div>';
 }
 function search(){
-  const list=`<div class="stack"><div><h2 class="h2">노래 찾기</h2><p class="sub">등록한 곡의 제목, 아티스트, 가사로 찾습니다.</p></div>
-   <label class="sr" for="searchInput">검색어</label><input class="input" id="searchInput" data-input="search" value="${h(ui.search)}" placeholder="제목, 아티스트, 가사 일부" autocomplete="off">
+  const list=`<div class="stack"><div><h2 class="h2">노래 찾기</h2><p class="sub">등록한 곡의 제목과 아티스트로 찾습니다. 아티스트는 한글·영어·가나 어느 쪽으로 써도 돼요.</p></div>
+   <label class="sr" for="searchInput">검색어</label><input class="input" id="searchInput" data-input="search" value="${h(ui.search)}" placeholder="제목, 아티스트" autocomplete="off">
    <div id="results" class="stack" style="gap:8px">${searchResults()}</div></div>`;
   const artists=[...new Set(db.songs.map(s=>s.artist).filter(Boolean))];
   const form=`<div class="stack"><div><h2 class="h2">새 노래 등록</h2><p class="sub">가사와 분석 결과는 이 기기의 브라우저에만 저장됩니다.</p></div>
@@ -1429,11 +1422,11 @@ function songList(list,emptyHtml){
   ui.lib.visible=list.map(x=>x.id);
   return list.length?`<div class="${isWide()?'twocol':'stack'}" style="gap:8px">${list.map(songRow).join('')}</div>`:emptyHtml;
 }
-const libMatch=x=>{const q=ui.lib.q.trim().toLowerCase();return !q||[x.title,x.artist,x.raw].join(' ').toLowerCase().includes(q)||artistHit(x.artist,q)>=0};
+const libMatch=x=>{const q=ui.lib.q.trim().toLowerCase();return !q||[x.title,x.artist].join(' ').toLowerCase().includes(q)||artistHit(x.artist,q)>=0};
 function avStyle(n){let x=0;for(const c of String(n))x=(x*31+c.codePointAt(0))%360;return `background:hsl(${x} 32% 24%);color:hsl(${x} 70% 86%)`}
 function libraryBody(){
   const v=ui.lib.view,q=ui.lib.q.trim(),favs=db.songs.filter(x=>x.fav);
-  const noHit=`<div class="empty"><strong>"${h(q)}"에 맞는 곡이 없어요</strong>곡명, 아티스트, 가사 일부로 찾을 수 있어요.</div>`;
+  const noHit=`<div class="empty"><strong>"${h(q)}"에 맞는 곡이 없어요</strong>곡명이나 아티스트로 찾을 수 있어요.</div>`;
   let body;
   if(v==='expr')return exprBody(q);
   if(v==='folder'){ui.lib.visible=[];return folderRootBody(q)}
@@ -1444,11 +1437,11 @@ function libraryBody(){
       return `<button class="folder" data-act="artist" data-arg="${h(g.name)}"><span class="av${g.key?'':' none'}" style="${g.key?avStyle(g.name):''}" aria-hidden="true">${g.key?h([...g.name.trim()][0].toUpperCase()):'?'}</span><span style="min-width:0;width:100%"><span class="n">${g.key?h(g.name):'아티스트 미입력'}</span><span class="c">${label||`곡 ${g.songs.length}${ready<g.songs.length?` · 분석 ${ready}`:''}`}</span></span>${note?'<span class="tag">아티스트 노트</span>':''}</button>`};
     if(!q)body=`<div class="folders">${artistGroups().map(g=>card(g)).join('')}</div>`;
     else{
-      /* 이름(발음·다른 이름 포함)이 맞는 가수를 먼저, 곡 제목·가사에만 검색어가 있는 가수는 따로 */
+      /* 이름(발음·다른 이름 포함)이 맞는 가수를 먼저, 곡 제목에만 검색어가 있는 가수는 따로 */
       const all=artistGroups(),byName=all.map(g=>({g,r:g.key?artistHit(g.name,q):-1})).filter(x=>x.r>=0).sort((a,b)=>a.r-b.r).map(x=>x.g);
-      const ql=q.toLowerCase(),other=all.filter(g=>!byName.includes(g)).map(g=>({g,hits:g.songs.filter(x=>[x.title,x.raw].join(' ').toLowerCase().includes(ql))})).filter(x=>x.hits.length);
+      const ql=q.toLowerCase(),other=all.filter(g=>!byName.includes(g)).map(g=>({g,hits:g.songs.filter(x=>String(x.title).toLowerCase().includes(ql))})).filter(x=>x.hits.length);
       body=(byName.length?`<p class="sub">이름이 맞는 가수 ${byName.length}명</p><div class="folders">${byName.map(g=>card(g)).join('')}</div>`:'')
-        +(other.length?`<p class="sub" style="margin-top:${byName.length?'8px':'0'}">곡 제목·가사에 "${h(q)}"이(가) 있는 가수 ${other.length}명</p><div class="folders">${other.map(({g,hits})=>card(g,`제목·가사에서 찾은 곡 ${hits.length}`)).join('')}</div>`:'')
+        +(other.length?`<p class="sub" style="margin-top:${byName.length?'8px':'0'}">곡 제목에 "${h(q)}"이(가) 들어간 가수 ${other.length}명</p><div class="folders">${other.map(({g,hits})=>card(g,`제목에서 찾은 곡 ${hits.length}`)).join('')}</div>`:'')
         ||noHit;
     }
   }else{
@@ -1566,7 +1559,7 @@ function library(){
   return `<div class="inner ${isWide()?'widein':''} stack"><div><h2 class="h2">보관함</h2><p class="sub">곡 ${db.songs.length}개 · 아티스트 ${groups.filter(g=>g.key).length}명${db.folders.length?` · 폴더 ${db.folders.length}개`:''}</p></div>
    <p class="sub stats">${[['즐겨찾기',favs.length],['하이라이트',Object.keys(db.marks).length],['메모',nNotes],['아티스트 노트',Object.keys(db.artists).length],['표현',db.exprs.length]].map(([a,n])=>`<span class="nw">${a} ${n}</span>`).join(' · ')}</p>
    <div class="seg" role="group" aria-label="보기 방식">${views.map(([k,t])=>`<button class="${v===k?'on':''}" data-act="libView" data-arg="${k}" aria-pressed="${v===k}">${t}</button>`).join('')}</div>
-   ${db.songs.length?`<label class="sr" for="libSearch">보관함에서 찾기</label><div class="sbox"><input class="input" id="libSearch" type="search" data-input="libsearch" value="${h(ui.lib.q)}" placeholder="${v==='expr'?'표현, 뜻, 곡명으로 찾기':v==='folder'?'폴더 이름으로 찾기':'보관함에서 찾기: 곡명, 아티스트, 가사 일부'}" autocomplete="off"><button class="sclear" id="libClear" data-act="libClear" aria-label="검색어 지우기" ${ui.lib.q?'':'hidden'}>×</button></div>
+   ${db.songs.length?`<label class="sr" for="libSearch">보관함에서 찾기</label><div class="sbox"><input class="input" id="libSearch" type="search" data-input="libsearch" value="${h(ui.lib.q)}" placeholder="${v==='expr'?'표현, 뜻, 곡명으로 찾기':v==='folder'?'폴더 이름으로 찾기':'보관함에서 찾기: 곡명, 아티스트'}" autocomplete="off"><button class="sclear" id="libClear" data-act="libClear" aria-label="검색어 지우기" ${ui.lib.q?'':'hidden'}>×</button></div>
    ${v==='folder'?'':`<div class="libbar">${sortBar()}${v==='artist'||v==='expr'?'':selectBtn()}</div>`}`:''}
    <div id="libBody" class="stack">${libraryBody()}</div></div>`;
 }
