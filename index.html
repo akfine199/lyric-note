@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-uZpjeKP3H9aUWieLDkS1gnYvdP4OKsU7Fni8DVmoCU8='; style-src 'unsafe-inline'; connect-src https://api.anthropic.com; frame-src https://www.youtube.com https://open.spotify.com; img-src 'self' data:; manifest-src 'self'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-xCsoVl24dhYwkmfK5hVPXjDyYOWIVMhN7DqPEc3Zxk8='; style-src 'unsafe-inline'; connect-src https://api.anthropic.com; frame-src https://www.youtube.com https://open.spotify.com; img-src 'self' data:; manifest-src 'self'; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
 <meta name="theme-color" content="#0D1018">
 <meta name="mobile-web-app-capable" content="yes">
@@ -82,6 +82,31 @@ textarea.input{min-height:180px;resize:vertical;line-height:1.6}
 .folder .c{display:block;font-size:12px;color:var(--muted);margin-top:2px}
 .chk{width:24px;height:24px;flex:none;border-radius:7px;border:2px solid var(--line);display:flex;align-items:center;justify-content:center;color:var(--on)}
 .chk.on{background:var(--accent);border-color:var(--accent)}
+.folder .av.fico{background:#2B3A35;color:#9FE0C9}
+.fitem{position:relative;min-width:0;display:flex}.fitem>.folder{flex:1}
+.fitem .fout{position:absolute;top:8px;right:8px;min-height:32px;padding:0 10px;border-radius:9px;font-size:12px;font-weight:700;color:var(--soft);background:var(--card2);border:1px solid var(--line)}
+.crumbs{display:flex;flex-wrap:wrap;align-items:center;gap:2px 4px;font-size:13px;color:var(--muted)}
+.crumbs button{min-height:34px;padding:0 6px;border-radius:8px;color:var(--soft);font-weight:700;text-decoration:underline;text-underline-offset:3px}
+.crumbs .cur{padding:0 6px;color:var(--text);font-weight:800}
+.fsec{margin:6px 0 2px;font-size:13px;font-weight:800;color:var(--soft);letter-spacing:.2px}.fsec .sub{font-size:12px;font-weight:500;margin-left:6px}
+.fact{gap:8px}.infold{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.sheetbg{position:fixed;inset:0;z-index:30;background:rgba(5,8,15,.62);display:flex;align-items:flex-end;justify-content:center}
+.sheet{width:100%;max-width:560px;max-height:82vh;max-height:82dvh;display:flex;flex-direction:column;background:var(--card);border:1px solid var(--line);border-radius:18px 18px 0 0;box-shadow:0 -10px 40px rgba(0,0,0,.5)}
+.sheet .sh{display:flex;align-items:center;gap:8px;padding:14px 14px 10px 18px;border-bottom:1px solid var(--line)}
+.sheet .sh h3{flex:1;margin:0;font-size:16px}
+.sheet .sh .x{min-height:40px;padding:0 12px;border-radius:10px;color:var(--soft);font-weight:700}
+.sheet .sb{overflow:auto;padding:8px 10px;flex:1;min-height:80px}
+.sheet .sf{padding:10px 14px calc(12px + env(safe-area-inset-bottom));border-top:1px solid var(--line);display:flex;gap:8px;flex-wrap:wrap}
+.sheet .sf .btn{flex:1}
+.fopt{display:flex;align-items:center;gap:10px;width:100%;min-height:48px;padding:6px 12px;border-radius:11px;text-align:left;color:var(--text)}
+.fopt:not(:disabled):hover,.fopt:not(:disabled):focus-visible{background:var(--card2)}
+.fopt:disabled{opacity:.45}
+.fopt .t{flex:1;min-width:0;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.fopt .m{font-size:12px;color:var(--muted);flex:none;max-width:45%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.fopt svg{flex:none;color:#9FE0C9}
+.sheet .seg{margin:4px 4px 8px}
+.sheet .sbox{margin:0 4px 8px}
+@media (min-width:900px){.sheetbg{align-items:center}.sheet{border-radius:18px;max-height:76vh}}
 .song.picked{border-color:var(--accent);background:var(--accentbg)}
 .favmark{color:var(--accent);font-size:13px;margin-left:4px}
 .selbar{position:sticky;bottom:8px;z-index:3;display:grid;grid-template-columns:1fr 1fr;align-items:center;gap:8px;padding:12px;background:var(--card);border:1px solid var(--accent);border-radius:14px;box-shadow:0 8px 24px rgba(0,0,0,.5)}
@@ -313,16 +338,26 @@ const ICON={
  pen:'<svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h4L19 9l-4-4L4 16z"/></svg>',
  check:'<svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l5 5 9-10"/></svg>',
  more:'<svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="19" cy="12" r="1.8"/></svg>',
+ folder:'<svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M3 6.5A1.5 1.5 0 014.5 5H9l2 2.5h8.5A1.5 1.5 0 0121 9v9.5a1.5 1.5 0 01-1.5 1.5h-15A1.5 1.5 0 013 18.5z"/></svg>',
  up:'<svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5M5 12l7-7 7 7"/></svg>'
 };
 
 /* ---------- 저장 ---------- */
+/* 내 폴더: 곡은 id로, 가수는 artistKey로 가리키는 바로가기. 곡 자체에는 폴더 정보를 저장하지 않음 */
+function okFolder(f){return f&&typeof f==='object'&&typeof f.id==='string'&&f.id&&typeof f.name==='string'}
+function normF(f){return {id:f.id,name:String(f.name).trim().slice(0,40)||'이름 없는 폴더',parent:typeof f.parent==='string'&&f.parent?f.parent:null,
+  songs:[...new Set(Array.isArray(f.songs)?f.songs.filter(x=>typeof x==='string'):[])],
+  artists:(Array.isArray(f.artists)?f.artists:[]).filter(a=>a&&typeof a.key==='string'&&a.key).filter((a,i,arr)=>arr.findIndex(b=>b.key===a.key)===i).map(a=>({key:a.key,name:String(a.name||a.key)})),at:+f.at||0}}
+function fixFolders(){
+  const ids=new Set(db.folders.map(f=>f.id));db.folders.forEach(f=>{if(f.parent&&(!ids.has(f.parent)||f.parent===f.id))f.parent=null});
+  db.folders.forEach(f=>{const seen=new Set([f.id]);let x=f;while(x&&x.parent){if(seen.has(x.parent)){f.parent=null;break}seen.add(x.parent);x=db.folders.find(y=>y.id===x.parent)}});
+}
 function load(){
   let d={};try{d=JSON.parse(localStorage.getItem(DATA_STORE)||'{}')}catch(e){d={}}
-  return {lastExport:d.lastExport||0,lastExportWhere:typeof d.lastExportWhere==='string'?d.lastExportWhere:'',songs:Array.isArray(d.songs)?d.songs:[],marks:d.marks||{},notes:d.notes||{},artists:d.artists||{},exprs:Array.isArray(d.exprs)?d.exprs:[],
+  return {lastExport:d.lastExport||0,lastExportWhere:typeof d.lastExportWhere==='string'?d.lastExportWhere:'',songs:Array.isArray(d.songs)?d.songs:[],marks:d.marks||{},notes:d.notes||{},artists:d.artists||{},exprs:Array.isArray(d.exprs)?d.exprs:[],folders:(Array.isArray(d.folders)?d.folders:[]).filter(okFolder).map(normF),
     settings:Object.assign({model:'claude-sonnet-5-5',layout:'D',reading:true,pron:true,mode:'both'},d.settings||{})};
 }
-let db=load();
+let db=load();fixFolders();
 function save(){try{localStorage.setItem(DATA_STORE,JSON.stringify(db))}catch(e){toast('기기 저장 공간이 부족해 저장하지 못했습니다.')}}
 const getKey=()=>{try{return localStorage.getItem(KEY_STORE)||''}catch(e){return ''}};
 const song=()=>db.songs.find(s=>s.id===ui.songId);
@@ -832,7 +867,7 @@ function origHtml(s,l){const inner=rubyHtml(l);return `<p class="orig" lang="${l
 const pronHtml=l=>db.settings.pron&&l.pronunciation?`<p class="pron">${h(l.pronunciation)}</p>`:'';
 function lineText(s,l){const m=db.settings.mode;return `${m!=='tr'?origHtml(s,l)+pronHtml(l):''}${m!=='orig'?`<p class="tr">${h(l.translation)}</p>`:''}`}
 function songRow(s){
-  const sel=ui.lib.select&&(ui.screen==='library'||ui.screen==='artist'),on=sel&&ui.lib.picked.includes(s.id);
+  const sel=ui.lib.select&&(ui.screen==='library'||ui.screen==='artist'||ui.screen==='folder'),on=sel&&ui.lib.picked.includes(s.id);
   return `<button class="song${on?' picked':''}" data-act="${sel?'pick':'open'}" data-arg="${h(s.id)}"${sel?` aria-pressed="${on}"`:''}>${sel?`<span class="chk${on?' on':''}">${on?ICON.check:''}</span>`:''}<span class="cover">${ICON.note}</span><span style="min-width:0;flex:1"><span class="t">${h(s.title)}${s.fav?'<span class="favmark" aria-label="즐겨찾기">★</span>':''}</span><span class="m">${h(s.artist||'아티스트 미입력')}${s.lang?` · ${s.lang==='ja'?'일본어':s.lang==='en'?'영어':'기타'}`:''}${s.analysis?'':' · 분석 전'}</span></span>${sel?'':'<span aria-hidden="true" style="color:var(--muted2)">›</span>'}</button>`;
 }
 function busyHtml(key,label){
@@ -1255,6 +1290,7 @@ function songMenuHtml(s){
    <div class="field"><label for="editLyrics">가사</label><textarea class="input" id="editLyrics" spellcheck="false">${h(s.raw)}</textarea></div>
    <p class="basis">${s.analysis?'가사를 고치면 바뀐 줄만 다시 분석해요(한 줄에 약 10~30원). 줄을 더하거나 빼면 곡 전체를 다시 분석해야 해요.':'아직 분석 전이라 비용 없이 고칠 수 있어요.'}</p>
    <div class="row"><button class="btn" data-act="songEditSave">저장</button><button class="btn sec" data-act="songMenu">닫기</button></div>
+   <hr class="sep" style="margin:2px 0"><div class="row" style="justify-content:space-between;gap:10px"><div class="infold" style="flex:1;min-width:160px"><span class="sub">내 폴더:</span>${db.folders.some(f=>f.songs.includes(s.id)||f.artists.some(a=>a.key&&a.key===artistKey(s.artist)))?foldersOf(f=>f.songs.includes(s.id)||f.artists.some(a=>a.key&&a.key===artistKey(s.artist))):'<span class="sub">아직 없어요</span>'}</div><button class="btn sec sm" data-act="songToFolder">폴더에 넣기</button></div>
    <hr class="sep" style="margin:2px 0"><div class="row" style="justify-content:space-between"><p class="sub" style="flex:1;min-width:160px">분석, 하이라이트, 메모, 질문·검증 기록이 함께 지워져요.</p><button class="btn danger sm" data-act="songDelete">이 곡 삭제</button></div></div>`;
 }
 function tabsHtml(list,cur){
@@ -1327,8 +1363,10 @@ function selBar(){
   return `<div class="selbar"><span class="cnt">${n}곡 선택됨</span>
    <button class="btn sec sm" data-act="pickAll">${allOn?'선택 해제':'모두 선택'}</button>
    <button class="btn sec sm" data-act="pickedFav" ${n?'':'disabled'}>★ 즐겨찾기</button>
+   <button class="btn sec sm" data-act="pickedToFolder" ${n?'':'disabled'}>폴더에 넣기</button>
+   ${ui.screen==='folder'?`<button class="btn sec sm" data-act="pickedMoveFolder" ${n?'':'disabled'}>다른 폴더로 옮기기</button><button class="btn sec sm" data-act="pickedOut" ${n?'':'disabled'}>이 폴더에서 빼기</button>`:''}
    <button class="btn sec sm" data-act="pickedMove" ${n?'':'disabled'}>아티스트 바꾸기</button>
-   <button class="btn danger sm" data-act="pickedDelete" ${n?'':'disabled'}>삭제</button></div>`;
+   <button class="btn danger sm" data-act="pickedDelete" ${n?'':'disabled'}>${ui.screen==='folder'?'곡 삭제':'삭제'}</button></div>`;
 }
 function songList(list,emptyHtml){
   ui.lib.visible=list.map(x=>x.id);
@@ -1342,6 +1380,7 @@ function libraryBody(){
   const noHit=`<div class="empty"><strong>"${h(q)}"에 맞는 곡이 없어요</strong>곡명, 아티스트, 가사 일부로 찾을 수 있어요.</div>`;
   let body;
   if(v==='expr')return exprBody(q);
+  if(v==='folder'){ui.lib.visible=[];return folderRootBody(q)}
   if(!db.songs.length)body='<div class="empty"><strong>등록한 곡이 없어요</strong>"찾기·등록"에서 가사를 붙여넣어 첫 곡을 등록해 보세요.</div>';
   else if(v==='artist'){
     ui.lib.visible=[];
@@ -1365,15 +1404,105 @@ function exprBody(q){
      <p class="dp"><span class="dl">뜻</span>${h(e.meaning)}</p><p class="dp"><span class="dl">노래에서</span>${h(e.feel)}</p>
      <div class="row" style="justify-content:space-between"><button class="artistlink" ${has?`data-act="open" data-arg="${h(e.songId)}"`:'disabled'}>${h(e.songTitle)}${e.artist?` · ${h(e.artist)}`:''}${has?' ›':' (삭제된 곡)'}</button><button class="btn danger sm" data-act="exprDel" data-arg="${h(e.id)}">삭제</button></div></div>`}).join('')}</div>`;
 }
+const fById=id=>id?db.folders.find(f=>f.id===id):null;
+const fKids=pid=>db.folders.filter(f=>f.parent===(pid||null)).sort((a,b)=>a.name.localeCompare(b.name,'ko'));
+function fPath(f){const p=[];let x=f;while(x&&p.length<60){p.unshift(x);x=fById(x.parent)}return p}
+function fDesc(id){const out=[],walk=p=>fKids(p).forEach(k=>{if(!out.includes(k.id)){out.push(k.id);walk(k.id)}});walk(id);return out}
+const aSongs=key=>db.songs.filter(x=>artistKey(x.artist)===key);
+const aName=a=>{const x=db.songs.find(y=>artistKey(y.artist)===a.key);return x?x.artist:a.name};
+function fSongSet(f,deep){const set=new Set(),add=g=>{if(!g)return;g.songs.forEach(id=>{if(db.songs.some(x=>x.id===id))set.add(id)});g.artists.forEach(a=>aSongs(a.key).forEach(x=>set.add(x.id)))};add(f);if(deep)fDesc(f.id).forEach(id=>add(fById(id)));return set}
+const fPathText=f=>fPath(f).map(x=>x.name).join(' › ');
+function folderRow(f,withPath){
+  const n=fKids(f.id).length,c=fSongSet(f,true).size;
+  return `<button class="folder" data-act="folder" data-arg="${h(f.id)}"><span class="av fico" aria-hidden="true">${ICON.folder}</span><span style="min-width:0;width:100%"><span class="n">${h(f.name)}</span><span class="c">${withPath&&f.parent?`${h(fPathText(fById(f.parent)))} 안 · `:''}${n?`폴더 ${n} · `:''}곡 ${c}</span></span></button>`;
+}
+function foldersOf(test){return db.folders.filter(test).map(f=>`<button class="artistlink" data-act="folder" data-arg="${h(f.id)}">${h(fPathText(f))} ›</button>`).join('')}
+function folderRootBody(q){
+  if(q){const ql=q.toLowerCase(),list=db.folders.filter(f=>f.name.toLowerCase().includes(ql)).sort((a,b)=>a.name.localeCompare(b.name,'ko'));
+    return list.length?`<p class="sub">이름이 맞는 폴더 ${list.length}개</p><div class="folders">${list.map(f=>folderRow(f,true)).join('')}</div>`:`<div class="empty"><strong>"${h(q)}" 이름의 폴더가 없어요</strong>내 폴더에서는 폴더 이름으로 찾아요.</div>`}
+  const roots=fKids(null);
+  return `${roots.length?`<div class="folders">${roots.map(f=>folderRow(f)).join('')}</div>`:'<div class="empty"><strong>아직 만든 폴더가 없어요</strong>Jpop 같은 폴더를 만들고, 그 안에 하위 폴더·가수·곡을 넣어 정리할 수 있어요. 같은 곡을 여러 폴더에 넣어도 곡은 하나로 유지돼요.</div>'}
+   <button class="btn sec full" data-act="fNew" data-arg="">＋ 새 폴더</button>`;
+}
+function folderScreen(){
+  const f=fById(ui.folderId),path=fPath(f),kids=fKids(f.id),all=fSongSet(f,true);
+  const arts=[...f.artists].sort((a,b)=>aName(a).localeCompare(aName(b),'ko'));
+  const songs=sortSongs(f.songs.map(id=>db.songs.find(x=>x.id===id)).filter(Boolean));
+  const crumbs=`<nav class="crumbs" aria-label="폴더 위치"><button data-act="fRoot">내 폴더</button>${path.map((x,i)=>`<span aria-hidden="true">›</span>${i<path.length-1?`<button data-act="folder" data-arg="${h(x.id)}">${h(x.name)}</button>`:`<span class="cur">${h(x.name)}</span>`}`).join('')}</nav>`;
+  const head=`<div class="stack" style="gap:10px">${crumbs}<h2 class="h2">${h(f.name)}</h2>
+   <span class="caps">하위 폴더 ${kids.length} · 가수 ${arts.length} · 곡 ${all.size}</span>
+   <div class="row fact"><button class="btn sm" data-act="fAddItems">＋ 곡·가수 넣기</button><button class="btn sec sm" data-act="fNew" data-arg="${h(f.id)}">＋ 하위 폴더</button><button class="btn sec sm" data-act="fRename">이름 바꾸기</button><button class="btn sec sm" data-act="fMoveSelf">다른 폴더로 옮기기</button><button class="btn danger sm" data-act="fDelete">폴더 삭제</button></div></div>`;
+  const kidsHtml=kids.length?`<section class="stack" style="gap:8px"><h3 class="fsec">폴더</h3><div class="folders">${kids.map(x=>folderRow(x)).join('')}</div></section>`:'';
+  const artHtml=arts.length?`<section class="stack" style="gap:8px"><h3 class="fsec">가수<span class="sub">새로 등록한 곡도 자동으로 들어와요</span></h3><div class="folders">${arts.map(a=>{const nm=aName(a),c=aSongs(a.key).length;
+    return `<div class="fitem"><button class="folder" data-act="artist" data-arg="${h(nm)}"><span class="av" style="${avStyle(nm)}" aria-hidden="true">${h([...nm.trim()][0].toUpperCase())}</span><span style="min-width:0;width:100%"><span class="n">${h(nm)}</span><span class="c">가수 · 곡 ${c}</span></span></button><button class="fout" data-act="fArtistOut" data-arg="${h(a.key)}" aria-label="${h(nm)}를 이 폴더에서 빼기">빼기</button></div>`}).join('')}</div></section>`:'';
+  const songHtml=`<section class="stack" style="gap:8px"><h3 class="fsec">곡</h3>${songs.length?`<div class="libbar">${sortBar()}${selectBtn()}</div>`:''}${songList(songs,kids.length||arts.length?'<p class="sub">직접 넣은 곡은 없어요.</p>':'<div class="empty"><strong>빈 폴더예요</strong>위의 "＋ 곡·가수 넣기"로 곡이나 가수를 넣거나, "＋ 하위 폴더"로 폴더를 만들어 보세요. 보관함의 "전체 곡"에서 여러 곡을 선택해 넣을 수도 있어요.</div>')}${selBar()}</section>`;
+  return `<div class="inner ${isWide()?'widein':''} stack">${head}${kidsHtml}${artHtml}${songHtml}</div>`;
+}
+function fTree(pid,depth,out){fKids(pid).forEach(f=>{out.push([f,depth]);if(depth<30)fTree(f.id,depth+1,out)});return out}
+function sheetHtml(){
+  const S=ui.sheet;if(!S)return '';
+  let title,body,foot='';
+  if(S.kind==='dest'){
+    const self=S.op==='moveFolder'?fById(S.id):null,bad=self?new Set([self.id,...fDesc(self.id)]):new Set();
+    title=S.op==='moveFolder'?`'${self.name}'을(를) 어디로 옮길까요?`:S.op==='addArtist'?`'${S.name}'을(를) 넣을 폴더`:S.op==='moveSongs'?`${S.ids.length}곡을 옮길 폴더`:`${S.ids.length}곡을 넣을 폴더`;
+    const rows=fTree(null,0,[]).map(([f,d])=>{let dis=false,note='';
+      if(S.op==='moveFolder'){if(bad.has(f.id)){dis=true;note=f.id===self.id?'이 폴더':'안쪽 폴더'}else if(self.parent===f.id){dis=true;note='지금 위치'}}
+      else if(S.op==='addArtist'){if(f.artists.some(a=>a.key===S.key)){dis=true;note='이미 있음'}}
+      else{if(S.op==='moveSongs'&&f.id===S.from){dis=true;note='지금 폴더'}else if(S.ids.every(id=>f.songs.includes(id))){dis=true;note='이미 있음'}}
+      return `<button class="fopt" style="padding-left:${12+d*20}px" data-act="sheetPick" data-arg="${h(f.id)}" ${dis?'disabled':''}>${ICON.folder}<span class="t">${h(f.name)}</span>${note?`<span class="m">${note}</span>`:''}</button>`}).join('');
+    const top=S.op==='moveFolder'?`<button class="fopt" data-act="sheetPick" data-arg="" ${self.parent?'':'disabled'}>${ICON.lib}<span class="t">맨 위 (내 폴더)</span>${self.parent?'':'<span class="m">지금 위치</span>'}</button>`:'';
+    body=top+(rows||'<p class="sub" style="padding:10px">아직 만든 폴더가 없어요. 아래에서 새 폴더를 만들어 바로 넣을 수 있어요.</p>');
+    foot=`<button class="btn sec" data-act="sheetNewPick">＋ 새 폴더 만들어서 ${S.op==='moveFolder'||S.op==='moveSongs'?'옮기기':'넣기'}</button>`;
+  }else{
+    const f=fById(S.folder),ql=S.q.trim().toLowerCase();title=`'${f.name}'에 넣기`;
+    const tabs=`<div class="seg" role="group" aria-label="넣을 종류"><button class="${S.tab==='song'?'on':''}" data-act="sheetTab" data-arg="song">곡${S.songs.length?` · ${S.songs.length}`:''}</button><button class="${S.tab==='artist'?'on':''}" data-act="sheetTab" data-arg="artist">가수${S.artists.length?` · ${S.artists.length}`:''}</button></div>
+     <div class="sbox"><input class="input" id="sheetQ" type="search" data-input="sheetq" value="${h(S.q)}" placeholder="${S.tab==='song'?'곡명, 아티스트로 찾기':'가수 이름으로 찾기'}" autocomplete="off"></div>`;
+    body=tabs+`<div id="sheetList">${sheetList()}</div>`;
+    const n=S.songs.length+S.artists.length;
+    foot=`<button class="btn" data-act="sheetAdd" ${n?'':'disabled'}>${n?`${n}개 넣기`:'넣을 항목을 고르세요'}</button>`;
+  }
+  return `<div class="sheetbg" data-act="sheetClose"><div class="sheet" role="dialog" aria-modal="true" aria-label="${h(title)}" data-act="sheetStop"><div class="sh"><h3>${h(title)}</h3><button class="x" data-act="sheetClose">닫기</button></div><div class="sb">${body}</div>${foot?`<div class="sf">${foot}</div>`:''}</div></div>`;
+}
+function sheetList(){
+  const S=ui.sheet,f=fById(S.folder),ql=S.q.trim().toLowerCase();
+  if(S.tab==='song'){const list=sortSongs(db.songs.filter(x=>!ql||[x.title,x.artist].join(' ').toLowerCase().includes(ql)));
+    if(!list.length)return '<p class="sub" style="padding:10px">맞는 곡이 없어요.</p>';
+    return list.map(x=>{const inF=f.songs.includes(x.id),on=S.songs.includes(x.id);return `<button class="fopt" data-act="sheetToggle" data-arg="s:${h(x.id)}" ${inF?'disabled':`aria-pressed="${on}"`}><span class="chk${on||inF?' on':''}">${on||inF?ICON.check:''}</span><span class="t" lang="${langOf(x)}">${h(x.title)}</span><span class="m">${inF?'들어 있음':h(x.artist||'아티스트 미입력')}</span></button>`}).join('')}
+  const gs=artistGroups().filter(g=>g.key&&(!ql||g.name.toLowerCase().includes(ql)||sugNorm(g.name).includes(sugNorm(ql))));
+  if(!gs.length)return '<p class="sub" style="padding:10px">맞는 가수가 없어요.</p>';
+  return gs.map(g=>{const inF=f.artists.some(a=>a.key===g.key),on=S.artists.includes(g.key);return `<button class="fopt" data-act="sheetToggle" data-arg="a:${h(g.key)}" ${inF?'disabled':`aria-pressed="${on}"`}><span class="chk${on||inF?' on':''}">${on||inF?ICON.check:''}</span><span class="t">${h(g.name)}</span><span class="m">${inF?'들어 있음':`곡 ${g.songs.length}`}</span></button>`}).join('');
+}
+function renderSheet(){let el=$('sheet');if(!el){el=document.createElement('div');el.id='sheet';document.body.appendChild(el)}el.innerHTML=sheetHtml()}
+function fNamePrompt(msg,def,parent,selfId){
+  const v=prompt(msg,def);if(v===null)return null;const n=v.trim().slice(0,40);
+  if(!n){toast('폴더 이름을 입력하세요.');return null}
+  if(db.folders.some(f=>f.id!==selfId&&f.parent===(parent||null)&&f.name.toLowerCase()===n.toLowerCase())){toast('같은 위치에 같은 이름의 폴더가 있어요.');return null}
+  return n;
+}
+function fCreate(name,parent){const f={id:'f'+Date.now().toString(36)+Math.random().toString(36).slice(2,7),name,parent:parent||null,songs:[],artists:[],at:Date.now()};db.folders.push(f);return f}
+function applyDest(id){
+  const S=ui.sheet;if(!S)return;const t=fById(id);if(id&&!t)return;let msg;
+  if(S.op==='moveFolder'){const f=fById(S.id);if(!f)return;
+    if(id&&(id===f.id||fDesc(f.id).includes(id))){toast('폴더를 자기 안쪽으로 옮길 수는 없어요.');return}
+    if(db.folders.some(x=>x.id!==f.id&&x.parent===(id||null)&&x.name.toLowerCase()===f.name.toLowerCase())){toast('옮길 위치에 같은 이름의 폴더가 있어요.');return}
+    snapshot();f.parent=id||null;msg=`'${t?t.name:'내 폴더'}'(으)로 옮겼어요`}
+  else if(S.op==='addArtist'){if(t.artists.some(a=>a.key===S.key)){toast(`'${t.name}'에 이미 있어요.`);return}snapshot();t.artists.push({key:S.key,name:S.name});msg=`'${t.name}'에 넣었어요`}
+  else{const add=S.ids.filter(x=>!t.songs.includes(x));if(!add.length&&S.op==='addSongs'){toast(`'${t.name}'에 이미 있어요.`);return}
+    snapshot();t.songs.push(...add);
+    if(S.op==='moveSongs'){const fr=fById(S.from);if(fr)fr.songs=fr.songs.filter(x=>!S.ids.includes(x))}
+    msg=`${S.ids.length}곡을 '${t.name}'${S.op==='moveSongs'?'(으)로 옮겼어요':'에 넣었어요'}${S.op==='addSongs'&&add.length<S.ids.length?` (이미 있던 ${S.ids.length-add.length}곡 제외)`:''}`;
+    ui.lib.select=false;ui.lib.picked=[]}
+  ui.sheet=null;save();render(true);toastUndo(msg);
+}
 function library(){
   const v=ui.lib.view,favs=db.songs.filter(x=>x.fav),groups=artistGroups();
   const nNotes=Object.values(db.notes).filter(x=>x&&x.trim()).length;
-  const views=[['artist','가수별'],['all','전체 곡'],['fav','즐겨찾기'],['expr','표현']];
-  return `<div class="inner ${isWide()?'widein':''} stack"><div><h2 class="h2">보관함</h2><p class="sub">곡 ${db.songs.length}개 · 아티스트 ${groups.filter(g=>g.key).length}명</p></div>
+  const views=[['artist','가수별'],['folder','내 폴더'],['all','전체 곡'],['fav','즐겨찾기'],['expr','표현']];
+  return `<div class="inner ${isWide()?'widein':''} stack"><div><h2 class="h2">보관함</h2><p class="sub">곡 ${db.songs.length}개 · 아티스트 ${groups.filter(g=>g.key).length}명${db.folders.length?` · 폴더 ${db.folders.length}개`:''}</p></div>
    <p class="sub stats">${[['즐겨찾기',favs.length],['하이라이트',Object.keys(db.marks).length],['메모',nNotes],['아티스트 노트',Object.keys(db.artists).length],['표현',db.exprs.length]].map(([a,n])=>`<span class="nw">${a} ${n}</span>`).join(' · ')}</p>
    <div class="seg" role="group" aria-label="보기 방식">${views.map(([k,t])=>`<button class="${v===k?'on':''}" data-act="libView" data-arg="${k}" aria-pressed="${v===k}">${t}</button>`).join('')}</div>
-   ${db.songs.length?`<label class="sr" for="libSearch">보관함에서 찾기</label><div class="sbox"><input class="input" id="libSearch" type="search" data-input="libsearch" value="${h(ui.lib.q)}" placeholder="${v==='expr'?'표현, 뜻, 곡명으로 찾기':'보관함에서 찾기: 곡명, 아티스트, 가사 일부'}" autocomplete="off"><button class="sclear" id="libClear" data-act="libClear" aria-label="검색어 지우기" ${ui.lib.q?'':'hidden'}>×</button></div>
-   <div class="libbar">${sortBar()}${v==='artist'||v==='expr'?'':selectBtn()}</div>`:''}
+   ${db.songs.length?`<label class="sr" for="libSearch">보관함에서 찾기</label><div class="sbox"><input class="input" id="libSearch" type="search" data-input="libsearch" value="${h(ui.lib.q)}" placeholder="${v==='expr'?'표현, 뜻, 곡명으로 찾기':v==='folder'?'폴더 이름으로 찾기':'보관함에서 찾기: 곡명, 아티스트, 가사 일부'}" autocomplete="off"><button class="sclear" id="libClear" data-act="libClear" aria-label="검색어 지우기" ${ui.lib.q?'':'hidden'}>×</button></div>
+   ${v==='folder'?'':`<div class="libbar">${sortBar()}${v==='artist'||v==='expr'?'':selectBtn()}</div>`}`:''}
    <div id="libBody" class="stack">${libraryBody()}</div></div>`;
 }
 function songLinks2(songs,titles){
@@ -1386,7 +1515,7 @@ function artistScreen(){
   const title=k?h(name):'아티스트 미입력';
   const head=`<div class="stack" style="gap:10px"><h2 class="h2">${title}</h2>
    <div class="row"><span class="caps" style="flex:1">곡 ${songs.length}개 · 분석 완료 ${ready.length}개</span>
-   <button class="btn sec sm" data-act="artistRename">${k?'이름 바꾸기':'아티스트 지정'}</button>${songs.length?'<button class="btn danger sm" data-act="artistDelete">폴더 삭제</button>':''}</div></div>`;
+   ${k?'<button class="btn sec sm" data-act="artistToFolder">폴더에 넣기</button>':''}<button class="btn sec sm" data-act="artistRename">${k?'이름 바꾸기':'아티스트 지정'}</button>${songs.length?'<button class="btn danger sm" data-act="artistDelete">폴더 삭제</button>':''}</div>${k&&db.folders.some(f=>f.artists.some(a=>a.key===k))?`<div class="infold"><span class="sub">들어 있는 내 폴더:</span>${foldersOf(f=>f.artists.some(a=>a.key===k))}</div>`:''}</div>`;
   const listHtml=`<div class="stack"><div class="libbar">${sortBar()}${songs.length?selectBtn():''}</div>${songList(sortSongs(songs),'<div class="empty">이 폴더에 곡이 없어요.</div>')}${selBar()}<button class="btn sec full" data-act="newSongFor" data-arg="${h(name)}">＋ ${k?'이 아티스트의 ':''}곡 등록</button></div>`;
   const note=!k?`<div class="notice">아티스트를 입력하지 않은 곡들이에요. "선택"으로 곡을 고른 뒤 "아티스트 바꾸기"를 누르면 가수 폴더로 옮길 수 있어요.</div>`:`<div class="stack"><h3 style="margin:0;font-size:15px">아티스트 노트</h3>${busyHtml(key,'아티스트 노트 작성 중')}${errHtml(key)}
    ${a?`<div class="card report"><div class="row" style="margin-bottom:8px"><span class="tag">${h(modelName(a.model))} · 곡 ${a.songCount}개 기준</span></div><h3>가사 세계</h3><p>${h(a.overview)}</p>
@@ -1437,15 +1566,17 @@ function render(keep){
   const s=ui.screen==='detail'?song():null;
   if(ui.screen==='detail'&&!s)ui.screen='home';
   $('app').className='app'+(wide?' wide':'');
-  const navOn=k=>ui.screen===k||((ui.screen==='detail'||ui.screen==='artist')&&ui.from===k);
+  if(ui.screen==='folder'&&!fById(ui.folderId)){ui.screen='library';ui.lib.view='folder'}
+  const navOn=k=>ui.screen===k||((ui.screen==='detail'||ui.screen==='artist'||ui.screen==='folder')&&ui.from===k);
   $('rail').innerHTML=`<div class="logo">가사<br>노트</div>${NAV.map(([k,t,i])=>`<button class="${navOn(k)?'on':''}" data-act="go" data-arg="${k}">${i}${t}</button>`).join('')}`;
-  const back=(ui.screen==='detail'||ui.screen==='artist')?`<button class="iconbtn" data-act="back" aria-label="뒤로">${ICON.back}</button>`:'';
+  const back=(ui.screen==='detail'||ui.screen==='artist'||ui.screen==='folder')?`<button class="iconbtn" data-act="back" aria-label="뒤로">${ICON.back}</button>`:'';
   $('top').innerHTML=s
     ?`${back}<h1>${wide?h(s.title):'가사 노트'}</h1><button class="chip" data-act="fav" aria-pressed="${!!s.fav}">${s.fav?'★':'☆'} 즐겨찾기</button><button class="chip" data-act="layout" data-arg="${db.settings.layout==='D'?'E':'D'}" aria-label="${LAYOUT_NAME[db.settings.layout==='D'?'E':'D']}로 바꾸기">${LAYOUT_NAME[db.settings.layout]}</button>${wide?`<button class="chip" data-act="go" data-arg="settings"><span class="dot"></span>${h(modelName(db.settings.model))}</button>`:''}<button class="iconbtn" data-act="songMenu" aria-label="곡 정보 수정·삭제" aria-expanded="${!!ui.songMenu}">${ICON.more}</button>`
-    :`${back}<h1 style="${back?'':'padding-left:8px'}">${ui.screen==='artist'?'아티스트':'가사 노트'}</h1><button class="chip" data-act="go" data-arg="settings"><span class="dot"></span>${h(modelName(db.settings.model))}</button>`;
+    :`${back}<h1 style="${back?'':'padding-left:8px'}">${ui.screen==='artist'?'아티스트':ui.screen==='folder'?'내 폴더':'가사 노트'}</h1><button class="chip" data-act="go" data-arg="settings"><span class="dot"></span>${h(modelName(db.settings.model))}</button>`;
   const split=wide&&s;
   c.className='content'+(split?' split'+(ui.pane!=='line'?' read':''):'');
-  c.innerHTML=s?(wide?detailWide(s):detailPhone(s)):({home,search,library,settings,artist:artistScreen}[ui.screen]||home)();
+  c.innerHTML=s?(wide?detailWide(s):detailPhone(s)):({home,search,library,settings,artist:artistScreen,folder:folderScreen}[ui.screen]||home)();
+  renderSheet();
   const showAsk=!wide&&s&&db.settings.layout==='E'&&ui.tab==='lyrics'&&s.analysis;
   $('bottom').innerHTML=wide?'':showAsk
     ?`<div class="ask"><label class="sr" for="askInput">이 구절에 대해 질문</label><input id="askInput" placeholder="이 구절 질문하기 · 질문 탭에 저장돼요" autocomplete="off"><button data-act="askFocus" aria-label="질문 보내기">${ICON.up}</button></div>`
@@ -1476,6 +1607,7 @@ function deleteSongs(ids){
 분석, 하이라이트, 메모, 질문·검증 기록이 함께 지워집니다. 곡이 하나도 남지 않는 아티스트의 노트도 지워져요.`))return false;
   snapshot();
   db.songs=db.songs.filter(x=>!ids.includes(x.id));
+  db.folders.forEach(f=>{f.songs=f.songs.filter(id=>!ids.includes(id))});
   ids.forEach(id=>{const pre=id+'-';[db.marks,db.notes].forEach(o=>Object.keys(o).forEach(k=>{if(k.startsWith(pre))delete o[k]}))});
   dropOrphanNotes();ui.lib.picked=[];ui.lib.select=false;save();
   toastUndo(n===1?'곡을 삭제했어요':`곡 ${n}개를 삭제했어요`);return true;
@@ -1514,9 +1646,42 @@ function applyLyrics(s,nr){
 }
 const act={
   go(a){ui.screen=a;ui.lib.select=false;ui.lib.picked=[];render()},
-  open(id){const s=db.songs.find(x=>x.id===id);if(!s)return;if(ui.screen!=='detail'&&ui.screen!=='artist')ui.from=ui.screen;ui.prev=ui.screen==='artist'?'artist':null;ui.songMenu=false;ui.mediaEdit=false;ui.linkEdit=null;ui.lineFix=null;ui.deepSub='interp';ui.rScroll={};ui.songId=id;ui.screen='detail';ui.tab='lyrics';ui.pane='line';ui.opened=null;ui.chatLine=null;ui.memoOpen=null;s.openedAt=Date.now();save();render()},
-  back(){if(ui.screen==='detail'&&ui.prev==='artist'&&(ui.artist===''||db.songs.some(x=>artistKey(x.artist)===artistKey(ui.artist)))){ui.screen='artist';ui.prev=null}else ui.screen=ui.from||'home';ui.lib.select=false;ui.lib.picked=[];render()},
-  artist(name){if(ui.screen!=='detail'&&ui.screen!=='artist')ui.from=ui.screen;ui.artist=name||'';ui.screen='artist';ui.lib.select=false;ui.lib.picked=[];render()},
+  open(id){const s=db.songs.find(x=>x.id===id);if(!s)return;if(ui.screen!=='detail'&&ui.screen!=='artist'&&ui.screen!=='folder')ui.from=ui.screen;ui.prev=ui.screen==='artist'?'artist':ui.screen==='folder'?'folder':null;ui.sheet=null;ui.songMenu=false;ui.mediaEdit=false;ui.linkEdit=null;ui.lineFix=null;ui.deepSub='interp';ui.rScroll={};ui.songId=id;ui.screen='detail';ui.tab='lyrics';ui.pane='line';ui.opened=null;ui.chatLine=null;ui.memoOpen=null;s.openedAt=Date.now();save();render()},
+  back(){ui.sheet=null;if(ui.screen==='folder'){const f=fById(ui.folderId);if(f&&fById(f.parent))ui.folderId=f.parent;else{ui.screen='library';ui.lib.view='folder'}}
+    else if(ui.screen==='detail'&&ui.prev==='artist'&&(ui.artist===''||db.songs.some(x=>artistKey(x.artist)===artistKey(ui.artist)))){ui.screen='artist';ui.prev=null}
+    else if(ui.screen==='detail'&&ui.prev==='folder'&&fById(ui.folderId)){ui.screen='folder';ui.prev=null}
+    else if(ui.screen==='artist'&&ui.artistFrom&&fById(ui.artistFrom)){ui.screen='folder';ui.folderId=ui.artistFrom;ui.artistFrom=null}
+    else ui.screen=ui.from||'home';ui.lib.select=false;ui.lib.picked=[];render()},
+  artist(name){ui.artistFrom=ui.screen==='folder'?ui.folderId:ui.screen==='artist'?ui.artistFrom:null;ui.sheet=null;if(ui.screen!=='detail'&&ui.screen!=='artist'&&ui.screen!=='folder')ui.from=ui.screen;ui.artist=name||'';ui.screen='artist';ui.lib.select=false;ui.lib.picked=[];render()},
+  folder(id){if(!fById(id))return;if(ui.screen!=='detail'&&ui.screen!=='artist'&&ui.screen!=='folder')ui.from=ui.screen;ui.folderId=id;ui.screen='folder';ui.sheet=null;ui.lib.select=false;ui.lib.picked=[];render()},
+  fRoot(){ui.screen='library';ui.lib.view='folder';ui.sheet=null;ui.lib.select=false;ui.lib.picked=[];render()},
+  fNew(pid){pid=pid||null;const v=fNamePrompt(pid?`'${fById(pid).name}' 안에 만들 폴더 이름을 입력하세요.`:'새 폴더 이름을 입력하세요. (예: Jpop)','',pid);if(v===null)return;fCreate(v,pid);save();render(true);toast(`'${v}' 폴더를 만들었어요`)},
+  fRename(){const f=fById(ui.folderId);if(!f)return;const v=fNamePrompt('폴더의 새 이름을 입력하세요.',f.name,f.parent,f.id);if(v===null||v===f.name)return;snapshot();f.name=v;save();render(true);toastUndo('이름을 바꿨어요')},
+  fMoveSelf(){if(!fById(ui.folderId))return;ui.sheet={kind:'dest',op:'moveFolder',id:ui.folderId};renderSheet()},
+  fDelete(){const f=fById(ui.folderId);if(!f)return;const d=fDesc(f.id);
+    if(!confirm(`'${f.name}' 폴더를 삭제할까요?${d.length?`\n안에 있는 하위 폴더 ${d.length}개도 함께 지워져요.`:''}\n곡은 지워지지 않아요. 가수별·전체 곡에서 그대로 볼 수 있어요.`))return;
+    snapshot();const del=new Set([f.id,...d]);db.folders=db.folders.filter(x=>!del.has(x.id));save();
+    if(fById(f.parent))ui.folderId=f.parent;else{ui.screen='library';ui.lib.view='folder'}render();toastUndo('폴더를 삭제했어요')},
+  fAddItems(){if(!fById(ui.folderId))return;ui.sheet={kind:'items',folder:ui.folderId,tab:'song',q:'',songs:[],artists:[]};renderSheet()},
+  fArtistOut(key){const f=fById(ui.folderId);if(!f)return;snapshot();f.artists=f.artists.filter(a=>a.key!==key);save();render(true);toastUndo('폴더에서 뺐어요. 곡은 그대로 있어요')},
+  pickedToFolder(){if(!ui.lib.picked.length)return;ui.sheet={kind:'dest',op:'addSongs',ids:[...ui.lib.picked]};renderSheet()},
+  pickedMoveFolder(){if(!ui.lib.picked.length)return;ui.sheet={kind:'dest',op:'moveSongs',ids:[...ui.lib.picked],from:ui.folderId};renderSheet()},
+  pickedOut(){const f=fById(ui.folderId),ids=[...ui.lib.picked];if(!f||!ids.length)return;snapshot();f.songs=f.songs.filter(id=>!ids.includes(id));ui.lib.select=false;ui.lib.picked=[];save();render(true);
+    const viaA=ids.filter(id=>{const x=db.songs.find(y=>y.id===id);return x&&f.artists.some(a=>a.key===artistKey(x.artist))}).length;
+    toastUndo(`${ids.length}곡을 폴더에서 뺐어요${viaA?` (가수로 넣은 곡 ${viaA}개는 가수 칸에 계속 보여요)`:''}`)},
+  artistToFolder(){const k=artistKey(ui.artist);if(!k)return;ui.sheet={kind:'dest',op:'addArtist',key:k,name:canonicalArtist(ui.artist,[])||ui.artist};renderSheet()},
+  songToFolder(){if(!song())return;ui.sheet={kind:'dest',op:'addSongs',ids:[ui.songId]};renderSheet()},
+  sheetClose(){ui.sheet=null;renderSheet()},
+  sheetStop(){},
+  sheetTab(t){if(!ui.sheet)return;ui.sheet.tab=t;ui.sheet.q='';renderSheet()},
+  sheetToggle(arg){const S=ui.sheet;if(!S)return;const t=arg.slice(0,1),v=arg.slice(2),arr=t==='s'?S.songs:S.artists,i=arr.indexOf(v);if(i>=0)arr.splice(i,1);else arr.push(v);
+    const y=document.querySelector('#sheet .sb');const sy=y?y.scrollTop:0;renderSheet();const y2=document.querySelector('#sheet .sb');if(y2)y2.scrollTop=sy},
+  sheetAdd(){const S=ui.sheet,f=S&&fById(S.folder);if(!f)return;snapshot();
+    const ns=S.songs.filter(id=>!f.songs.includes(id));f.songs.push(...ns);
+    let na=0;S.artists.forEach(k=>{if(!f.artists.some(a=>a.key===k)){const g=db.songs.find(x=>artistKey(x.artist)===k);f.artists.push({key:k,name:g?g.artist:k});na++}});
+    ui.sheet=null;save();render(true);toastUndo(`${[ns.length?`곡 ${ns.length}개`:'',na?`가수 ${na}명`:''].filter(Boolean).join(', ')}을(를) 넣었어요`)},
+  sheetPick(id){applyDest(id||'')},
+  sheetNewPick(){const S=ui.sheet;if(!S)return;const v=fNamePrompt('새 폴더 이름을 입력하세요. 만든 뒤 바로 넣어요.','',null);if(v===null)return;const f=fCreate(v,null);applyDest(f.id)},
   libView(v){if(v==='expr'&&ui.lib.sort==='added')ui.lib.sort='recent';ui.lib.view=v;ui.lib.select=false;ui.lib.picked=[];render()},
   libSort(k){ui.lib.sort=k;render(true)},
   libSelect(){ui.lib.select=!ui.lib.select;ui.lib.picked=[];render(true)},
@@ -1571,6 +1736,8 @@ const act={
     if(merge&&!confirm(`이미 있는 '${canonicalArtist(v,ids)}' 폴더와 합칠까요?${db.artists[nk]&&db.artists[k]?'\n아티스트 노트는 합쳐지는 쪽의 것을 남깁니다.':''}`))return;
     let fin;
     if(nk===k){snapshot();fin=v.trim();db.songs.forEach(x=>{if(ids.includes(x.id))x.artist=fin});save()}else fin=moveSongs(ids,v);
+    db.folders.forEach(f=>{const a=f.artists.find(x=>x.key===k);if(!a)return;
+      if(!nk||(nk!==k&&f.artists.some(x=>x.key===nk)))f.artists=f.artists.filter(x=>x.key!==k);else{a.key=nk;a.name=fin}});save();
     ui.artist=fin;render(true);toastUndo(merge?`'${fin}' 폴더로 합쳤어요`:'이름을 바꿨어요')},
   artistDelete(){const k=artistKey(ui.artist),ids=db.songs.filter(x=>artistKey(x.artist)===k).map(x=>x.id);if(deleteSongs(ids)){ui.screen='library';render()}},
   artistNote(name){artistNote(name)},
@@ -1667,7 +1834,7 @@ const act={
     try{localStorage.setItem(KEY_STORE,v)}catch(e){toast('키를 저장하지 못했습니다.');return}render(true);toast('키를 이 기기에 저장했어요')},
   delKey(){if(confirm('이 기기에서 API 키를 삭제할까요?')){localStorage.removeItem(KEY_STORE);render(true);toast('키를 삭제했어요')}},
   async exportData(){
-    const data={app:'lyric-note',version:1,exportedAt:new Date().toISOString(),songs:db.songs,marks:db.marks,notes:db.notes,artists:db.artists,exprs:db.exprs};
+    const data={app:'lyric-note',version:1,exportedAt:new Date().toISOString(),songs:db.songs,marks:db.marks,notes:db.notes,artists:db.artists,exprs:db.exprs,folders:db.folders};
     const json=JSON.stringify(data),d=new Date(),p=n=>String(n).padStart(2,'0');
     const name=`lyric-note-backup-${d.getFullYear()}${p(d.getMonth()+1)}${p(d.getDate())}-${p(d.getHours())}${p(d.getMinutes())}.json`;
     let where='',fail=false;
@@ -1697,7 +1864,7 @@ const act={
   },
   async clearBackupDir(){try{await dirSet(null)}catch(err){}ui.backupDir=null;render(true);toast('백업 위치를 다운로드 폴더로 되돌렸어요')},
   importPick(){$('importFile').click()},
-  wipe(){if(confirm('등록한 곡, 분석, 하이라이트, 메모, 아티스트 노트, 표현 보관함을 모두 지울까요? 되돌릴 수 없습니다.')){db={lastExport:db.lastExport,songs:[],marks:{},notes:{},artists:{},exprs:[],settings:db.settings};save();render();toast('모두 지웠어요')}}
+  wipe(){if(confirm('등록한 곡, 분석, 하이라이트, 메모, 아티스트 노트, 표현 보관함을 모두 지울까요? 되돌릴 수 없습니다.')){db={lastExport:db.lastExport,songs:[],marks:{},notes:{},artists:{},exprs:[],folders:[],settings:db.settings};save();render();toast('모두 지웠어요')}}
 };
 document.addEventListener('click',e=>{
   const el=e.target.closest('[data-act]');if(!el||el.disabled)return;
@@ -1707,6 +1874,7 @@ document.addEventListener('keydown',e=>{
   const el=e.target.closest&&e.target.closest('[role="button"][data-act]');
   if(el&&(e.key==='Enter'||e.key===' ')){e.preventDefault();act[el.dataset.act](el.dataset.arg)}
   if(e.target.id==='askInput'&&e.key==='Enter'){e.preventDefault();act.askFocus()}
+  if(e.key==='Escape'&&ui.sheet){ui.sheet=null;renderSheet()}
 });
 document.addEventListener('focusin',e=>{
   if(e.target.closest&&e.target.closest('.asug'))return;
@@ -1716,6 +1884,7 @@ document.addEventListener('focusin',e=>{
 document.addEventListener('input',e=>{
   if(e.target.dataset&&e.target.dataset.sug)sugUpdate(e.target);
   if(e.target.dataset&&e.target.dataset.input==='search'){ui.search=e.target.value;$('results').innerHTML=searchResults()}
+  if(e.target.dataset&&e.target.dataset.input==='sheetq'&&ui.sheet){ui.sheet.q=e.target.value;const l=$('sheetList');if(l)l.innerHTML=sheetList()}
   if(e.target.dataset&&e.target.dataset.input==='libsearch'){ui.lib.q=e.target.value;$('libClear').hidden=!ui.lib.q;ui.lib.picked=ui.lib.picked.filter(id=>db.songs.some(x=>x.id===id&&libMatch(x)));$('libBody').innerHTML=libraryBody()}
 });
 document.addEventListener('change',async e=>{
@@ -1732,11 +1901,12 @@ document.addEventListener('change',async e=>{
   d.songs.forEach(x=>{const i=db.songs.findIndex(y=>y.id===x.id);if(i>=0)db.songs[i]=x;else db.songs.push(x)});
   Object.assign(db.marks,plain(d.marks));Object.assign(db.notes,plain(d.notes));Object.assign(db.artists,plain(d.artists));
   (Array.isArray(d.exprs)?d.exprs:[]).filter(x=>x&&typeof x.id==='string'&&typeof x.expr==='string').forEach(x=>{const i=db.exprs.findIndex(y=>y.id===x.id);if(i>=0)db.exprs[i]=x;else db.exprs.push(x)});
+  (Array.isArray(d.folders)?d.folders:[]).filter(okFolder).map(normF).forEach(x=>{const i=db.folders.findIndex(y=>y.id===x.id);if(i>=0)db.folders[i]=x;else db.folders.push(x)});fixFolders();
   try{localStorage.setItem(DATA_STORE,JSON.stringify(db))}catch(err){db=JSON.parse(backup);toast('기기 저장 공간이 부족해 가져오지 못했습니다.');render(true);return}
   render(true);toast(`곡 ${d.songs.length}개를 가져왔어요`);
 });
 wideMQ.addEventListener('change',()=>render(true));
-window.addEventListener('storage',e=>{if(e.key===DATA_STORE){db=load();render(true)}});
+window.addEventListener('storage',e=>{if(e.key===DATA_STORE){db=load();fixFolders();render(true)}});
 render();
 if(FS_OK)dirGet().then(d=>{if(d){ui.backupDir=d.name;if(ui.screen==='settings')render(true)}});
 if(navigator.storage&&navigator.storage.persist)navigator.storage.persisted().then(p=>p||navigator.storage.persist()).catch(()=>{});
