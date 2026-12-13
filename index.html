@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-OPG0KPoerrufifR6fXl5KBFjKxOCESZh3TnDK4vloYI='; style-src 'unsafe-inline'; connect-src https://api.anthropic.com; frame-src https://www.youtube.com https://open.spotify.com; img-src 'self' data:; manifest-src 'self'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-SJ2fh76HM5cRIj/zyAwQRNIOU36J8hxN41jSZcCw/zo='; style-src 'unsafe-inline'; connect-src https://api.anthropic.com; frame-src https://www.youtube.com https://open.spotify.com; img-src 'self' data:; manifest-src 'self'; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
 <meta name="theme-color" content="#0D1018">
 <meta name="mobile-web-app-capable" content="yes">
@@ -90,6 +90,7 @@ textarea.input{min-height:180px;resize:vertical;line-height:1.6}
 .crumbs .cur{padding:0 6px;color:var(--text);font-weight:800}
 .fsec{margin:6px 0 2px;font-size:13px;font-weight:800;color:var(--soft);letter-spacing:.2px}.fsec .sub{font-size:12px;font-weight:500;margin-left:6px}
 .fact{gap:8px}
+.lhit{color:var(--accent);font-weight:700}
 .achip{display:inline-flex;align-items:center;gap:2px;padding:0 0 0 10px;border-radius:999px;background:var(--card2);border:1px solid var(--line);font-size:13px;font-weight:700;min-height:32px}.achip button{min-width:32px;min-height:32px;border-radius:999px;color:var(--muted);font-size:16px}.infold{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
 .sheetbg{position:fixed;inset:0;z-index:30;background:rgba(5,8,15,.62);display:flex;align-items:flex-end;justify-content:center}
 .sheet{width:100%;max-width:560px;max-height:82vh;max-height:82dvh;display:flex;flex-direction:column;background:var(--card);border:1px solid var(--line);border-radius:18px 18px 0 0;box-shadow:0 -10px 40px rgba(0,0,0,.5)}
@@ -369,29 +370,47 @@ const sugNorm=t=>String(t||'').normalize('NFKC').toLowerCase().replace(/[\s・·
 const PH_I='KKNTTLMPPSS SSSKTPP',PH_F=' KKKNNNTLLLLLLLLMPPTTNTTKTP ';
 const PH_J={'ㄱ':'K','ㄲ':'K','ㄳ':'K','ㄴ':'N','ㄵ':'N','ㄶ':'N','ㄷ':'T','ㄸ':'T','ㄹ':'L','ㄺ':'L','ㄻ':'L','ㄼ':'L','ㄽ':'L','ㄾ':'L','ㄿ':'L','ㅀ':'L','ㅁ':'M','ㅂ':'P','ㅃ':'P','ㅄ':'P','ㅅ':'S','ㅆ':'S','ㅈ':'S','ㅉ':'S','ㅊ':'S','ㅋ':'K','ㅌ':'T','ㅍ':'P','ㅎ':'P'};
 const PH_K={};[['かきくけこがぎぐげご','K'],['さしすせそざじずぜぞちつぢづ','S'],['たてとだでど','T'],['なにぬねのん','N'],['はひふへほばびぶべぼぱぴぷぺぽゔ','P'],['まみむめも','M'],['らりるれろ','L']].forEach(([c,v])=>[...c].forEach(x=>PH_K[x]=v));
-function phLat(t){
+Object.keys(PH_J).forEach(k=>{PH_J[k.normalize('NFKC')]=PH_J[k]});
+const PH_V=new Set([...'あいうえおやゆよわをぁぃぅぇぉゃゅょゎ']);
+function phLat(t,first){
   t=' '+t.toLowerCase()+' ';
+  const lead=first&&/^\s*[aeiouyw]/.test(t)?'V':'';
   t=t.replace(/ph/g,'f').replace(/tch/g,'s').replace(/sh|ch/g,'s').replace(/th/g,'t').replace(/ts|tz/g,'s').replace(/ck/g,'k').replace(/qu/g,'k').replace(/x/g,'ks').replace(/gh/g,'').replace(/c(?=[eiy])/g,'s').replace(/ng(?=[^a-z])/g,'n').replace(/r(?![aeiouy])/g,'');
-  let o='';for(const c of t)o+=/[kgcq]/.test(c)?'K':/[td]/.test(c)?'T':/[pbfvh]/.test(c)?'P':/[szj]/.test(c)?'S':c==='n'?'N':c==='m'?'M':/[lr]/.test(c)?'L':'';return o;
+  let o=lead;for(const c of t)o+=/[kgcq]/.test(c)?'K':/[td]/.test(c)?'T':/[pbfvh]/.test(c)?'P':/[szj]/.test(c)?'S':c==='n'?'N':c==='m'?'M':/[lr]/.test(c)?'L':'';return o;
 }
+/* 첫소리가 모음(우, 에, あ, a…)이면 맨 앞에 V를 붙여, 모음으로 시작하는 이름끼리만 앞부분이 맞게 함 */
 function phon(t){
-  t=String(t||'').normalize('NFKC').replace(/[\u30a1-\u30f6]/g,c=>String.fromCharCode(c.charCodeAt(0)-0x60));
-  let o='',lat='';const flush=()=>{if(lat){o+=phLat(lat);lat=''}};
+  t=String(t||'').normalize('NFKC').replace(/[ァ-ヶ]/g,c=>String.fromCharCode(c.charCodeAt(0)-0x60));
+  let o='',lat='',first=true;const flush=()=>{if(lat.trim()){o+=phLat(lat,first);first=false}lat=''};
   for(const c of t){const cp=c.codePointAt(0);
     if(/[a-zA-Z]/.test(c)){lat+=c;continue}
-    if(/[\s'’.\-&]/.test(c)){lat+=' ';continue}
+    if(/[\s'’.\-&・]/.test(c)){lat+=' ';continue}
     flush();
-    if(cp>=0xAC00&&cp<=0xD7A3){const i=cp-0xAC00;o+=PH_I[Math.floor(i/588)].trim()+PH_F[i%28].trim()}
-    else if(PH_J[c])o+=PH_J[c];else if(PH_K[c])o+=PH_K[c];}
+    if(cp>=0xAC00&&cp<=0xD7A3){const i=cp-0xAC00,ini=Math.floor(i/588);o+=(first&&ini===11?'V':PH_I[ini].trim())+PH_F[i%28].trim();first=false}
+    else if(cp>=0x1100&&cp<=0x11FF||cp>=0x3131&&cp<=0x318E){if(PH_J[c])o+=PH_J[c];else if(first&&(c==='ᄋ'||c==='ㅇ'||cp>=0x1161&&cp<=0x1175||cp>=0x314F&&cp<=0x3163))o+='V';first=false}
+    else if(PH_K[c]){o+=PH_K[c];first=false}
+    else if(PH_V.has(c)){if(first)o+='V';first=false}
+    else if(/[぀-ヿ一-鿿]/.test(c))first=false;}
   flush();return o.replace(/(.)\1+/g,'$1').replace(/TS/g,'S').replace(/(.)\1+/g,'$1');
 }
+/* 한 글자 모음(우, 요, 에…)만 입력했을 때는 이름의 첫 모음 글자도 맞춰 봄(우 → Uru, 요 → YOASOBI) */
+const V_OK=['a','ae','ya','y','oaue','ea','y','y','o','w','w','wo','yo','uo','w','w','w','yu','ue','u','iey'];
+function qVowel(q){const c=String(q).trim()[0]||'',cp=c.codePointAt(0)||0;if(cp>=0xAC00&&cp<=0xD7A3)return V_OK[Math.floor(((cp-0xAC00)%588)/28)];const j='ㅏㅐㅑㅒㅓㅔㅕㅖㅗㅘㅙㅚㅛㅜㅝㅞㅟㅠㅡㅢㅣ'.indexOf(c);return j>=0?V_OK[j]:null}
+const KV={'あ':'a','い':'i','う':'u','え':'e','お':'o','や':'y','ゆ':'y','よ':'y','わ':'w','を':'w'};
+function nVowel(n){const c=(String(n).normalize('NFKC').trim().toLowerCase().replace(/[\u30a1-\u30f6]/g,x=>String.fromCharCode(x.charCodeAt(0)-0x60)))[0]||'';return /[a-z]/.test(c)?c:KV[c]||''}
 const scriptOf=t=>/[\uAC00-\uD7A3\u3131-\u318E]/.test(t)?'h':/[\u3041-\u30ff]/.test(t)?'j':/[a-zA-Z]/.test(t)?'l':'o';
-/* 이름(과 직접 넣은 다른 이름)이 검색어에 맞는지: 0 앞부분, 1 중간, 2 다른 이름·발음 일치, 3 발음 앞부분, 4 발음 중간, -1 아님 */
+/* 이름(과 직접 넣은 다른 이름)이 검색어에 맞는지: 0 앞부분, 1 중간, 2 다른 이름·발음 일치, 3 발음 앞부분(한 글자부터), 4 발음 중간(두 소리 이상), -1 아님 */
 function artistHit(name,q){
   const nq=sugNorm(q);if(!nq||!String(name||'').trim())return -1;
   const names=[name,...((db.aliases||{})[artistKey(name)]||[])],pq=phon(q),sq=scriptOf(q);let best=-1;
   names.forEach((n,i)=>{const j=sugNorm(n).indexOf(nq);let r=j===0?0:j>0?1:-1;if(r>=0&&i>0)r=2;
-    if(r<0&&pq&&scriptOf(n)!==sq){const pn=phon(n);if(pn===pq)r=2;else if(pq.length>=2){const k=pn.indexOf(pq);if(k>=0)r=k===0?3:4}}
+    if(r<0&&pq&&scriptOf(n)!==sq){
+      const words=[n,...String(n).split(/[\s・·]+/).slice(1)].filter(Boolean);
+      for(const [wi,w] of words.entries()){const pw=phon(w);
+        if(pq==='V'){const vs=qVowel(q);if(pw[0]==='V'&&(!vs||vs.includes(nVowel(w)))){r=wi?4:3;break}continue}
+        if(!wi&&pw===pq){r=2;break}
+        if(pw.startsWith(pq)){r=wi?4:3;break}}
+      if(r<0){const p2=pq.replace(/^V/,'');if(p2.length>=3&&phon(n).includes(p2))r=4}}
     if(r>=0&&(best<0||r<best))best=r});
   return best;
 }
@@ -898,9 +917,15 @@ const langOf=s=>s&&s.lang==='en'?'en':'ja';
 function origHtml(s,l){const inner=rubyHtml(l);return `<p class="orig" lang="${langOf(s)}">${db.marks[l.id]?`<span class="mark">${inner}</span>`:inner}</p>`}
 const pronHtml=l=>db.settings.pron&&l.pronunciation?`<p class="pron">${h(l.pronunciation)}</p>`:'';
 function lineText(s,l){const m=db.settings.mode;return `${m!=='tr'?origHtml(s,l)+pronHtml(l):''}${m!=='orig'?`<p class="tr">${h(l.translation)}</p>`:''}`}
+/* 검색어가 제목·가수가 아니라 가사에만 있어서 나온 곡이면 그 이유를 표시 */
+function lyricHit(s){
+  const q=(ui.screen==='search'?ui.search:ui.screen==='library'&&ui.lib.view!=='folder'?ui.lib.q:'').trim().toLowerCase();
+  if(!q||String(s.title).toLowerCase().includes(q)||String(s.artist||'').toLowerCase().includes(q)||artistHit(s.artist,q)>=0)return '';
+  return String(s.raw||'').toLowerCase().includes(q)?' · <span class="lhit">가사에 있음</span>':'';
+}
 function songRow(s){
   const sel=ui.lib.select&&(ui.screen==='library'||ui.screen==='artist'||ui.screen==='folder'),on=sel&&ui.lib.picked.includes(s.id);
-  return `<button class="song${on?' picked':''}" data-act="${sel?'pick':'open'}" data-arg="${h(s.id)}"${sel?` aria-pressed="${on}"`:''}>${sel?`<span class="chk${on?' on':''}">${on?ICON.check:''}</span>`:''}<span class="cover">${ICON.note}</span><span style="min-width:0;flex:1"><span class="t">${h(s.title)}${s.fav?'<span class="favmark" aria-label="즐겨찾기">★</span>':''}</span><span class="m">${h(s.artist||'아티스트 미입력')}${s.lang?` · ${s.lang==='ja'?'일본어':s.lang==='en'?'영어':'기타'}`:''}${s.analysis?'':' · 분석 전'}</span></span>${sel?'':'<span aria-hidden="true" style="color:var(--muted2)">›</span>'}</button>`;
+  return `<button class="song${on?' picked':''}" data-act="${sel?'pick':'open'}" data-arg="${h(s.id)}"${sel?` aria-pressed="${on}"`:''}>${sel?`<span class="chk${on?' on':''}">${on?ICON.check:''}</span>`:''}<span class="cover">${ICON.note}</span><span style="min-width:0;flex:1"><span class="t">${h(s.title)}${s.fav?'<span class="favmark" aria-label="즐겨찾기">★</span>':''}</span><span class="m">${h(s.artist||'아티스트 미입력')}${s.lang?` · ${s.lang==='ja'?'일본어':s.lang==='en'?'영어':'기타'}`:''}${s.analysis?'':' · 분석 전'}${lyricHit(s)}</span></span>${sel?'':'<span aria-hidden="true" style="color:var(--muted2)">›</span>'}</button>`;
 }
 function busyHtml(key,label){
   if(!ui.busy[key])return '';
