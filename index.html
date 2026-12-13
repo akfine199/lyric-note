@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-SJ2fh76HM5cRIj/zyAwQRNIOU36J8hxN41jSZcCw/zo='; style-src 'unsafe-inline'; connect-src https://api.anthropic.com; frame-src https://www.youtube.com https://open.spotify.com; img-src 'self' data:; manifest-src 'self'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-fLUuXqtNp0P+FQb+SO2RIQdLwfiIob7DU+vGBN+wY5A='; style-src 'unsafe-inline'; connect-src https://api.anthropic.com; frame-src https://www.youtube.com https://open.spotify.com; img-src 'self' data:; manifest-src 'self'; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
 <meta name="theme-color" content="#0D1018">
 <meta name="mobile-web-app-capable" content="yes">
@@ -1433,7 +1433,6 @@ const libMatch=x=>{const q=ui.lib.q.trim().toLowerCase();return !q||[x.title,x.a
 function avStyle(n){let x=0;for(const c of String(n))x=(x*31+c.codePointAt(0))%360;return `background:hsl(${x} 32% 24%);color:hsl(${x} 70% 86%)`}
 function libraryBody(){
   const v=ui.lib.view,q=ui.lib.q.trim(),favs=db.songs.filter(x=>x.fav);
-  const groups=artistGroups().map(g=>q?Object.assign({},g,{songs:g.songs.filter(libMatch)}):g).filter(g=>g.songs.length);
   const noHit=`<div class="empty"><strong>"${h(q)}"에 맞는 곡이 없어요</strong>곡명, 아티스트, 가사 일부로 찾을 수 있어요.</div>`;
   let body;
   if(v==='expr')return exprBody(q);
@@ -1441,8 +1440,17 @@ function libraryBody(){
   if(!db.songs.length)body='<div class="empty"><strong>등록한 곡이 없어요</strong>"찾기·등록"에서 가사를 붙여넣어 첫 곡을 등록해 보세요.</div>';
   else if(v==='artist'){
     ui.lib.visible=[];
-    body=groups.length?`${q?`<p class="sub">찾은 곡이 있는 아티스트 ${groups.length}명 · 폴더를 열면 전체 곡이 보여요</p>`:''}<div class="folders">${groups.map(g=>{const ready=g.songs.filter(x=>x.analysis).length,note=g.key&&db.artists[g.key];
-      return `<button class="folder" data-act="artist" data-arg="${h(g.name)}"><span class="av${g.key?'':' none'}" style="${g.key?avStyle(g.name):''}" aria-hidden="true">${g.key?h([...g.name.trim()][0].toUpperCase()):'?'}</span><span style="min-width:0;width:100%"><span class="n">${g.key?h(g.name):'아티스트 미입력'}</span><span class="c">${q?'찾은 곡':'곡'} ${g.songs.length}${!q&&ready<g.songs.length?` · 분석 ${ready}`:''}</span></span>${note?'<span class="tag">아티스트 노트</span>':''}</button>`}).join('')}</div>`:noHit;
+    const card=(g,label)=>{const ready=g.songs.filter(x=>x.analysis).length,note=g.key&&db.artists[g.key];
+      return `<button class="folder" data-act="artist" data-arg="${h(g.name)}"><span class="av${g.key?'':' none'}" style="${g.key?avStyle(g.name):''}" aria-hidden="true">${g.key?h([...g.name.trim()][0].toUpperCase()):'?'}</span><span style="min-width:0;width:100%"><span class="n">${g.key?h(g.name):'아티스트 미입력'}</span><span class="c">${label||`곡 ${g.songs.length}${ready<g.songs.length?` · 분석 ${ready}`:''}`}</span></span>${note?'<span class="tag">아티스트 노트</span>':''}</button>`};
+    if(!q)body=`<div class="folders">${artistGroups().map(g=>card(g)).join('')}</div>`;
+    else{
+      /* 이름(발음·다른 이름 포함)이 맞는 가수를 먼저, 곡 제목·가사에만 검색어가 있는 가수는 따로 */
+      const all=artistGroups(),byName=all.map(g=>({g,r:g.key?artistHit(g.name,q):-1})).filter(x=>x.r>=0).sort((a,b)=>a.r-b.r).map(x=>x.g);
+      const ql=q.toLowerCase(),other=all.filter(g=>!byName.includes(g)).map(g=>({g,hits:g.songs.filter(x=>[x.title,x.raw].join(' ').toLowerCase().includes(ql))})).filter(x=>x.hits.length);
+      body=(byName.length?`<p class="sub">이름이 맞는 가수 ${byName.length}명</p><div class="folders">${byName.map(g=>card(g)).join('')}</div>`:'')
+        +(other.length?`<p class="sub" style="margin-top:${byName.length?'8px':'0'}">곡 제목·가사에 "${h(q)}"이(가) 있는 가수 ${other.length}명</p><div class="folders">${other.map(({g,hits})=>card(g,`제목·가사에서 찾은 곡 ${hits.length}`)).join('')}</div>`:'')
+        ||noHit;
+    }
   }else{
     const list=sortSongs((v==='fav'?favs:db.songs).filter(libMatch));
     body=songList(list,q?noHit:v==='fav'?'<div class="empty"><strong>즐겨찾기한 곡이 없어요</strong>곡 화면 위쪽의 "☆ 즐겨찾기"를 누르거나, 여기서 "선택"으로 여러 곡을 한 번에 추가하세요.</div>':'');
