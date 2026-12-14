@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-YY6Q8MHs7TsZHWxHg5+ZnlXGx012qhMJTMO5CXrYS40='; style-src 'unsafe-inline'; connect-src https://api.anthropic.com https://www.googleapis.com; frame-src https://www.youtube.com https://open.spotify.com; img-src 'self' data: https://i.ytimg.com; manifest-src 'self'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-qjF4QcM5wlu/CfeqlH9kUCUiDeyVE7aF2deSlDmhiyU='; style-src 'unsafe-inline'; connect-src https://api.anthropic.com https://www.googleapis.com; frame-src https://www.youtube.com https://open.spotify.com; img-src 'self' data: https://i.ytimg.com; manifest-src 'self'; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
 <meta name="theme-color" content="#0D1018">
 <meta name="mobile-web-app-capable" content="yes">
@@ -232,6 +232,7 @@ rt{font-size:.55em;color:var(--muted2);font-weight:400;letter-spacing:0}
 .eline .ltags{opacity:.8}
 .ltags{display:flex;gap:6px;flex-wrap:wrap}
 .lklist{display:grid;gap:6px;margin-top:4px}
+.lkline{min-height:40px;padding:0 2px;border-radius:8px}.lkline .lkt{font-size:12px;font-weight:700;color:var(--muted)}
 .lkrow{display:flex;flex-wrap:wrap;gap:4px 8px;align-items:baseline;width:100%;text-align:left;padding:9px 12px;border:1px solid var(--line);border-radius:10px;background:var(--card2);min-height:44px}
 .lkno{font-weight:800;color:var(--accent);white-space:nowrap}
 .lkk{font-size:12px;font-weight:700;color:#8FD3C1;border:1px solid #3C6B60;border-radius:6px;padding:0 6px;white-space:nowrap}
@@ -1077,7 +1078,8 @@ function linkPairs(s){
 }
 function linksHtml(s,l){
   const ps=linkPairs(s).filter(p=>p.a===l.id||p.b===l.id);if(!ps.length)return '';
-  return `<div><div class="lbl">연결된 구절</div><div class="lklist">${ps.map(p=>{const o=p.a===l.id?p.b:p.a,n=p.a===l.id?p.nb:p.na;return `<button class="lkrow" data-act="goLine" data-arg="${h(o)}"><span class="lkno">${n}번 ›</span><span class="lkk">${h(p.kind)}</span><span class="lkw">${h(p.why)}</span></button>`}).join('')}</div></div>`;
+  const open=!!(ui.lkOpen&&ui.lkOpen[l.id]);
+  return `<div><button class="lkhead lkline" data-act="lkLine" data-arg="${h(l.id)}" aria-expanded="${open}"><span class="lbl" style="margin:0">연결된 구절 · ${ps.length}개</span><span class="lkt">${open?'접기 ▴':'펼치기 ▾'}</span></button>${open?`<div class="lklist">${ps.map(p=>{const o=p.a===l.id?p.b:p.a,n=p.a===l.id?p.nb:p.na;return `<button class="lkrow" data-act="goLine" data-arg="${h(o)}"><span class="lkno">${n}번 ›</span><span class="lkk">${h(p.kind)}</span><span class="lkw">${h(p.why)}</span></button>`}).join('')}</div>`:''}</div>`;
 }
 function linkSummary(s){
   if(!s.analysis)return '';
@@ -2240,6 +2242,7 @@ const act={
     else{ui.opened=ui.opened===id?null:id;render(true)}
   },
   lkSum(){ui.lkSum=!ui.lkSum;render(true)},
+  lkLine(id){ui.lkOpen=ui.lkOpen||{};ui.lkOpen[id]=!ui.lkOpen[id];render(true)},
   goLine(id){const s=song();if(!s||!allLines(s).some(l=>l.id===id))return;
     if(db.settings.layout==='E'){act.focus(id);return}
     if(isWide())act.line(id);else{ui.opened=id;ui.memoOpen=null;render(true)}
