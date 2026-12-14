@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-0rniEnAwzK1zXD3bCk662iR68UCPAGoPMIB5kYiwCYQ='; style-src 'unsafe-inline'; connect-src https://api.anthropic.com https://www.googleapis.com; frame-src https://www.youtube.com https://open.spotify.com; img-src 'self' data: https://i.ytimg.com; manifest-src 'self'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-D9fTttbBjpPBXdCnPxY7wQ67+1f1NEhSMuqvSP5dvhY='; style-src 'unsafe-inline'; connect-src https://api.anthropic.com https://www.googleapis.com; frame-src https://www.youtube.com https://open.spotify.com; img-src 'self' data: https://i.ytimg.com; manifest-src 'self'; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
 <meta name="theme-color" content="#0D1018">
 <meta name="mobile-web-app-capable" content="yes">
@@ -2238,7 +2238,7 @@ const act={
     const n=[...new Set(v.split(/[,，、]/).map(x=>x.trim().slice(0,40)).filter(Boolean))].slice(0,8);if(!n.length)return;const ob=st&&st.base;s.ytNames=n;save();
     if(st&&ob&&st.q.startsWith(ob)){const nb=ytBase(s);st.q=nb+st.q.slice(ob.length);st.base=nb}if(st)st.items.forEach(x=>{x.off=!isRel(s,x)});renderSheet()},
   ytFOpen(){if(!ui.yts)return;ui.yts.fOpen=!ui.yts.fOpen;renderSheet()},
-  ytF(arg){const [k,v]=String(arg).split(':'),f=ytf();if(k==='noShorts'||k==='embed')f[k]=v==='1';else if(YTF_OPTS[k]&&YTF_OPTS[k].some(o=>o[0]===v))f[k]=v;else return;
+  ytF(arg){const [k,v]=String(arg).split(':'),f=ytf();if(k==='noShorts'||k==='embed'||k==='onlyRel')f[k]=v==='1';else if(YTF_OPTS[k]&&YTF_OPTS[k].some(o=>o[0]===v))f[k]=v;else return;
     db.settings.ytf=f;save();const el=$('ytQ');if(el&&ui.yts)ui.yts.q=el.value;if(ui.yts&&ui.yts.searched)ui.yts.dirty=true;renderSheet()},
   ytFReset(){db.settings.ytf=Object.assign({},YTF_DEF);save();const el=$('ytQ');if(el&&ui.yts)ui.yts.q=el.value;if(ui.yts&&ui.yts.searched)ui.yts.dirty=true;renderSheet()},
   ytPreview(id){const s=song(),st=ui.yts,x=st&&st.items.find(y=>y.id===id);if(!s||!x)return;openDock(s,{kind:'yt',mid:id,label:x.title});renderSheet()},
