@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-olevpuz9w8thG86LQXs992ISNCKIj4/PKX4M97acuhs='; style-src 'unsafe-inline'; connect-src https://api.anthropic.com https://www.googleapis.com; frame-src https://www.youtube.com https://open.spotify.com; img-src 'self' data: https://i.ytimg.com; manifest-src 'self'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-bY1m+tkOPwGkPkjFg65qy+lIcdjOSk/PC6P5dFt1z18='; style-src 'unsafe-inline'; connect-src https://api.anthropic.com https://www.googleapis.com; frame-src https://www.youtube.com https://open.spotify.com; img-src 'self' data: https://i.ytimg.com; manifest-src 'self'; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
 <meta name="theme-color" content="#0D1018">
 <meta name="mobile-web-app-capable" content="yes">
@@ -177,6 +177,7 @@ a.btn{display:inline-flex;align-items:center;justify-content:center;text-decorat
 .lopt .rd{width:16px;height:16px;border-radius:50%;border:2px solid var(--muted);flex:none}.lopt.on .rd{border-color:var(--accent);background:radial-gradient(var(--accent) 45%,transparent 50%)}
 .yq{display:flex;gap:8px;margin:4px 4px 8px}.yq .input{flex:1;min-width:0}
 .ychips{display:flex;gap:6px;flex-wrap:wrap;margin:0 4px 8px}
+.ytfbar{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:0 4px 8px}.ytfp{border:1px solid var(--border);border-radius:14px;padding:10px;margin:0 4px 10px}.ytfrow{display:grid;gap:6px;margin-bottom:10px}.ytfrow .seg{margin:0}@media (max-width:520px){.ytfp .lopt .m{display:none}}
 .yres{display:grid;grid-template-columns:168px minmax(0,1fr);gap:10px;padding:10px 6px;border-top:1px solid var(--border)}
 .yres .yth{border-radius:10px;overflow:hidden}.yres .t{font-size:14px;font-weight:700;line-height:1.35;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 .yres .m{font-size:12px;color:var(--muted);margin-top:3px}.yres .row{grid-column:1/-1;gap:6px}.yres .row .btn{flex:1}
@@ -1448,9 +1449,9 @@ function ytErr(status,j){const r=j&&j.error&&j.error.errors&&j.error.errors[0]&&
   return 'other'}
 async function ytSearch(more){
   const st=ui.yts,key=getYtKey();if(!st||!key)return;const q=st.q.trim();if(!q){toast('검색어를 입력하세요.');return}
-  const seq=++st.seq;st.loading=true;st.err='';if(!more){st.items=[];st.next='';if(ui.shScroll)ui.shScroll.yts=0}st.searched=true;renderSheet();
+  const seq=++st.seq;st.loading=true;st.err='';if(!more)st.dirty=false;if(!more){st.items=[];st.next='';if(ui.shScroll)ui.shScroll.yts=0}st.searched=true;renderSheet();
   try{
-    let r=await fetch(`${YTAPI}search?part=snippet&type=video&maxResults=12&q=${encodeURIComponent(q)}${more&&st.next?`&pageToken=${encodeURIComponent(st.next)}`:''}&key=${encodeURIComponent(key)}`,{referrerPolicy:'strict-origin'});
+    let r=await fetch(`${YTAPI}search?part=snippet&type=video&maxResults=12${ytfQuery(ytf())}&q=${encodeURIComponent(q)}${more&&st.next?`&pageToken=${encodeURIComponent(st.next)}`:''}&key=${encodeURIComponent(key)}`,{referrerPolicy:'strict-origin'});
     let j=null;try{j=await r.json()}catch(e){}
     if(seq!==st.seq)return;
     if(!r.ok){st.loading=false;st.err=ytErr(r.status,j);renderSheet();return}
@@ -1459,9 +1460,27 @@ async function ytSearch(more){
     if(vids.length){const r2=await fetch(`${YTAPI}videos?part=contentDetails,statistics&id=${vids.join(',')}&key=${encodeURIComponent(key)}`,{referrerPolicy:'strict-origin'});if(r2.ok){const j2=await r2.json();(j2.items||[]).forEach(v=>meta[v.id]=v)}}
     if(seq!==st.seq)return;
     const add=(j.items||[]).filter(x=>x.id&&YT_ID.test(x.id.videoId||'')).map(x=>{const v=meta[x.id.videoId];return {id:x.id.videoId,title:decEnt(x.snippet.title),ch:decEnt(x.snippet.channelTitle),at:x.snippet.publishedAt,dur:v?isoDur(v.contentDetails&&v.contentDetails.duration):0,views:v&&v.statistics?v.statistics.viewCount:''}});
-    const seen=new Set(st.items.map(x=>x.id));st.items=st.items.concat(add.filter(x=>!seen.has(x.id)));st.next=j.nextPageToken||'';st.loading=false;renderSheet();
+    const seen=new Set(st.items.map(x=>x.id)),fl=ytf();st.hidden=(more?st.hidden||0:0)+(fl.noShorts?add.filter(isShort).length:0);st.items=st.items.concat(add.filter(x=>!seen.has(x.id)&&!(fl.noShorts&&isShort(x))));st.next=j.nextPageToken||'';st.loading=false;renderSheet();
   }catch(e){if(seq!==st.seq)return;st.loading=false;st.err='net';renderSheet()}
 }
+const YTF_DEF={order:'relevance',noShorts:true,dur:'any',period:'any',embed:true,region:'any'};
+const YTF_OPTS={order:[['relevance','관련도순'],['viewCount','조회수순'],['date','최신순'],['rating','평점순']],
+  dur:[['any','전체'],['short','4분 미만'],['medium','4~20분'],['long','20분 이상']],
+  period:[['any','전체'],['week','1주'],['month','1개월'],['year','1년']],
+  region:[['any','전체'],['JP','일본'],['KR','한국']]};
+function ytf(){const f=Object.assign({},YTF_DEF,db.settings.ytf||{});Object.keys(YTF_OPTS).forEach(k=>{if(!YTF_OPTS[k].some(o=>o[0]===f[k]))f[k]=YTF_DEF[k]});f.noShorts=!!f.noShorts;f.embed=!!f.embed;return f}
+const ytfCount=f=>(f.order!=='relevance')+f.noShorts+(f.dur!=='any')+(f.period!=='any')+f.embed+(f.region!=='any');
+function ytfQuery(f){let q=`&order=${f.order}`;if(f.dur!=='any')q+=`&videoDuration=${f.dur}`;if(f.embed)q+='&videoEmbeddable=true';
+  if(f.period!=='any'){const d={week:7,month:30,year:365}[f.period];q+=`&publishedAfter=${encodeURIComponent(new Date(Date.now()-d*864e5).toISOString().replace(/\.\d+Z$/,'Z'))}`}
+  if(f.region!=='any')q+=`&regionCode=${f.region}&relevanceLanguage=${f.region==='JP'?'ja':'ko'}`;return q}
+const isShort=x=>/#shorts?\b/i.test(x.title||'')||(x.dur>0&&x.dur<=60);
+function ytfHtml(st){const f=ytf(),n=ytfCount(f);
+  const seg=(k,label)=>`<div class="ytfrow"><span class="caps">${label}</span><div class="seg">${YTF_OPTS[k].map(([v,t])=>`<button class="${f[k]===v?'on':''}" data-act="ytF" data-arg="${k}:${v}" aria-pressed="${f[k]===v}">${t}</button>`).join('')}</div></div>`;
+  const tg=(k,label,sub)=>`<button class="lopt ${f[k]?'on':''}" data-act="ytF" data-arg="${k}:${f[k]?0:1}" aria-pressed="${f[k]}"><span class="rd"></span>${label}<span class="m">${sub}</span></button>`;
+  return `<div class="ytfbar"><button class="lchip ${n?'on':''}" data-act="ytFOpen" aria-expanded="${!!st.fOpen}">필터${n?' '+n:''} ${st.fOpen?'▴':'▾'}</button>${n&&!st.fOpen?`<span class="sub" style="font-size:12px">${[f.order!=='relevance'&&YTF_OPTS.order.find(o=>o[0]===f.order)[1],f.noShorts&&'쇼츠 제외',f.dur!=='any'&&YTF_OPTS.dur.find(o=>o[0]===f.dur)[1],f.period!=='any'&&'최근 '+YTF_OPTS.period.find(o=>o[0]===f.period)[1],f.embed&&'앱 재생 가능',f.region!=='any'&&YTF_OPTS.region.find(o=>o[0]===f.region)[1]+' 우선'].filter(Boolean).join(' · ')}</span>`:''}</div>
+   ${st.fOpen?`<div class="ytfp">${seg('order','정렬')}${seg('dur','영상 길이')}${seg('period','올린 시기')}${seg('region','언어·지역 우선')}
+    ${tg('noShorts','쇼츠 제외','1분 이하·#shorts 빼기')}${tg('embed','앱에서 재생 가능한 것만','재생 막힌 영상 빼기')}
+    <div class="row" style="margin-top:8px;justify-content:space-between"><button class="btn sec sm" data-act="ytFReset">기본값으로</button><button class="btn sm" data-act="ytGo">이 필터로 검색</button></div></div>`:''}${st.dirty?'<p class="sub" style="margin:0 6px 8px;font-size:12px;color:var(--accent)">필터를 바꿨어요. 검색을 누르면 적용돼요(검색 1회).</p>':''}`}
 const LSHEETS=new Set(['lmanage','lmenu','ldest','lfolder','lfmenu','yts']);
 function lsheetHtml(S){
   const s=song();if(!s)return null;const L=songLinks(s);let title,body='',foot='',side=false;
@@ -1523,11 +1542,11 @@ function lsheetHtml(S){
         :st.err==='key'?'<div class="err" style="margin:10px 6px">구글 키로 검색하지 못했어요. 키가 맞는지, YouTube Data API가 켜져 있는지, 키의 웹사이트 제한에 이 앱 주소가 들어 있는지 확인하세요.</div>'
         :st.err==='net'?`<div class="err" style="margin:10px 6px">인터넷에 연결되지 않았어요. <button class="lk" data-act="ytGo">다시 시도</button></div>`
         :st.err?`<div class="err" style="margin:10px 6px">검색하지 못했어요. 잠시 뒤 <button class="lk" data-act="ytGo">다시 시도</button>하세요.</div>`
-        :st.searched&&!st.items.length?'<p class="sub" style="margin:10px 6px">검색 결과가 없어요. 검색어를 바꾸거나 칩을 해제해 보세요.</p>'
+        :st.searched&&!st.items.length?`<p class="sub" style="margin:10px 6px">검색 결과가 없어요. 검색어를 바꾸거나 칩·필터를 풀어 보세요.${st.hidden?` (쇼츠 ${st.hidden}개 숨김)`:''}</p>`
         :!st.searched?'<p class="sub" style="margin:10px 6px">칩을 눌러 검색어를 붙이고 "검색"을 누르세요. 결과는 썸네일과 함께 나와요.</p>':'';
       body=`<p class="sub" style="margin:2px 6px 8px">곡: ${h(s.title)}</p><div class="yq"><input class="input" id="ytQ" type="search" data-input="ytq" value="${h(st.q)}" placeholder="검색어" autocomplete="off" enterkeyhint="search"><button class="btn" data-act="ytGo">검색</button></div>
-       <div class="ychips">${YT_CHIPS.map(c=>`<button class="lchip ${st.chip===c[0]?'on':''}" data-act="ytChip" data-arg="${c[0]}" aria-pressed="${st.chip===c[0]}">${c[1]}</button>`).join('')}</div>${msg}${res}
-       ${st.items.length&&st.next?`<div style="padding:10px 6px"><button class="btn sec full" data-act="ytMore" ${st.loading?'disabled':''}>${st.loading?'불러오는 중…':'결과 더 보기'}</button></div>`:''}`;
+       ${ytfHtml(st)}<div class="ychips">${YT_CHIPS.map(c=>`<button class="lchip ${st.chip===c[0]?'on':''}" data-act="ytChip" data-arg="${c[0]}" aria-pressed="${st.chip===c[0]}">${c[1]}</button>`).join('')}</div>${msg}${res}
+       ${st.items.length&&st.hidden?`<p class="sub" style="margin:8px 6px;font-size:12px">쇼츠로 보이는 영상 ${st.hidden}개를 숨겼어요.</p>`:''}${st.items.length&&st.next?`<div style="padding:10px 6px"><button class="btn sec full" data-act="ytMore" ${st.loading?'disabled':''}>${st.loading?'불러오는 중…':'결과 더 보기'}</button></div>`:''}`;
     }
   }else return null;
   return `<div class="sheetbg${side?' sidebg':''}" data-act="sheetClose"><div class="sheet${side?' side':''}" role="dialog" aria-modal="${side&&isWide()?'false':'true'}" aria-label="${h(title)}" data-act="sheetStop"><div class="sh"><h3>${h(title)}</h3><button class="x" data-act="sheetClose">닫기</button></div><div class="sb">${body}</div>${foot?`<div class="sf">${foot}</div>`:''}</div></div>`;
@@ -2155,6 +2174,10 @@ const act={
     if(st.chip===c)st.chip='';else{st.chip=c;q=`${q} ${YT_CHIPS.find(x=>x[0]===c)[2]}`.trim()}st.q=q;renderSheet()},
   ytGo(){const st=ui.yts;if(!st)return;const el=$('ytQ');if(el)st.q=el.value;ytSearch(false)},
   ytMore(){ytSearch(true)},
+  ytFOpen(){if(!ui.yts)return;ui.yts.fOpen=!ui.yts.fOpen;renderSheet()},
+  ytF(arg){const [k,v]=String(arg).split(':'),f=ytf();if(k==='noShorts'||k==='embed')f[k]=v==='1';else if(YTF_OPTS[k]&&YTF_OPTS[k].some(o=>o[0]===v))f[k]=v;else return;
+    db.settings.ytf=f;save();const el=$('ytQ');if(el&&ui.yts)ui.yts.q=el.value;if(ui.yts&&ui.yts.searched)ui.yts.dirty=true;renderSheet()},
+  ytFReset(){db.settings.ytf=Object.assign({},YTF_DEF);save();const el=$('ytQ');if(el&&ui.yts)ui.yts.q=el.value;if(ui.yts&&ui.yts.searched)ui.yts.dirty=true;renderSheet()},
   ytPreview(id){const s=song(),st=ui.yts,x=st&&st.items.find(y=>y.id===id);if(!s||!x)return;openDock(s,{kind:'yt',mid:id,label:x.title});renderSheet()},
   ytSave(id){const s=song(),st=ui.yts,x=st&&st.items.find(y=>y.id===id);if(!s||!x)return;const c=YT_CHIPS.find(y=>y[0]===st.chip),pf=c?lfolders(s).find(f=>f.name.toLowerCase()===c[3].toLowerCase()):null;
     lsOpen({kind:'ldest',op:'save',item:x,sel:pf?pf.id:'',vtype:c?c[4]:''})},
