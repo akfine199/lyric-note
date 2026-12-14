@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-zSzx/n/5XIbBpmzAP+ZGsk08dAdcSzNSVCq7crHk59s='; style-src 'unsafe-inline'; connect-src https://api.anthropic.com https://www.googleapis.com; frame-src https://www.youtube.com https://open.spotify.com; img-src 'self' data: https://i.ytimg.com; manifest-src 'self'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-0rniEnAwzK1zXD3bCk662iR68UCPAGoPMIB5kYiwCYQ='; style-src 'unsafe-inline'; connect-src https://api.anthropic.com https://www.googleapis.com; frame-src https://www.youtube.com https://open.spotify.com; img-src 'self' data: https://i.ytimg.com; manifest-src 'self'; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
 <meta name="theme-color" content="#0D1018">
 <meta name="mobile-web-app-capable" content="yes">
@@ -1463,7 +1463,7 @@ async function ytSearch(more){
   const st=ui.yts,key=getYtKey();if(!st||!key)return;const s0=db.songs.find(x=>x.id===st.songId);if(s0&&ui.namesP&&ui.namesP[s0.id]){st.loading=true;renderSheet();await ui.namesP[s0.id]}const q=st.q.trim();if(!q){st.loading=false;renderSheet();toast('검색어를 입력하세요.');return}
   const seq=++st.seq;st.loading=true;st.err='';if(!more)st.dirty=false;if(!more){st.items=[];st.next='';if(ui.shScroll)ui.shScroll.yts=0}st.searched=true;renderSheet();
   try{
-    let r=await fetch(`${YTAPI}search?part=snippet&type=video&maxResults=25${ytfQuery(ytf())}&q=${encodeURIComponent(q)}${more&&st.next?`&pageToken=${encodeURIComponent(st.next)}`:''}&key=${encodeURIComponent(key)}`,{referrerPolicy:'strict-origin'});
+    let r=await fetch(`${YTAPI}search?part=snippet&type=video&maxResults=${ytf().order==='relevance'?25:50}${ytfQuery(ytf())}&q=${encodeURIComponent(q)}${more&&st.next?`&pageToken=${encodeURIComponent(st.next)}`:''}&key=${encodeURIComponent(key)}`,{referrerPolicy:'strict-origin'});
     let j=null;try{j=await r.json()}catch(e){}
     if(seq!==st.seq)return;
     if(!r.ok){st.loading=false;st.err=ytErr(r.status,j);renderSheet();return}
@@ -1472,17 +1472,17 @@ async function ytSearch(more){
     if(vids.length){const r2=await fetch(`${YTAPI}videos?part=contentDetails,statistics&id=${vids.join(',')}&key=${encodeURIComponent(key)}`,{referrerPolicy:'strict-origin'});if(r2.ok){const j2=await r2.json();(j2.items||[]).forEach(v=>meta[v.id]=v)}}
     if(seq!==st.seq)return;
     const add=(j.items||[]).filter(x=>x.id&&YT_ID.test(x.id.videoId||'')).map(x=>{const v=meta[x.id.videoId];return {id:x.id.videoId,title:decEnt(x.snippet.title),ch:decEnt(x.snippet.channelTitle),at:x.snippet.publishedAt,dur:v?isoDur(v.contentDetails&&v.contentDetails.duration):0,views:v&&v.statistics?v.statistics.viewCount:'',likes:v&&v.statistics?+v.statistics.likeCount||0:0}});
-    const seen=new Set(st.items.map(x=>x.id)),fl=ytf();if(s0)add.forEach(x=>{x.off=!isRel(s0,x)});st.hidden=(more?st.hidden||0:0)+(fl.noShorts?add.filter(isShort).length:0);st.items=st.items.concat(add.filter(x=>!seen.has(x.id)&&!(fl.noShorts&&isShort(x))));if(fl.order!=='relevance'){const key={viewCount:x=>+x.views||0,date:x=>Date.parse(x.at)||0,rating:x=>x.likes||0}[fl.order];if(key)st.items.sort((a,b)=>key(b)-key(a))}st.next=j.nextPageToken||'';st.loading=false;renderSheet();
+    const seen=new Set(st.items.map(x=>x.id)),fl=ytf();if(s0)add.forEach(x=>{x.off=!isRel(s0,x)});st.hidden=(more?st.hidden||0:0)+(fl.noShorts?add.filter(isShort).length:0);st.items=st.items.concat(add.filter(x=>!seen.has(x.id)&&!(fl.noShorts&&isShort(x))));st.next=j.nextPageToken||'';st.loading=false;renderSheet();
   }catch(e){if(seq!==st.seq)return;st.loading=false;st.err='net';renderSheet()}
 }
 const YTF_DEF={order:'relevance',noShorts:true,dur:'any',period:'any',embed:true,region:'any',onlyRel:true};
-const YTF_OPTS={order:[['relevance','관련도순'],['viewCount','조회수순'],['date','최신순'],['rating','좋아요순']],
+const YTF_OPTS={order:[['relevance','관련도순'],['viewCount','조회수순'],['date','최신순'],['rating','평점순']],
   dur:[['any','전체'],['short','4분 미만'],['medium','4~20분'],['long','20분 이상']],
   period:[['any','전체'],['week','1주'],['month','1개월'],['year','1년']],
   region:[['any','전체'],['JP','일본'],['KR','한국']]};
 function ytf(){const f=Object.assign({},YTF_DEF,db.settings.ytf||{});Object.keys(YTF_OPTS).forEach(k=>{if(!YTF_OPTS[k].some(o=>o[0]===f[k]))f[k]=YTF_DEF[k]});f.noShorts=!!f.noShorts;f.embed=!!f.embed;f.onlyRel=f.onlyRel!==false;return f}
 const ytfCount=f=>(f.order!=='relevance')+f.noShorts+(f.dur!=='any')+(f.period!=='any')+f.embed+(f.region!=='any')+f.onlyRel;
-function ytfQuery(f){let q='&order=relevance';if(f.dur!=='any')q+=`&videoDuration=${f.dur}`;if(f.embed)q+='&videoEmbeddable=true';
+function ytfQuery(f){let q=`&order=${f.order}`;if(f.dur!=='any')q+=`&videoDuration=${f.dur}`;if(f.embed)q+='&videoEmbeddable=true';
   if(f.period!=='any'){const d={week:7,month:30,year:365}[f.period];q+=`&publishedAfter=${encodeURIComponent(new Date(Date.now()-d*864e5).toISOString().replace(/\.\d+Z$/,'Z'))}`}
   if(f.region!=='any')q+=`&regionCode=${f.region}&relevanceLanguage=${f.region==='JP'?'ja':'ko'}`;return q}
 const isShort=x=>/#shorts?\b/i.test(x.title||'')||(x.dur>0&&x.dur<=60);
