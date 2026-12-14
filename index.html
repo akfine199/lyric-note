@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-iIcuKIQzl5/d+ayC0XFqdoQqYA5xH/gWP+ER3eowQfw='; style-src 'unsafe-inline'; connect-src https://api.anthropic.com https://www.googleapis.com; frame-src https://www.youtube.com https://open.spotify.com; img-src 'self' data: https://i.ytimg.com; manifest-src 'self'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-YY6Q8MHs7TsZHWxHg5+ZnlXGx012qhMJTMO5CXrYS40='; style-src 'unsafe-inline'; connect-src https://api.anthropic.com https://www.googleapis.com; frame-src https://www.youtube.com https://open.spotify.com; img-src 'self' data: https://i.ytimg.com; manifest-src 'self'; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
 <meta name="theme-color" content="#0D1018">
 <meta name="mobile-web-app-capable" content="yes">
@@ -1413,7 +1413,7 @@ function ytErr(status,j){const r=j&&j.error&&j.error.errors&&j.error.errors[0]&&
   return 'other'}
 async function ytSearch(more){
   const st=ui.yts,key=getYtKey();if(!st||!key)return;const q=st.q.trim();if(!q){toast('검색어를 입력하세요.');return}
-  const seq=++st.seq;st.loading=true;st.err='';if(!more){st.items=[];st.next=''}st.searched=true;renderSheet();
+  const seq=++st.seq;st.loading=true;st.err='';if(!more){st.items=[];st.next='';if(ui.shScroll)ui.shScroll.yts=0}st.searched=true;renderSheet();
   try{
     let r=await fetch(`${YTAPI}search?part=snippet&type=video&maxResults=12&q=${encodeURIComponent(q)}${more&&st.next?`&pageToken=${encodeURIComponent(st.next)}`:''}&key=${encodeURIComponent(key)}`,{referrerPolicy:'strict-origin'});
     let j=null;try{j=await r.json()}catch(e){}
@@ -1834,7 +1834,10 @@ function sheetList(){
   if(!gs.length)return '<p class="sub" style="padding:10px">맞는 가수가 없어요.</p>';
   return gs.map(g=>{const inF=f.artists.some(a=>a.key===g.key),on=S.artists.includes(g.key);return `<button class="fopt" data-act="sheetToggle" data-arg="a:${h(g.key)}" ${inF?'disabled':`aria-pressed="${on}"`}><span class="chk${on||inF?' on':''}">${on||inF?ICON.check:''}</span><span class="t">${h(g.name)}</span><span class="m">${inF?'들어 있음':`곡 ${g.songs.length}`}</span></button>`}).join('');
 }
-function renderSheet(){let el=$('sheet');if(!el){el=document.createElement('div');el.id='sheet';document.body.appendChild(el)}el.innerHTML=sheetHtml();document.body.classList.toggle('sideopen',!!(ui.sheet&&ui.sheet.kind==='yts'))}
+function renderSheet(){let el=$('sheet');if(!el){el=document.createElement('div');el.id='sheet';document.body.appendChild(el)}const ob=el.querySelector('.sheet .sb'),ok=el.dataset.kind||'';ui.shScroll=ui.shScroll||{};if(ob&&ok)ui.shScroll[ok]=ob.scrollTop;
+  el.innerHTML=sheetHtml();const nk=ui.sheet?ui.sheet.kind:'';el.dataset.kind=nk;
+  const nb=el.querySelector('.sheet .sb'),keep=ui.shScroll[nk];if(nb&&keep&&(nk===ok||nk==='yts'||nk==='lmanage'))nb.scrollTop=keep;
+  document.body.classList.toggle('sideopen',!!(ui.sheet&&ui.sheet.kind==='yts'))}
 function fNamePrompt(msg,def,parent,selfId){
   const v=prompt(msg,def);if(v===null)return null;const n=v.trim().slice(0,40);
   if(!n){toast('폴더 이름을 입력하세요.');return null}
@@ -2073,7 +2076,7 @@ const act={
   repeat(){db.settings.repeat=!db.settings.repeat;save();const b=$('repeatBtn');if(b){b.setAttribute('aria-pressed',db.settings.repeat);b.classList.toggle('on',db.settings.repeat);b.textContent='🔁 반복'+(db.settings.repeat?' 켬':'')}toast(db.settings.repeat?'한 곡 반복을 켰어요':'반복을 껐어요')},
   dockMin(){const el=$('dock');el.classList.toggle('min');document.body.classList.toggle('dockmin',el.classList.contains('min'));const b=$('dockMinBtn');if(b)b.textContent=el.classList.contains('min')?'펼치기':'접기';dockPlace()},
   dockClose(){ui.queue=null;const el=$('dock');el.hidden=true;document.body.classList.remove('docked','dockmin');el.innerHTML='';ui.playing=null;if(ui.screen==='detail')render(true)},
-  mediaEdit(){ui.linkEdit=null;const s=song();if(s){lfolders(s);songLinks(s)}lsOpen({kind:'lmanage'})},
+  mediaEdit(){ui.linkEdit=null;if(ui.shScroll)ui.shScroll.lmanage=0;const s=song();if(s){lfolders(s);songLinks(s)}lsOpen({kind:'lmanage'})},
   lBack(){ui.linkEdit=null;lsOpen({kind:'lmanage'})},
   lFind(){ui.sheet=null;renderSheet();act.findMedia()},
   lsnToggle(){db.settings.lsnClosed=!db.settings.lsnClosed;save();render(true)},
@@ -2110,7 +2113,7 @@ const act={
   lQueue(fid){const s=song();if(!s)return;fid=fid==='_'?'':fid;const ids=songLinks(s).filter(l=>l.kind==='yt'&&!l.gone&&lfOf(s,l)===fid).map(l=>l.id);if(!ids.length)return;
     ui.queue={songId:s.id,folder:fid,ids,i:0};ui.sheet=null;renderSheet();qPlay()},
   qNext(auto){const q=ui.queue;if(!q)return;if(q.i>=q.ids.length-1){if(auto!==true)toast('이 폴더의 마지막 영상이에요');return}q.i++;qPlay()},
-  ytOpen(){const s=song();if(!s)return;if(!ui.yts||ui.yts.songId!==s.id)ui.yts={songId:s.id,q:`${s.artist||''} ${s.title}`.trim(),base:`${s.artist||''} ${s.title}`.trim(),chip:'',items:[],next:'',loading:false,err:'',seq:0,searched:false};
+  ytOpen(){const s=song();if(!s)return;if(!ui.yts||ui.yts.songId!==s.id)ui.shScroll=Object.assign({},ui.shScroll,{yts:0}),ui.yts={songId:s.id,q:`${s.artist||''} ${s.title}`.trim(),base:`${s.artist||''} ${s.title}`.trim(),chip:'',items:[],next:'',loading:false,err:'',seq:0,searched:false};
     lsOpen({kind:'yts'});const el=$('ytQ');if(el&&!ui.yts.searched)el.focus()},
   ytChip(c){const st=ui.yts;if(!st)return;const el=$('ytQ');if(el)st.q=el.value;const old=YT_CHIPS.find(x=>x[0]===st.chip);let q=st.q.trim();
     if(old&&q.toLowerCase().endsWith(' '+old[2].toLowerCase()))q=q.slice(0,-(old[2].length+1)).trim();
