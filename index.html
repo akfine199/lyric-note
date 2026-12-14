@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-Bk7Qv6s0rqaw1mE6aJ+Ry/OHixsdss9JtdVkXlrzj8Y='; style-src 'unsafe-inline'; connect-src https://api.anthropic.com https://www.googleapis.com; frame-src https://www.youtube.com https://open.spotify.com; img-src 'self' data: https://i.ytimg.com; manifest-src 'self'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-T81DzAr7CdJIC6T/Y8H+hgmo+RNwS6kaGSxP49ODFY0='; style-src 'unsafe-inline'; connect-src https://api.anthropic.com https://www.googleapis.com; frame-src https://www.youtube.com https://open.spotify.com; img-src 'self' data: https://i.ytimg.com; manifest-src 'self'; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
 <meta name="theme-color" content="#0D1018">
 <meta name="mobile-web-app-capable" content="yes">
@@ -2349,6 +2349,15 @@ LINK_ACTS.forEach(k=>{const f=act[k];if(!f)return;act[k]=function(...a){const wa
   if(k==='linkAdd'||k==='keepFound'||k==='playFound'||k==='linkEditSave'){const s=song();if(s&&ui.ytFilled)ui.ytFilled.delete(s.id)}
   if(ui.sheet&&LSHEETS.has(ui.sheet.kind)){if(k==='linkDel'||(k==='linkEditSave'&&wasEdit&&!ui.linkEdit))ui.sheet={kind:'lmanage'};renderSheet()}
   return r}});
+/* 뒤로가기: 바로 닫히지 않게. 열린 시트는 먼저 닫고, 아니면 "한 번 더" 안내 */
+let backArmed=false;
+function armBack(){if(backArmed)return;try{history.pushState({ln:1},'');backArmed=true}catch(e){}}
+['pointerdown','keydown'].forEach(t=>document.addEventListener(t,armBack,true));
+addEventListener('popstate',()=>{
+  if(!backArmed)return;backArmed=false;
+  if(ui.sheet){ui.sheet=null;renderSheet();return}
+  toast('뒤로가기를 한 번 더 누르면 앱이 닫혀요');
+});
 document.addEventListener('click',e=>{
   const el=e.target.closest('[data-act]');if(!el||el.disabled)return;
   const f=act[el.dataset.act];if(f)f(el.dataset.arg,el,e);
