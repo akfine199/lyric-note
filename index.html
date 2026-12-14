@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-qjF4QcM5wlu/CfeqlH9kUCUiDeyVE7aF2deSlDmhiyU='; style-src 'unsafe-inline'; connect-src https://api.anthropic.com https://www.googleapis.com; frame-src https://www.youtube.com https://open.spotify.com; img-src 'self' data: https://i.ytimg.com; manifest-src 'self'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-qKtAt8egu0kx278oB7J89lnMJq8N+Omr5uM5aB3EIqs='; style-src 'unsafe-inline'; connect-src https://api.anthropic.com https://www.googleapis.com; frame-src https://www.youtube.com https://open.spotify.com; img-src 'self' data: https://i.ytimg.com; manifest-src 'self'; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
 <meta name="theme-color" content="#0D1018">
 <meta name="mobile-web-app-capable" content="yes">
@@ -690,6 +690,39 @@ function koLocal(s){
 }
 const KO_RULE=`이 곡은 한국어 가사입니다. 한국어 줄은 번역과 발음이 필요 없으므로 reading은 빈 배열, pronunciation과 translation은 빈 문자열로 둡니다. 한국어가 아닌 줄(영어, 일본어 등)만 translation에 자연스러운 한국어 번역을, pronunciation에 한글 발음을 씁니다. expression에서는 한국 사람에게 익숙한 말이라도 단어 선택, 말맛, 비유가 주는 느낌을 짚어 줍니다.`;
 const KO_SCHEMA=obj({labels:ARR(STR),lines:ARR(obj({translation:STR,pronunciation:STR,expression:STR,interpretation:STR,links:LINKS_ITEM}))});
+/* 줄바꿈 없이 붙여 넣은 가사: AI로 줄바꿈·빈 줄만 넣기(원문 글자는 그대로, 검사 후 적용) */
+const lyrW=t=>{let n=0;for(const c of t)n+=/[\u0000-\u024F]/.test(c)?0.5:1;return n};
+function needsSplit(t){const L=splitLines(t),chars=String(t||'').replace(/\s/g,'').length;if(!chars)return false;return (L.length<=5&&chars>150)||L.some(l=>lyrW(l)>45)}
+const LYR_SCHEMA=obj({lyrics:STR});
+function lyrHint(id){
+  const ta=$(id),el=$('lyrHint-'+id);if(!ta||!el)return;ui.lyr=ui.lyr||{};const st=ui.lyr[id]||{};
+  if(st.busy){el.innerHTML=`<div class="progress"><span class="spin"></span>줄 나누는 중…</div>`;return}
+  const undo=st.undo!=null&&st.done===ta.value;
+  el.innerHTML=(st.err?`<div class="err" style="margin-bottom:6px">${h(st.err)}</div>`:'')
+   +(undo?`<div class="notice row" style="gap:8px;justify-content:space-between"><span>AI가 줄을 나눴어요. 확인하고 저장하세요.</span><button class="btn sec sm" data-act="lyrUndo" data-arg="${id}">되돌리기</button></div>`
+   :needsSplit(ta.value)?`<div class="notice row" style="gap:8px;justify-content:space-between"><span>줄바꿈이 거의 없거나 너무 긴 줄이 있어요. 한 줄이 구절 하나로 분석돼요.</span><button class="btn sec sm" data-act="lyrSplit" data-arg="${id}">AI로 줄 나누기 · 약 20~40원</button></div>`:'');
+}
+async function lyrSplit(id){
+  const ta=$(id);if(!ta)return;ui.lyr=ui.lyr||{};const st=ui.lyr[id]=ui.lyr[id]||{};if(st.busy)return;
+  if(!getKey()){st.err='설정에서 Claude API 키를 먼저 입력하세요.';lyrHint(id);return}
+  const src=ta.value.replace(/\r\n/g,'\n').trim();if(!src)return;
+  st.busy=true;st.err='';lyrHint(id);
+  try{
+    const r=await claude({model:'claude-sonnet-5-5',maxTokens:12000,effort:'low',schema:LYR_SCHEMA,
+      system:`당신은 노래 가사의 줄바꿈을 복원합니다. 입력은 줄바꿈이 빠졌거나 여러 줄이 한 줄로 붙은 가사입니다.
+- 실제 가사집처럼 한 소절(노래로 부르는 한 줄)마다 줄을 바꿉니다.
+- 절, 후렴, 브리지가 바뀌는 곳에는 빈 줄 하나를 넣습니다.
+- 글자는 하나도 바꾸거나 빼거나 더하지 않습니다. 맞춤법, 띄어쓰기, 문장부호, 반복 구절도 그대로 둡니다. 줄바꿈 자리에 있던 띄어쓰기는 줄바꿈으로 바꿔도 됩니다.
+- 이미 줄이 나뉜 부분은 그대로 둡니다.
+- lyrics에는 나눈 가사 전체만 넣습니다.`,
+      messages:[{role:'user',content:src}]});
+    checkStop(r);const out=String(parseJSON(r.text).lyrics||'').replace(/\r\n/g,'\n').split('\n').map(x=>x.trim()).join('\n').replace(/\n{3,}/g,'\n\n').trim();
+    if(out.replace(/\s/g,'')!==src.replace(/\s/g,'')){st.err='AI 결과에서 원문 글자가 달라져 적용하지 않았어요. 다시 시도하거나 직접 나눠 주세요.';return}
+    if(out===src){st.err='나눌 곳을 찾지 못했어요.';return}
+    const cur=$(id);if(!cur)return;st.undo=cur.value;cur.value=out;st.done=out;
+  }catch(e){st.err=e instanceof AppError||e instanceof RetryError?e.message:'줄을 나누지 못했어요. 다시 시도하세요.'}
+  finally{st.busy=false;lyrHint(id)}
+}
 function koExplain(s){
   const key=s.id+'analysis';
   return runTask(key,async()=>{
@@ -1642,7 +1675,7 @@ function songMenuHtml(s){
   return `<div class="card stack editcard" style="margin-top:14px;gap:12px"><h3 style="margin:0">곡 정보</h3>
    <div class="field"><label for="editTitle">곡명</label><input class="input" id="editTitle" value="${h(s.title)}" autocomplete="off"></div>
    <div class="field"><label for="editArtist">아티스트</label><input class="input" id="editArtist" data-sug="1" value="${h(s.artist||'')}" placeholder="비워 두면 '아티스트 미입력' 폴더로 가요" autocomplete="off" aria-describedby="sug-editArtist"><div class="asug" id="sug-editArtist" aria-live="polite"></div></div>
-   <div class="field"><label for="editLyrics">가사</label><textarea class="input" id="editLyrics" spellcheck="false">${h(s.raw)}</textarea></div>
+   <div class="field"><label for="editLyrics">가사</label><textarea class="input" id="editLyrics" data-input="lyr" spellcheck="false">${h(s.raw)}</textarea><div id="lyrHint-editLyrics" aria-live="polite"></div>${(setTimeout(()=>lyrHint('editLyrics'),0),'')}</div>
    <p class="basis">${s.analysis?'가사를 고치면 바뀐 줄만 다시 분석해요(한 줄에 약 10~30원). 줄을 더하거나 빼면 곡 전체를 다시 분석해야 해요.':'아직 분석 전이라 비용 없이 고칠 수 있어요.'}</p>
    <div class="row"><button class="btn" data-act="songEditSave">저장</button><button class="btn sec" data-act="songMenu">닫기</button></div>
    <hr class="sep" style="margin:2px 0"><div class="row" style="justify-content:space-between;gap:10px"><div class="infold" style="flex:1;min-width:160px"><span class="sub">내 폴더:</span>${db.folders.some(f=>f.songs.includes(s.id)||f.artists.some(a=>a.key&&a.key===artistKey(s.artist)))?foldersOf(f=>f.songs.includes(s.id)||f.artists.some(a=>a.key&&a.key===artistKey(s.artist))):'<span class="sub">아직 없어요</span>'}</div><button class="btn sec sm" data-act="songToFolder">폴더에 넣기</button></div>
@@ -1692,7 +1725,7 @@ function search(){
   const form=`<div class="stack"><div><h2 class="h2">새 노래 등록</h2><p class="sub">가사와 분석 결과는 이 기기의 브라우저에만 저장됩니다.</p></div>
    <div class="field"><label for="newTitle">곡명</label><input class="input" id="newTitle" placeholder="예: 夜の向こうへ" autocomplete="off"></div>
    <div class="field"><label for="newArtist">아티스트</label><input class="input" id="newArtist" data-sug="1" placeholder="가수 이름 일부만 써도 등록된 가수가 떠요" autocomplete="off" aria-describedby="sug-newArtist"><div class="asug" id="sug-newArtist" aria-live="polite"></div></div>
-   <div class="field"><label for="newLyrics">가사 (일본어 또는 영어, 붙여넣기)</label><textarea class="input" id="newLyrics" placeholder="가사를 줄바꿈 그대로 붙여넣으세요. 빈 줄로 절을 나누면 구간 구분이 더 정확해요."></textarea></div>
+   <div class="field"><label for="newLyrics">가사 (일본어 또는 영어, 붙여넣기)</label><textarea class="input" id="newLyrics" data-input="lyr" placeholder="가사를 줄바꿈 그대로 붙여넣으세요. 빈 줄로 절을 나누면 구간 구분이 더 정확해요."></textarea><div id="lyrHint-newLyrics" aria-live="polite"></div></div>
    <button class="btn full" data-act="create">${getKey()?'등록하고 분석하기':'등록하기 (키 입력 후 분석)'}</button></div>`;
   return isWide()?`<div class="inner widein twocol">${form}${list}</div>`:`<div class="inner stack">${form}<hr class="sep">${list}</div>`;
 }
@@ -2242,6 +2275,8 @@ const act={
     else{ui.opened=ui.opened===id?null:id;render(true)}
   },
   lkSum(){ui.lkSum=!ui.lkSum;render(true)},
+  lyrSplit(id){if(id==='newLyrics'||id==='editLyrics')lyrSplit(id)},
+  lyrUndo(id){const st=ui.lyr&&ui.lyr[id],ta=$(id);if(!st||st.undo==null||!ta)return;ta.value=st.undo;st.undo=null;st.done=null;st.err='';lyrHint(id);toast('원래 가사로 되돌렸어요')},
   lkLine(id){ui.lkOpen=ui.lkOpen||{};ui.lkOpen[id]=!ui.lkOpen[id];render(true)},
   goLine(id){const s=song();if(!s||!allLines(s).some(l=>l.id===id))return;
     if(db.settings.layout==='E'){act.focus(id);return}
@@ -2334,6 +2369,7 @@ document.addEventListener('focusin',e=>{
 document.addEventListener('input',e=>{
   if(e.target.dataset&&e.target.dataset.sug)sugUpdate(e.target);
   if(e.target.dataset&&e.target.dataset.input==='search'){ui.search=e.target.value;$('results').innerHTML=searchResults()}
+  if(e.target.dataset&&e.target.dataset.input==='lyr')lyrHint(e.target.id);
   if(e.target.dataset&&e.target.dataset.input==='ytq'&&ui.yts)ui.yts.q=e.target.value;
   if(e.target.dataset&&e.target.dataset.input==='sheetq'&&ui.sheet){ui.sheet.q=e.target.value;const l=$('sheetList');if(l)l.innerHTML=sheetList()}
   if(e.target.dataset&&e.target.dataset.input==='libsearch'){ui.lib.q=e.target.value;$('libClear').hidden=!ui.lib.q;ui.lib.picked=ui.lib.picked.filter(id=>db.songs.some(x=>x.id===id&&libMatch(x)));$('libBody').innerHTML=libraryBody()}
