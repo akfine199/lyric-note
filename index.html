@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-/9kU/KiOYGRP/VrGJzF3UEk8/gJXQx2h2xeLRe9+6F8='; style-src 'unsafe-inline'; connect-src https://api.anthropic.com; frame-src https://www.youtube.com https://open.spotify.com; img-src 'self' data:; manifest-src 'self'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-jAK88tj18XtmvmAyS9Lzy3Kr3s0icggpBraD1ItKKOg='; style-src 'unsafe-inline'; connect-src https://api.anthropic.com https://www.googleapis.com; frame-src https://www.youtube.com https://open.spotify.com; img-src 'self' data: https://i.ytimg.com; manifest-src 'self'; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
 <meta name="theme-color" content="#0D1018">
 <meta name="mobile-web-app-capable" content="yes">
@@ -73,6 +73,9 @@ textarea.input{min-height:180px;resize:vertical;line-height:1.6}
 .notice{border:1px solid var(--border);border-radius:12px;padding:12px;color:var(--muted);font-size:13px;line-height:1.75}
 .toast{position:fixed;left:50%;transform:translateX(-50%);width:min(440px,calc(100% - 32px));bottom:calc(84px + env(safe-area-inset-bottom));background:var(--text);color:var(--bg);border-radius:12px;padding:12px 14px;font-size:13px;text-align:center;z-index:9;display:none}
 .toast.show{display:block}
+.toast{z-index:40}body.sideopen .dock{z-index:31}
+@media (min-width:900px){body.sideopen .dock:not([style*="left:"]){right:520px}}
+@media (max-width:899px){body.sideopen.docked .dock{top:8px!important;bottom:auto!important;left:8px!important;right:8px!important;width:auto!important}body.sideopen.docked .sheet{max-height:calc(100dvh - 300px)}body.sideopen.docked.dockmin .sheet{max-height:calc(100dvh - 70px)}}
 .toast .tundo{margin-left:12px;font-weight:900;text-decoration:underline;text-underline-offset:3px;color:inherit;min-height:28px}
 .folders{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
 .folder{display:flex;flex-direction:column;align-items:flex-start;gap:10px;padding:14px;border-radius:16px;background:var(--card);border:1px solid var(--border);text-align:left;min-width:0}
@@ -141,6 +144,43 @@ a.btn{display:inline-flex;align-items:center;justify-content:center;text-decorat
 .dock.min .rz.b,.dock.min .rz.bl,.dock.min .rz.br{display:none}.dock.min .rz.l,.dock.min .rz.r{top:0;bottom:0}
 .dock.drag .rz.br::after{border-color:var(--accent)}
 .frow{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:8px 0;border-top:1px solid var(--border)}
+.fk{font-size:10px;font-weight:900;letter-spacing:.5px;padding:3px 7px;border-radius:6px;flex:none}.fk.yt{background:#3A2026;color:#FF9BA8}.fk.sp{background:#1D3527;color:#8FE3AE}
+.fth{width:64px;aspect-ratio:16/9;object-fit:cover;border-radius:6px;background:var(--card2);flex:none}
+.lsn{margin:4px 0 12px}.lsnh{display:flex;align-items:center;gap:8px;justify-content:space-between;margin-bottom:8px}.lsnh h3{margin:0;font-size:14px}.lsnh .sub{flex:1;margin:0;font-size:12px}
+.lchips{display:flex;gap:6px;overflow-x:auto;padding-bottom:4px;margin-bottom:6px;scrollbar-width:none}
+.lchip{flex:none;min-height:36px;padding:0 13px;border-radius:999px;border:1px solid var(--line);font-size:13px;font-weight:700;color:var(--soft)}.lchip.on{background:var(--accentbg);border-color:var(--accent);color:var(--accent)}
+.lsnrow{display:flex;gap:14px;overflow-x:auto;padding-bottom:6px}
+.lgrp{flex:none;display:flex;flex-direction:column;gap:6px}.lgrp+.lgrp{padding-left:14px;border-left:1px solid var(--border)}
+.lgh{font-size:12px;font-weight:800;color:var(--muted)}.lcards{display:flex;gap:8px}
+.ycard{position:relative;width:150px;flex:none;border:1px solid var(--border);border-radius:14px;background:var(--card);overflow:hidden}
+.ycard.on{border-color:var(--accent)}.ycard.gone{opacity:.5}
+.yplay{display:block;width:100%;text-align:left}
+.yth{position:relative;display:block;aspect-ratio:16/9;background:var(--card2)}.yth img{display:block;width:100%;height:100%;object-fit:cover}
+.ydur{position:absolute;right:5px;bottom:5px;font-size:11px;font-weight:700;background:rgba(0,0,0,.78);color:#fff;border-radius:5px;padding:1px 5px}
+.ymeta{display:grid;gap:2px;padding:6px 8px 8px}
+.yflags{display:flex;gap:4px;flex-wrap:wrap;min-height:0}.yf{font-size:10px;font-weight:800;border-radius:5px;padding:1px 6px;background:var(--accentbg);color:var(--accent)}.yf.warn{background:#3A2026;color:#FF9BA8}
+.yt1{font-size:13px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.ych{font-size:11px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ymore{position:absolute;top:4px;right:4px;width:30px;height:30px;border-radius:9px;background:rgba(13,16,24,.78);color:#fff;font-weight:900;line-height:1}
+.sprow{position:relative;display:flex;align-items:center;margin-top:8px;border:1px solid var(--border);border-radius:12px;background:var(--card)}
+.spplay{flex:1;min-width:0;display:flex;align-items:center;gap:8px;min-height:44px;padding:0 44px 0 12px;text-align:left}.spplay .t{flex:1;min-width:0;font-size:13px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sprow .ymore{top:7px;background:var(--card2)}
+.mf{border:1px solid var(--border);border-radius:16px;padding:6px;margin:8px 4px}
+.mfh{display:flex;gap:6px;align-items:center}.mfsum{flex:1;display:flex;justify-content:space-between;align-items:center;min-height:44px;padding:0 12px;border-radius:11px;font-weight:800;text-align:left}.mfsum span{font-size:12px;color:var(--muted);font-weight:700}
+.mfh .ymore{position:static;background:var(--card2);width:40px;height:40px}
+.mfb{padding:6px 6px 4px;display:grid;gap:8px}
+.mgrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.mgrid .ycard{width:auto}
+.lform{display:grid;gap:10px;padding:8px 6px}
+.lopt{display:flex;align-items:center;gap:10px;width:100%;min-height:46px;padding:0 12px;border-radius:12px;border:1px solid var(--border);text-align:left;font-weight:700;margin-top:6px}
+.lopt.on{background:var(--accentbg);border-color:var(--accent)}.lopt .m{margin-left:auto;font-size:12px;color:var(--muted);font-weight:600}.lopt:disabled{opacity:.45}
+.lopt .rd{width:16px;height:16px;border-radius:50%;border:2px solid var(--muted);flex:none}.lopt.on .rd{border-color:var(--accent);background:radial-gradient(var(--accent) 45%,transparent 50%)}
+.yq{display:flex;gap:8px;margin:4px 4px 8px}.yq .input{flex:1;min-width:0}
+.ychips{display:flex;gap:6px;flex-wrap:wrap;margin:0 4px 8px}
+.yres{display:grid;grid-template-columns:168px minmax(0,1fr);gap:10px;padding:10px 6px;border-top:1px solid var(--border)}
+.yres .yth{border-radius:10px;overflow:hidden}.yres .t{font-size:14px;font-weight:700;line-height:1.35;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.yres .m{font-size:12px;color:var(--muted);margin-top:3px}.yres .row{grid-column:1/-1;gap:6px}.yres .row .btn{flex:1}
+.dock .dq{flex:none;font-size:11px;font-weight:800;color:var(--accent);background:var(--accentbg);border-radius:6px;padding:2px 6px}
+@media (min-width:900px){.sheet.side{position:fixed;right:0;top:0;bottom:0;max-width:504px;max-height:none;border-radius:18px 0 0 18px}.sheetbg.sidebg{justify-content:flex-end;align-items:stretch}}
+@media (max-width:899px){.ycard{width:132px}.mgrid{grid-template-columns:repeat(2,minmax(0,1fr))}.yres{grid-template-columns:120px minmax(0,1fr)}}
 .frow .fk{font-size:10px;font-weight:900;letter-spacing:.5px;padding:3px 7px;border-radius:6px;flex:none}
 .frow .fk.yt{background:#3A2026;color:#FF9BA8}.frow .fk.sp{background:#1D3527;color:#8FE3AE}
 .frow .ft{flex:1;min-width:140px;font-size:13px;line-height:1.5}
@@ -1322,14 +1362,151 @@ function addLink(s,p,label){
   if(!defaultLink(s,l.kind))s.media=Object.assign({},s.media,linkMedia(l));
   return l;
 }
+/* 곡별 재생 링크 폴더 · 유튜브 썸네일·검색 */
+const YT_KEY_STORE='lyric-note-ytkey',YTAPI='https://www.googleapis.com/youtube/v3/';
+const getYtKey=()=>{try{return localStorage.getItem(YT_KEY_STORE)||''}catch(e){return ''}};
+const VTYPES={mv:'MV',live:'라이브',cover:'커버',etc:'기타'};
+const YT_CHIPS=[['mv','원곡·MV','official MV','공식','mv'],['live','라이브','live','라이브','live'],['cover','커버','cover','커버','cover'],['utatte','歌ってみた','歌ってみた','커버','cover'],['piano','피아노','piano','피아노',''],['acoustic','어쿠스틱','acoustic','어쿠스틱',''],['tft','THE FIRST TAKE','THE FIRST TAKE','THE FIRST TAKE','live']];
+function lfolders(s){if(!Array.isArray(s.linkFolders))s.linkFolders=[];s.linkFolders=s.linkFolders.filter(f=>f&&typeof f.id==='string'&&typeof f.name==='string');return s.linkFolders}
+const lfById=(s,id)=>id?lfolders(s).find(f=>f.id===id):null;
+const lfOf=(s,l)=>l.folder&&lfById(s,l.folder)?l.folder:'';
+function lgroups(s){const L=songLinks(s);return [...lfolders(s).map(f=>({id:f.id,name:f.name,links:L.filter(l=>lfOf(s,l)===f.id)})),{id:'',name:'폴더 밖',links:L.filter(l=>!lfOf(s,l))}]}
+const ytThumb=l=>`https://i.ytimg.com/vi/${l.mid}/mqdefault.jpg`;
+const linkTitle=l=>l.label||l.title||linkName(l);
+function fmtDur(n){n=Math.round(+n||0);if(!n)return '';const hh=Math.floor(n/3600),m=Math.floor(n%3600/60),sec=String(n%60).padStart(2,'0');return hh?`${hh}:${String(m).padStart(2,'0')}:${sec}`:`${m}:${sec}`}
+function isoDur(t){const m=String(t||'').match(/^P(?:(\d+)D)?T?(?:(\d+)H)?(?:(\d+)M)?(?:(\d+)S)?$/);return m?((+m[1]||0)*86400+(+m[2]||0)*3600+(+m[3]||0)*60+(+m[4]||0)):0}
+function fmtViews(n){n=+n;if(!isFinite(n)||n<0)return '';if(n>=1e8)return `조회수 ${(n/1e8).toFixed(n<1e9?1:0).replace(/\.0$/,'')}억회`;if(n>=1e4)return `조회수 ${(n/1e4).toFixed(n<1e5?1:0).replace(/\.0$/,'')}만회`;return `조회수 ${n.toLocaleString()}회`}
+function fmtAgo(iso){const t=Date.parse(iso);if(!t)return '';const d=(Date.now()-t)/864e5;return d<1?'오늘':d<30?`${Math.floor(d)}일 전`:d<365?`${Math.floor(d/30)}개월 전`:`${Math.floor(d/365)}년 전`}
+const decEnt=t=>new DOMParser().parseFromString(String(t||''),'text/html').documentElement.textContent;
+function ytCard(s,l){const pl=isPlaying(s,l),def=isDefault(s,l),t=linkTitle(l);
+  return `<div class="ycard${pl?' on':''}${l.gone?' gone':''}"><button class="yplay" data-act="linkPlay" data-arg="${h(l.id)}" aria-label="재생: ${h(t)}"><span class="yth"><img src="${h(ytThumb(l))}" alt="" loading="lazy" referrerpolicy="no-referrer">${l.dur?`<span class="ydur">${fmtDur(l.dur)}</span>`:''}</span>
+   <span class="ymeta"><span class="yflags">${VTYPES[l.vtype]?`<span class="yf">${VTYPES[l.vtype]}</span>`:''}${def?'<span class="yf">기본</span>':''}${pl?'<span class="yf">▶ 재생 중</span>':''}${l.gone?'<span class="yf warn">볼 수 없음</span>':''}</span><span class="yt1">${h(t)}</span><span class="ych">${h(l.channel||'')}</span></span></button><button class="ymore" data-act="lMenu" data-arg="${h(l.id)}" aria-label="${h(t)} 메뉴">⋯</button></div>`}
+function spRow(s,l,note){const pl=isPlaying(s,l),def=isDefault(s,l),t=linkTitle(l);
+  return `<div class="sprow"><button class="spplay" data-act="linkPlay" data-arg="${h(l.id)}"><span class="fk sp">Spotify</span><span class="t">${h(t)}${note?` <span class="sub">· ${h(note)}</span>`:''}</span>${def?'<span class="tag">기본</span>':''}${pl?'<span class="tag">재생 중</span>':''}</button><button class="ymore" data-act="lMenu" data-arg="${h(l.id)}" aria-label="${h(t)} 메뉴">⋯</button></div>`}
+function lsnHtml(s){
+  const L=songLinks(s);if(!L.length)return '';
+  const closed=!!db.settings.lsnClosed,yts=L.filter(l=>l.kind==='yt').length,sps=L.length-yts;
+  const head=`<div class="lsnh"><h3>들을 곳</h3><p class="sub">${closed?`영상 ${yts}${sps?` · 스포티파이 ${sps}`:''}`:''}</p><button class="btn sec sm" data-act="lsnToggle" aria-expanded="${!closed}">${closed?'펼치기 ▾':'접기 ▴'}</button></div>`;
+  if(closed)return `<section class="lsn">${head}</section>`;
+  const gs=lgroups(s).filter(g=>g.links.length),hasF=lfolders(s).length>0,f=hasF&&gs.some(g=>g.id===ui.lsnF)?ui.lsnF:null,show=f===null?gs:gs.filter(g=>g.id===f);
+  const chips=hasF?`<div class="lchips"><button class="lchip ${f===null?'on':''}" data-act="lsnF" data-arg="*">전체</button>${gs.map(g=>`<button class="lchip ${f===g.id?'on':''}" data-act="lsnF" data-arg="${h(g.id)}">${h(g.name)}</button>`).join('')}</div>`:'';
+  const row=show.filter(g=>g.links.some(l=>l.kind==='yt')).map(g=>`<div class="lgrp">${hasF?`<div class="lgh">${h(g.name)}</div>`:''}<div class="lcards">${g.links.filter(l=>l.kind==='yt').map(l=>ytCard(s,l)).join('')}</div></div>`).join('');
+  const sp=show.flatMap(g=>g.links.filter(l=>l.kind==='sp').map(l=>spRow(s,l,hasF?g.name:''))).join('');
+  return `<section class="lsn">${head}${chips}${row?`<div class="lsnrow">${row}</div>`:''}${sp}</section>`;
+}
+/* 저장한 영상의 제목·채널·길이를 유튜브에서 채우고, 지워졌거나 비공개면 표시(키가 있을 때만, 곡마다 한 번) */
+function ytFill(s){
+  const key=getYtKey();if(!key||!navigator.onLine)return;ui.ytFilled=ui.ytFilled||new Set();if(ui.ytFilled.has(s.id))return;ui.ytFilled.add(s.id);
+  const need=songLinks(s).filter(l=>l.kind==='yt'&&(!l.dur||!l.title)).slice(0,50);if(!need.length)return;
+  fetch(`${YTAPI}videos?part=snippet,contentDetails,status&id=${need.map(l=>l.mid).join(',')}&key=${encodeURIComponent(key)}`,{referrerPolicy:'strict-origin'}).then(r=>r.ok?r.json():null).then(j=>{
+    if(!j||!Array.isArray(j.items))return;const m={};j.items.forEach(v=>m[v.id]=v);
+    need.forEach(l=>{const v=m[l.mid];if(!v||v.status&&(v.status.privacyStatus==='private'||v.status.uploadStatus==='rejected'||v.status.uploadStatus==='deleted')){l.gone=true;return}
+      delete l.gone;if(!l.title)l.title=decEnt(v.snippet.title).slice(0,120);if(!l.channel)l.channel=decEnt(v.snippet.channelTitle).slice(0,60);l.dur=isoDur(v.contentDetails&&v.contentDetails.duration)});
+    save();if(ui.screen==='detail')render(true);if(ui.sheet&&LSHEETS.has(ui.sheet.kind))renderSheet();
+  }).catch(()=>{});
+}
+function ytErr(status,j){const r=j&&j.error&&j.error.errors&&j.error.errors[0]&&j.error.errors[0].reason||'',msg=j&&j.error&&j.error.message||'';
+  if(/quota|dailyLimit|rateLimit/i.test(r))return 'quota';
+  if(status===400&&/key/i.test(r+msg)||/keyInvalid|referer|Referer|accessNotConfigured|forbidden|API_KEY/i.test(r+msg)||status===403)return 'key';
+  return 'other'}
+async function ytSearch(more){
+  const st=ui.yts,key=getYtKey();if(!st||!key)return;const q=st.q.trim();if(!q){toast('검색어를 입력하세요.');return}
+  const seq=++st.seq;st.loading=true;st.err='';if(!more){st.items=[];st.next=''}st.searched=true;renderSheet();
+  try{
+    let r=await fetch(`${YTAPI}search?part=snippet&type=video&maxResults=12&q=${encodeURIComponent(q)}${more&&st.next?`&pageToken=${encodeURIComponent(st.next)}`:''}&key=${encodeURIComponent(key)}`,{referrerPolicy:'strict-origin'});
+    let j=null;try{j=await r.json()}catch(e){}
+    if(seq!==st.seq)return;
+    if(!r.ok){st.loading=false;st.err=ytErr(r.status,j);renderSheet();return}
+    const vids=(j.items||[]).map(x=>x.id&&x.id.videoId).filter(id=>YT_ID.test(id||''));
+    const meta={};
+    if(vids.length){const r2=await fetch(`${YTAPI}videos?part=contentDetails,statistics&id=${vids.join(',')}&key=${encodeURIComponent(key)}`,{referrerPolicy:'strict-origin'});if(r2.ok){const j2=await r2.json();(j2.items||[]).forEach(v=>meta[v.id]=v)}}
+    if(seq!==st.seq)return;
+    const add=(j.items||[]).filter(x=>x.id&&YT_ID.test(x.id.videoId||'')).map(x=>{const v=meta[x.id.videoId];return {id:x.id.videoId,title:decEnt(x.snippet.title),ch:decEnt(x.snippet.channelTitle),at:x.snippet.publishedAt,dur:v?isoDur(v.contentDetails&&v.contentDetails.duration):0,views:v&&v.statistics?v.statistics.viewCount:''}});
+    const seen=new Set(st.items.map(x=>x.id));st.items=st.items.concat(add.filter(x=>!seen.has(x.id)));st.next=j.nextPageToken||'';st.loading=false;renderSheet();
+  }catch(e){if(seq!==st.seq)return;st.loading=false;st.err='net';renderSheet()}
+}
+const LSHEETS=new Set(['lmanage','lmenu','ldest','lfolder','lfmenu','yts']);
+function lsheetHtml(S){
+  const s=song();if(!s)return null;const L=songLinks(s);let title,body='',foot='',side=false;
+  if(S.kind==='lmanage'){
+    title='이 곡의 재생 링크';ui.lfOpen=ui.lfOpen||{};
+    const gs=lgroups(s).filter(g=>g.id||g.links.length||!lfolders(s).length);
+    if(ui.lfOpen[s.id]===undefined)ui.lfOpen[s.id]=gs.length?gs[0].id:'';
+    body=`<p class="sub" style="margin:4px 6px 8px">${h(s.title)}</p><div class="row" style="gap:6px;margin:0 4px 8px"><button class="btn sm" data-act="lfNew">＋ 새 폴더</button><button class="btn sec sm" data-act="ytOpen">유튜브 검색</button><button class="btn sec sm" data-act="lFind">AI 들을 곳 찾기</button></div>
+     ${gs.map(g=>{const open=ui.lfOpen[s.id]===g.id,ytn=g.links.filter(l=>l.kind==='yt'&&!l.gone).length;
+      return `<div class="mf"><div class="mfh"><button class="mfsum" data-act="lfToggle" data-arg="${h(g.id||'_')}" aria-expanded="${open}">${h(g.name)}<span>${g.links.length}개 ${open?'▴':'▾'}</span></button>${g.id?`<button class="ymore" data-act="lfMenu" data-arg="${h(g.id)}" aria-label="${h(g.name)} 폴더 메뉴">⋯</button>`:''}</div>
+       ${open?`<div class="mfb">${ytn>1?`<button class="btn sec sm" data-act="lQueue" data-arg="${h(g.id||'_')}">▶ 이어서 재생</button>`:''}${g.links.some(l=>l.kind==='yt')?`<div class="mgrid">${g.links.filter(l=>l.kind==='yt').map(l=>ytCard(s,l)).join('')}</div>`:''}${g.links.filter(l=>l.kind==='sp').map(l=>spRow(s,l)).join('')}${g.links.length?'':`<p class="sub" style="margin:4px 6px">${g.id?'비어 있어요. 유튜브 검색이나 다른 폴더의 ⋯ → "다른 폴더로 옮기기"로 넣을 수 있어요.':'폴더에 넣지 않은 링크가 여기에 모여요.'}</p>`}</div>`:''}</div>`}).join('')}
+     <div class="lform" style="border-top:1px solid var(--border);margin-top:10px"><strong style="font-size:13px">링크 직접 붙여 넣기</strong>
+      <input class="input" id="newLinkLabel" placeholder="이름 (선택): 공식 MV, 라이브 등" autocomplete="off">
+      <input class="input" id="mediaInput" placeholder="https://youtu.be/… 또는 https://open.spotify.com/track/…" autocomplete="off" autocapitalize="off" spellcheck="false">
+      <p class="basis" style="margin:0">유튜브나 스포티파이 앱에서 "공유 → 링크 복사"한 주소를 붙여 넣으세요. "폴더 밖"에 들어가요. "기본" 링크가 곡 화면의 ▶ 버튼으로 재생돼요.</p>
+      <div class="row"><button class="btn" data-act="linkAdd">추가</button></div></div>`;
+  }else if(S.kind==='lmenu'){
+    const l=L.find(x=>x.id===S.id);if(!l)return null;title=linkTitle(l);const f=lfOf(s,l),sib=L.filter(x=>lfOf(s,x)===f),i=sib.indexOf(l);
+    if(ui.linkEdit===l.id){body=`<div class="lform"><div class="field"><label for="linkLabel">이름</label><input class="input" id="linkLabel" value="${h(l.label||'')}" placeholder="${h(l.title||'예: 공식 MV, 라이브, 어쿠스틱')}" autocomplete="off"></div>
+      <div class="field"><label for="linkUrl">링크</label><input class="input" id="linkUrl" value="${h(linkUrl(l))}" autocomplete="off" autocapitalize="off" spellcheck="false"></div>
+      <div class="row"><button class="btn" data-act="linkEditSave" data-arg="${h(l.id)}">저장</button><button class="btn sec" data-act="lEdit" data-arg="">취소</button></div></div>`}
+    else body=`<p class="sub" style="margin:4px 6px">지금 폴더: ${h(f?lfById(s,f).name:'폴더 밖')}</p>
+      <button class="lopt" data-act="lMove" data-arg="${h(l.id)}">📁 다른 폴더로 옮기기</button>
+      ${l.kind==='yt'?`<div style="margin:12px 6px 0"><div class="caps">종류</div><div class="seg" style="margin-top:6px">${Object.entries(VTYPES).map(([k,t])=>`<button class="${l.vtype===k?'on':''}" data-act="lType" data-arg="${h(l.id)}:${k}">${t}</button>`).join('')}<button class="${l.vtype?'':'on'}" data-act="lType" data-arg="${h(l.id)}:">없음</button></div></div>`:''}
+      <button class="lopt" data-act="lEdit" data-arg="${h(l.id)}">✎ 이름·주소 고치기</button>
+      <div class="row" style="margin:6px 0 0;gap:6px"><button class="lopt" style="flex:1;margin:0" data-act="lOrder" data-arg="${h(l.id)}:-1" ${i>0?'':'disabled'}>▲ 앞으로</button><button class="lopt" style="flex:1;margin:0" data-act="lOrder" data-arg="${h(l.id)}:1" ${i<sib.length-1?'':'disabled'}>▼ 뒤로</button></div>
+      ${isDefault(s,l)?'':`<button class="lopt" data-act="linkDefault" data-arg="${h(l.id)}">★ ${l.kind==='yt'?'유튜브':'스포티파이'} 기본 재생으로</button>`}
+      <a class="lopt" href="${h(linkUrl(l))}" target="_blank" rel="noopener noreferrer">↗ ${l.kind==='yt'?'유튜브':'스포티파이'} 앱에서 열기</a>
+      <button class="lopt" style="color:var(--danger)" data-act="linkDel" data-arg="${h(l.id)}">이 곡에서 빼기</button>`;
+    foot=`<button class="btn sec" data-act="lBack">링크 목록으로</button>`;
+  }else if(S.kind==='ldest'){
+    const l=S.op==='move'?L.find(x=>x.id===S.id):null;if(S.op==='move'&&!l)return null;const cur=l?lfOf(s,l):null;
+    title=S.op==='move'?'옮길 폴더 고르기':'저장할 폴더 고르기';
+    const opts=[...lfolders(s).map(f=>[f.id,f.name]),['','폴더 밖']];
+    body=`<p class="sub" style="margin:4px 6px">${h(l?linkTitle(l):(S.item&&S.item.title)||'')}</p>${opts.map(([id,n])=>{const c=L.filter(x=>lfOf(s,x)===id).length;
+      return `<button class="lopt ${S.sel===id?'on':''}" data-act="lDestPick" data-arg="${h(id||'_')}" aria-pressed="${S.sel===id}"><span class="rd"></span>${h(n)}<span class="m">${cur===id?'지금 폴더 · ':''}${c}개</span></button>`}).join('')}`;
+    foot=`<button class="btn sec" data-act="lfNew" data-arg="dest">＋ 새 폴더</button><button class="btn" data-act="lDestOk" ${S.op==='move'&&S.sel===cur?'disabled':''}>${S.op==='move'?'옮기기':'이 곡에 저장'}</button>`;
+  }else if(S.kind==='lfolder'){
+    const f=S.id?lfById(s,S.id):null;title=f?'폴더 이름 바꾸기':'새 폴더';
+    body=`<div class="lform"><label for="lfName" class="caps">폴더 이름</label><input class="input" id="lfName" value="${h(f?f.name:'')}" maxlength="30" placeholder="예: 공식, 라이브, 커버" autocomplete="off">
+      ${f?'':`<div class="row" style="gap:6px">${['공식','라이브','커버'].filter(n=>!lfolders(s).some(x=>x.name===n)).map(n=>`<button class="lchip" data-act="lfSuggest" data-arg="${n}">${n}</button>`).join('')}</div>`}
+      <p class="basis" style="margin:0">${f?'이름을 바꿔도 안의 링크와 순서는 그대로예요.':'이 곡 안에서만 쓰는 폴더예요. 보관함의 "내 폴더"와는 따로예요.'}</p></div>`;
+    foot=`<button class="btn sec" data-act="lfCancel">취소</button><button class="btn" data-act="lfSave">${f?'이름 바꾸기':'만들기'}</button>`;
+  }else if(S.kind==='lfmenu'){
+    const f=lfById(s,S.id);if(!f)return null;const fs=lfolders(s),i=fs.indexOf(f),n=L.filter(x=>lfOf(s,x)===f.id),ytn=n.filter(l=>l.kind==='yt'&&!l.gone).length;title=`'${f.name}' 폴더`;
+    body=`${ytn?`<button class="lopt" data-act="lQueue" data-arg="${h(f.id)}">▶ 이어서 재생 (${ytn})</button>`:''}<button class="lopt" data-act="lfRename" data-arg="${h(f.id)}">✎ 이름 바꾸기</button>
+      <div class="row" style="margin:6px 0 0;gap:6px"><button class="lopt" style="flex:1;margin:0" data-act="lfOrder" data-arg="${h(f.id)}:-1" ${i>0?'':'disabled'}>▲ 위로</button><button class="lopt" style="flex:1;margin:0" data-act="lfOrder" data-arg="${h(f.id)}:1" ${i<fs.length-1?'':'disabled'}>▼ 아래로</button></div>
+      <button class="lopt" style="color:var(--danger)" data-act="lfDel" data-arg="${h(f.id)}">폴더 삭제<span class="m">안의 링크 ${n.length}개는 "폴더 밖"으로</span></button>`;
+    foot=`<button class="btn sec" data-act="lBack">링크 목록으로</button>`;
+  }else if(S.kind==='yts'){
+    const st=ui.yts;side=true;title='유튜브 검색';
+    if(!getYtKey())body=`<div class="card stack" style="margin:6px 4px;gap:10px"><strong>앱 안 유튜브 검색을 쓰려면 키가 필요해요</strong><p class="sub" style="margin:0">설정에서 구글(YouTube) API 키를 넣으면 여기서 바로 검색하고 썸네일을 보며 고를 수 있어요. 키 없이도 "AI 들을 곳 찾기"와 링크 붙여 넣기는 쓸 수 있어요.</p><div class="row"><button class="btn" data-act="ytToSettings">설정으로</button><button class="btn sec" data-act="lFind">AI 들을 곳 찾기</button></div></div>`;
+    else{
+      const res=st.items.map(x=>{const l=L.find(y=>y.kind==='yt'&&y.mid===x.id),fn=l?(lfOf(s,l)?lfById(s,lfOf(s,l)).name:'폴더 밖'):'',pl=ui.playing&&ui.playing.linkKey==='yt'+x.id;
+        return `<div class="yres"><span class="yth"><img src="https://i.ytimg.com/vi/${h(x.id)}/mqdefault.jpg" alt="" loading="lazy" referrerpolicy="no-referrer">${x.dur?`<span class="ydur">${fmtDur(x.dur)}</span>`:''}</span><div style="min-width:0"><div class="t">${h(x.title)}</div><div class="m">${h([x.ch,fmtViews(x.views),fmtAgo(x.at)].filter(Boolean).join(' · '))}</div>${l?`<div style="margin-top:4px"><span class="tag">저장됨 · ${h(fn)}</span></div>`:''}</div>
+         <div class="row">${pl?'<span class="tag" style="flex:1;justify-content:center">재생 중</span>':`<button class="btn sec sm" data-act="ytPreview" data-arg="${h(x.id)}">▶ 미리 듣기</button>`}${l?'<button class="btn sec sm" disabled>✓ 이 곡에 저장됨</button>':`<button class="btn sm" data-act="ytSave" data-arg="${h(x.id)}">＋ 이 곡에</button>`}</div></div>`}).join('');
+      const msg=st.loading&&!st.items.length?'<div class="progress" style="margin:10px 6px"><span class="spin"></span>검색 중…</div>'
+        :st.err==='quota'?'<div class="notice" style="margin:10px 6px">오늘 검색 한도를 다 썼어요. 한도는 한국 시간 오후 4~5시쯤(미국 태평양 시간 자정) 초기화돼요. 그동안 "AI 들을 곳 찾기"나 링크 붙여 넣기를 쓸 수 있어요.</div>'
+        :st.err==='key'?'<div class="err" style="margin:10px 6px">구글 키로 검색하지 못했어요. 키가 맞는지, YouTube Data API가 켜져 있는지, 키의 웹사이트 제한에 이 앱 주소가 들어 있는지 확인하세요.</div>'
+        :st.err==='net'?`<div class="err" style="margin:10px 6px">인터넷에 연결되지 않았어요. <button class="lk" data-act="ytGo">다시 시도</button></div>`
+        :st.err?`<div class="err" style="margin:10px 6px">검색하지 못했어요. 잠시 뒤 <button class="lk" data-act="ytGo">다시 시도</button>하세요.</div>`
+        :st.searched&&!st.items.length?'<p class="sub" style="margin:10px 6px">검색 결과가 없어요. 검색어를 바꾸거나 칩을 해제해 보세요.</p>'
+        :!st.searched?'<p class="sub" style="margin:10px 6px">칩을 눌러 검색어를 붙이고 "검색"을 누르세요. 결과는 썸네일과 함께 나와요.</p>':'';
+      body=`<p class="sub" style="margin:2px 6px 8px">곡: ${h(s.title)}</p><div class="yq"><input class="input" id="ytQ" type="search" data-input="ytq" value="${h(st.q)}" placeholder="검색어" autocomplete="off" enterkeyhint="search"><button class="btn" data-act="ytGo">검색</button></div>
+       <div class="ychips">${YT_CHIPS.map(c=>`<button class="lchip ${st.chip===c[0]?'on':''}" data-act="ytChip" data-arg="${c[0]}" aria-pressed="${st.chip===c[0]}">${c[1]}</button>`).join('')}</div>${msg}${res}
+       ${st.items.length&&st.next?`<div style="padding:10px 6px"><button class="btn sec full" data-act="ytMore" ${st.loading?'disabled':''}>${st.loading?'불러오는 중…':'결과 더 보기'}</button></div>`:''}`;
+    }
+  }else return null;
+  return `<div class="sheetbg${side?' sidebg':''}" data-act="sheetClose"><div class="sheet${side?' side':''}" role="dialog" aria-modal="true" aria-label="${h(title)}" data-act="sheetStop"><div class="sh"><h3>${h(title)}</h3><button class="x" data-act="sheetClose">닫기</button></div><div class="sb">${body}</div>${foot?`<div class="sf">${foot}</div>`:''}</div></div>`;
+}
+function lsOpen(sh){ui.sheet=sh;renderSheet();const f=document.querySelector('#sheet .sheet');if(f&&!f.contains(document.activeElement)){const b=f.querySelector('.sh .x');if(b)b.focus({preventScroll:true})}}
+/* 이어서 재생: 폴더 안 유튜브 영상을 차례로 */
+function qPlay(){const q=ui.queue,s=q&&db.songs.find(x=>x.id===q.songId);if(!s){ui.queue=null;return}const l=songLinks(s).find(x=>x.id===q.ids[q.i]);if(!l){ui.queue=null;return}openDock(s,l,true);if(ui.screen==='detail')render(true);if(ui.sheet&&LSHEETS.has(ui.sheet.kind))renderSheet()}
 function playLink(s,l){s.media=Object.assign({},s.media,linkMedia(l));save();openDock(s,l);render(true)}
 const isPlaying=(s,l)=>!!(ui.playing&&ui.playing.songId===s.id&&ui.playing.linkKey===l.kind+l.mid);
 function listenHtml(s){
   const links=songLinks(s),yt=defaultLink(s,'yt'),sp=defaultLink(s,'sp'),q=encodeURIComponent(`${s.artist||''} ${s.title}`.trim());
   return `<div class="listen">${yt?`<button class="btn sm" data-act="play" data-arg="yt">▶ 유튜브</button>`:''}${sp?`<button class="btn sm" data-act="play" data-arg="sp">▶ 스포티파이</button>`:''}
-   <button class="btn sec sm" data-act="findMedia" ${ui.busy[s.id+'find']?'disabled':''}>${links.length?'다른 영상 찾기':'🔍 들을 곳 찾기'}</button>
-   <button class="btn sec sm" data-act="mediaEdit" aria-expanded="${ui.mediaEdit}">${links.length?`링크 관리 ${links.length}`:'링크 직접 추가'}</button></div>
-  ${busyHtml(s.id+'find','유튜브와 스포티파이에서 찾는 중')}${errHtml(s.id+'find')}${foundHtml(s,q)}${ui.mediaEdit?linksPanel(s,links):''}`;
+   <button class="btn sec sm" data-act="ytOpen">유튜브 검색</button>
+   <button class="btn sec sm" data-act="findMedia" ${ui.busy[s.id+'find']?'disabled':''}>${links.length?'AI로 다른 영상 찾기':'🔍 AI 들을 곳 찾기'}</button>
+   <button class="btn sec sm" data-act="mediaEdit">${links.length?`링크 관리 ${links.length}`:'링크 직접 추가'}</button></div>
+  ${busyHtml(s.id+'find','유튜브와 스포티파이에서 찾는 중')}${errHtml(s.id+'find')}${foundHtml(s,q)}${lsnHtml(s)}${links.some(l=>l.kind==='yt'&&(!l.dur||!l.title))&&!(ui.ytFilled&&ui.ytFilled.has(s.id))?(setTimeout(()=>ytFill(s),0),''):''}`;
 }
 function linksPanel(s,links){
   const row=l=>ui.linkEdit===l.id
@@ -1353,7 +1530,7 @@ function foundHtml(s,q){
   const f=ui.found[s.id];if(!f)return '';
   const links=songLinks(s);
   const row=(m)=>{const l=links.find(x=>x.kind===m.kind&&x.mid===m.id);
-    return `<div class="frow"><span class="fk ${m.kind}">${m.kind==='yt'?'YouTube':'Spotify'}</span><span class="ft">${h(m.title||(m.kind==='yt'?'유튜브 영상':'스포티파이 '+m.type))}${m.verified?'':'<span class="fv">검색 결과에서 직접 확인되지 않음 · 들어 보고 아니면 다른 걸 고르세요</span>'}</span>
+    return `<div class="frow">${m.kind==='yt'&&YT_ID.test(m.id)?`<img class="fth" src="https://i.ytimg.com/vi/${h(m.id)}/mqdefault.jpg" alt="" loading="lazy" referrerpolicy="no-referrer">`:''}<span class="fk ${m.kind}">${m.kind==='yt'?'YouTube':'Spotify'}</span><span class="ft">${h(m.title||(m.kind==='yt'?'유튜브 영상':'스포티파이 '+m.type))}${m.verified?'':'<span class="fv">검색 결과에서 직접 확인되지 않음 · 들어 보고 아니면 다른 걸 고르세요</span>'}</span>
      ${l&&isPlaying(s,l)?'<span class="tag">재생 중</span>':`<button class="btn sm" data-act="playFound" data-arg="${m.kind}:${h(m.id)}">▶ 재생</button>`}
      ${l?'<span class="tag">보관됨</span>':`<button class="btn sec sm" data-act="keepFound" data-arg="${m.kind}:${h(m.id)}">보관</button>`}</div>`};
   return `<div class="card stack editcard" style="margin-top:12px;gap:8px"><div class="row" style="justify-content:space-between"><h3 style="margin:0">찾은 곡</h3><button class="btn sec sm" data-act="foundClose">닫기</button></div>
@@ -1364,12 +1541,12 @@ const foundItem=(s,arg)=>{const f=ui.found[s.id];if(!f)return null;const [kind,i
 /* 재생 창: 유튜브는 www.youtube.com 임베드(브라우저에 로그인된 프리미엄 계정이면 광고 없음) */
 const YT_ORIGIN='https://www.youtube.com';
 function ytPost(msg){const f=document.querySelector('#dock iframe.ytf');if(f&&f.contentWindow)f.contentWindow.postMessage(JSON.stringify(msg),YT_ORIGIN)}
-function openDock(s,l){
-  if(!linkOk(l))return;
+function openDock(s,l,fromQ){
+  if(!linkOk(l))return;if(!fromQ)ui.queue=null;const Q=ui.queue,qf=Q?(Q.folder?(lfById(s,Q.folder)||{}).name||'폴더':'폴더 밖'):'';
   const el=$('dock'),yt=l.kind==='yt',rep=!!db.settings.repeat;
   const src=yt?`${YT_ORIGIN}/embed/${l.mid}?playsinline=1&rel=0&autoplay=1&enablejsapi=1&origin=${encodeURIComponent(location.origin)}${rep?`&loop=1&playlist=${l.mid}`:''}`:`https://open.spotify.com/embed/${l.type}/${l.mid}`;
   ui.playing={songId:s.id,kind:l.kind,linkKey:l.kind+l.mid};
-  el.innerHTML=`<div class="dhd" title="끌어서 옮기기 · 가장자리로 크기 조절 · 두 번 탭하면 원래대로"><span class="grip" aria-hidden="true">⠿</span><span class="dt">♪ ${h(s.title)}${l.label?` · ${h(l.label)}`:''}</span>${yt?`<button data-act="repeat" id="repeatBtn" aria-pressed="${rep}" class="${rep?'on':''}">🔁 반복${rep?' 켬':''}</button>`:''}<a href="${h(linkUrl(l))}" target="_blank" rel="noopener noreferrer">앱</a><button data-act="dockMin" id="dockMinBtn">접기</button><button data-act="dockClose">닫기</button></div>
+  el.innerHTML=`<div class="dhd" title="끌어서 옮기기 · 가장자리로 크기 조절 · 두 번 탭하면 원래대로"><span class="grip" aria-hidden="true">⠿</span><span class="dt">♪ ${h(s.title)}${l.label||l.title?` · ${h(l.label||l.title)}`:''}</span>${Q?`<span class="dq">${h(qf)} ${Q.i+1}/${Q.ids.length}</span><button data-act="qNext">다음 ›</button>`:''}${yt?`<button data-act="repeat" id="repeatBtn" aria-pressed="${rep}" class="${rep?'on':''}">🔁 반복${rep?' 켬':''}</button>`:''}<a href="${h(linkUrl(l))}" target="_blank" rel="noopener noreferrer">앱</a><button data-act="dockMin" id="dockMinBtn">접기</button><button data-act="dockClose">닫기</button></div>
    <div class="dbody ${l.kind}"><iframe class="${yt?'ytf':''}" src="${h(src)}" title="${h(s.title)} 플레이어" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" referrerpolicy="strict-origin-when-cross-origin"></iframe></div><i class="rz l" data-rz="l"></i><i class="rz r" data-rz="r"></i><i class="rz b" data-rz="b"></i><i class="rz bl" data-rz="bl"></i><i class="rz br" data-rz="br" aria-hidden="true"></i>`;
   if(yt){const f=el.querySelector('iframe');f.addEventListener('load',()=>{ytPost({event:'listening',id:1,channel:'widget'});setTimeout(()=>ytPost({event:'listening',id:1,channel:'widget'}),1500)})}
   el.classList.remove('min');el.hidden=false;document.body.classList.add('docked');document.body.classList.remove('dockmin');dockPlace();
@@ -1446,11 +1623,14 @@ document.addEventListener('dblclick',e=>{
   const k=dockKey(),a=db.settings.dockPos,z=db.settings.dockSize;if((a&&a[k])||(z&&z[k])){if(a)delete a[k];if(z)delete z[k];save();dockPlace();toast('재생 창을 원래 자리와 크기로 되돌렸어요.')}
 });
 addEventListener('resize',()=>{if(!dockDrag&&!dockRz)dockPlace()});
+let qEndAt=0;
 window.addEventListener('message',e=>{
-  if(e.origin!==YT_ORIGIN||!db.settings.repeat||typeof e.data!=='string')return;
+  if(e.origin!==YT_ORIGIN||typeof e.data!=='string'||!(db.settings.repeat||ui.queue))return;
   let d;try{d=JSON.parse(e.data)}catch(err){return}
   const ended=(d.event==='onStateChange'&&d.info===0)||(d.event==='infoDelivery'&&d.info&&d.info.playerState===0);
-  if(ended){ytPost({event:'command',func:'seekTo',args:[0,true]});ytPost({event:'command',func:'playVideo',args:[]})}
+  if(!ended)return;
+  if(db.settings.repeat){ytPost({event:'command',func:'seekTo',args:[0,true]});ytPost({event:'command',func:'playVideo',args:[]})}
+  else if(ui.queue&&Date.now()-qEndAt>3000){qEndAt=Date.now();act.qNext(true)}
 });
 function songMenuHtml(s){
   if(!ui.songMenu)return '';
@@ -1620,6 +1800,7 @@ function folderScreen(){
 function fTree(pid,depth,out){fKids(pid).forEach(f=>{out.push([f,depth]);if(depth<30)fTree(f.id,depth+1,out)});return out}
 function sheetHtml(){
   const S=ui.sheet;if(!S)return '';
+  if(LSHEETS.has(S.kind)){const x=lsheetHtml(S);if(x===null){ui.sheet=null;return ''}return x}
   let title,body,foot='';
   if(S.kind==='dest'){
     const self=S.op==='moveFolder'?fById(S.id):null,bad=self?new Set([self.id,...fDesc(self.id)]):new Set();
@@ -1651,7 +1832,7 @@ function sheetList(){
   if(!gs.length)return '<p class="sub" style="padding:10px">맞는 가수가 없어요.</p>';
   return gs.map(g=>{const inF=f.artists.some(a=>a.key===g.key),on=S.artists.includes(g.key);return `<button class="fopt" data-act="sheetToggle" data-arg="a:${h(g.key)}" ${inF?'disabled':`aria-pressed="${on}"`}><span class="chk${on||inF?' on':''}">${on||inF?ICON.check:''}</span><span class="t">${h(g.name)}</span><span class="m">${inF?'들어 있음':`곡 ${g.songs.length}`}</span></button>`}).join('');
 }
-function renderSheet(){let el=$('sheet');if(!el){el=document.createElement('div');el.id='sheet';document.body.appendChild(el)}el.innerHTML=sheetHtml()}
+function renderSheet(){let el=$('sheet');if(!el){el=document.createElement('div');el.id='sheet';document.body.appendChild(el)}el.innerHTML=sheetHtml();document.body.classList.toggle('sideopen',!!(ui.sheet&&ui.sheet.kind==='yts'))}
 function fNamePrompt(msg,def,parent,selfId){
   const v=prompt(msg,def);if(v===null)return null;const n=v.trim().slice(0,40);
   if(!n){toast('폴더 이름을 입력하세요.');return null}
@@ -1719,6 +1900,10 @@ function settings(){
      <div class="field" style="margin-top:12px"><label for="keyInput">${key?'새 키로 바꾸기':'API 키 입력'}</label><input class="input" id="keyInput" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="sk-ant-..."></div>
      <div class="row" style="margin-top:10px"><button class="btn" data-act="saveKey">키 저장</button>${key?'<button class="btn danger" data-act="delKey">키 삭제</button>':''}</div>
      <hr class="sep" style="margin:14px 0 12px"><div class="row bill" style="justify-content:space-between;gap:10px"><p class="sub" style="flex:1;min-width:180px;margin:0">남은 크레딧 확인과 충전은 Anthropic 콘솔에서 해요. 새 창으로 열려요.</p><a class="btn sec" href="https://platform.claude.com/settings/billing" target="_blank" rel="noopener noreferrer">잔액 확인·충전 ↗</a></div></div>
+   ${(()=>{const yk=getYtKey();return `<div class="card"><div class="caps">유튜브 검색 키 (선택)</div><h3 style="margin-top:6px">${yk?`저장됨 · ${h(yk.slice(0,4))}…${h(yk.slice(-4))}`:'아직 없음'}</h3>
+     <p>곡 화면의 "유튜브 검색"에서 앱 안 검색, 저장한 영상의 제목·길이 채우기에 써요. 무료이고, Claude 키와 따로 이 기기 브라우저에만 저장돼요. 백업 파일에는 들어가지 않아요. 태블릿과 휴대폰에 각각 넣어야 해요.</p>
+     <div class="field" style="margin-top:12px"><label for="ytKeyInput">${yk?'새 키로 바꾸기':'구글 API 키 입력'}</label><input class="input" id="ytKeyInput" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="AIza..."></div>
+     <div class="row" style="margin-top:10px"><button class="btn" data-act="saveYtKey">키 저장</button>${yk?'<button class="btn danger" data-act="delYtKey">키 삭제</button>':''}<a class="btn sec" href="https://console.cloud.google.com/apis/credentials" target="_blank" rel="noopener noreferrer">구글 키 만들기 ↗</a></div></div>`})()}
    <div class="card"><div class="caps">기본 AI 모델</div><p style="margin:6px 0 10px">분석, 질문, 해석 검증에 쓰는 모델입니다. 구절별 "Opus로 다시 해석"은 항상 Opus를 씁니다.</p>
      <div class="seg">${Object.entries(MODELS).map(([k,t])=>`<button class="${st.model===k?'on':''}" data-act="model" data-arg="${k}">${t}${k==='claude-sonnet-5-5'?' (기본)':''}</button>`).join('')}</div>
      <p style="margin-top:10px;font-size:12px;color:var(--muted)">예상 비용(Sonnet 기준, 1달러≈1,400원): 가사 분석 약 230~460원(한국어 곡 구절 해설은 약 130~160원), 깊이 읽기(곡 해석·배경·핵심 구절·즐기기) 약 700~1,000원(Opus로 쓰면 약 1,200~1,600원), 깊이 읽기 한 탭만 다시 쓰기 약 150~300원, 들을 곳 찾기 약 80~150원, 질문·해석 검증·관점 읽기 한 번 약 30~70원. 한 곡에 가사 분석과 깊이 읽기를 하면 약 900~1,400원이에요.</p></div>
@@ -1828,6 +2013,7 @@ function applyLyrics(s,nr){
   }
   s.raw=nr;s.rawChanged=true;return true;
 }
+const LINK_ACTS=['linkAdd','linkEditSave','linkDel','linkDefault','linkPlay','undo','keepFound','playFound'];
 const act={
   go(a){ui.screen=a;ui.lib.select=false;ui.lib.picked=[];render()},
   open(id){const s=db.songs.find(x=>x.id===id);if(!s)return;if(ui.screen!=='detail'&&ui.screen!=='artist'&&ui.screen!=='folder')ui.from=ui.screen;ui.prev=ui.screen==='artist'?'artist':ui.screen==='folder'?'folder':null;ui.sheet=null;ui.songMenu=false;ui.mediaEdit=false;ui.linkEdit=null;ui.lineFix=null;ui.deepSub='interp';ui.rScroll={};ui.songId=id;ui.screen='detail';ui.tab='lyrics';ui.pane='line';ui.opened=null;ui.chatLine=null;ui.memoOpen=null;s.openedAt=Date.now();save();render()},
@@ -1884,8 +2070,58 @@ const act={
   keepFound(arg){const s=song(),m=s&&foundItem(s,arg);if(!m)return;addLink(s,m,m.title&&m.title.split(' · ').pop());save();render(true);toast('이 곡에 링크를 보관했어요')},
   repeat(){db.settings.repeat=!db.settings.repeat;save();const b=$('repeatBtn');if(b){b.setAttribute('aria-pressed',db.settings.repeat);b.classList.toggle('on',db.settings.repeat);b.textContent='🔁 반복'+(db.settings.repeat?' 켬':'')}toast(db.settings.repeat?'한 곡 반복을 켰어요':'반복을 껐어요')},
   dockMin(){const el=$('dock');el.classList.toggle('min');document.body.classList.toggle('dockmin',el.classList.contains('min'));const b=$('dockMinBtn');if(b)b.textContent=el.classList.contains('min')?'펼치기':'접기';dockPlace()},
-  dockClose(){const el=$('dock');el.hidden=true;document.body.classList.remove('docked','dockmin');el.innerHTML='';ui.playing=null;if(ui.screen==='detail')render(true)},
-  mediaEdit(){ui.mediaEdit=!ui.mediaEdit;ui.linkEdit=null;render(true)},
+  dockClose(){ui.queue=null;const el=$('dock');el.hidden=true;document.body.classList.remove('docked','dockmin');el.innerHTML='';ui.playing=null;if(ui.screen==='detail')render(true)},
+  mediaEdit(){ui.linkEdit=null;const s=song();if(s){lfolders(s);songLinks(s)}lsOpen({kind:'lmanage'})},
+  lBack(){ui.linkEdit=null;lsOpen({kind:'lmanage'})},
+  lFind(){ui.sheet=null;renderSheet();act.findMedia()},
+  lsnToggle(){db.settings.lsnClosed=!db.settings.lsnClosed;save();render(true)},
+  lsnF(id){ui.lsnF=id==='*'?null:id;render(true)},
+  lMenu(id){ui.linkEdit=null;lsOpen({kind:'lmenu',id})},
+  lEdit(id){ui.linkEdit=id||null;renderSheet();const el=$('linkLabel');if(el)el.focus()},
+  lType(arg){const s=song(),[id,t]=String(arg).split(':'),l=s&&songLinks(s).find(x=>x.id===id);if(!l)return;if(VTYPES[t])l.vtype=t;else delete l.vtype;save();renderSheet();render(true)},
+  lOrder(arg){const s=song(),[id,d]=String(arg).split(':'),L=s&&songLinks(s),l=L&&L.find(x=>x.id===id);if(!l)return;const f=lfOf(s,l),sib=L.filter(x=>lfOf(s,x)===f),i=sib.indexOf(l),o=sib[i+(+d)];if(!o)return;
+    const a=s.links.indexOf(l),b=s.links.indexOf(o);s.links[a]=o;s.links[b]=l;save();renderSheet();render(true)},
+  lMove(id){const s=song(),l=s&&songLinks(s).find(x=>x.id===id);if(!l)return;lsOpen({kind:'ldest',op:'move',id,sel:lfOf(s,l)})},
+  lDestPick(id){if(!ui.sheet||ui.sheet.kind!=='ldest')return;ui.sheet.sel=id==='_'?'':id;renderSheet()},
+  lDestOk(){const s=song(),S=ui.sheet;if(!s||!S||S.kind!=='ldest')return;const fn=S.sel?(lfById(s,S.sel)||{}).name:'폴더 밖';
+    if(S.op==='move'){const l=songLinks(s).find(x=>x.id===S.id);if(!l)return;snapshot();if(S.sel)l.folder=S.sel;else delete l.folder;
+      const i=s.links.indexOf(l);s.links.splice(i,1);s.links.push(l);save();render(true);lsOpen({kind:'lmanage'});ui.lfOpen[s.id]=S.sel;renderSheet();toastUndo(`'${fn}'(으)로 옮겼어요`)}
+    else{const x=S.item;if(!x)return;const l=addLink(s,{kind:'yt',id:x.id},'');Object.assign(l,{title:String(x.title||'').slice(0,120),channel:String(x.ch||'').slice(0,60),dur:x.dur||0});if(S.vtype)l.vtype=S.vtype;if(S.sel)l.folder=S.sel;else delete l.folder;
+      save();render(true);lsOpen({kind:'yts'});toast(`'${fn}'에 저장했어요`)}},
+  lfNew(from){lsOpen({kind:'lfolder',id:'',back:from==='dest'?ui.sheet:null});const el=$('lfName');if(el)el.focus()},
+  lfRename(id){lsOpen({kind:'lfolder',id,back:null});const el=$('lfName');if(el){el.focus();el.select()}},
+  lfSuggest(n){const el=$('lfName');if(el){el.value=n;el.focus()}},
+  lfCancel(){const S=ui.sheet;lsOpen(S&&S.back?S.back:{kind:'lmanage'})},
+  lfSave(){const s=song(),S=ui.sheet;if(!s||!S||S.kind!=='lfolder')return;const el=$('lfName'),n=(el?el.value:'').trim().replace(/\s+/g,' ').slice(0,30);
+    if(!n){toast('폴더 이름을 입력하세요.');return}if(n==='폴더 밖'){toast('"폴더 밖"은 쓸 수 없는 이름이에요.');return}
+    if(lfolders(s).some(f=>f.id!==S.id&&f.name.toLowerCase()===n.toLowerCase())){toast('이 곡에 같은 이름의 폴더가 있어요.');return}
+    if(S.id){const f=lfById(s,S.id);if(f)f.name=n;save();render(true);lsOpen({kind:'lmanage'});toast('이름을 바꿨어요');return}
+    const f={id:'lf'+Date.now().toString(36)+Math.random().toString(36).slice(2,5),name:n};lfolders(s).push(f);save();render(true);
+    if(S.back){S.back.sel=f.id;lsOpen(S.back)}else{ui.lfOpen=ui.lfOpen||{};ui.lfOpen[s.id]=f.id;lsOpen({kind:'lmanage'})}toast(`'${n}' 폴더를 만들었어요`)},
+  lfToggle(id){const s=song();if(!s)return;id=id==='_'?'':id;ui.lfOpen=ui.lfOpen||{};ui.lfOpen[s.id]=ui.lfOpen[s.id]===id?null:id;renderSheet()},
+  lfMenu(id){lsOpen({kind:'lfmenu',id})},
+  lfOrder(arg){const s=song(),[id,d]=String(arg).split(':'),fs=s&&lfolders(s),i=fs?fs.findIndex(f=>f.id===id):-1,j=i+(+d);if(i<0||j<0||j>=fs.length)return;[fs[i],fs[j]]=[fs[j],fs[i]];save();render(true);renderSheet()},
+  lfDel(id){const s=song(),f=s&&lfById(s,id);if(!f)return;const n=songLinks(s).filter(l=>l.folder===id);
+    if(!confirm(`'${f.name}' 폴더를 삭제할까요? 안의 링크 ${n.length}개는 지우지 않고 "폴더 밖"으로 옮겨요.`))return;snapshot();
+    n.forEach(l=>{delete l.folder;s.links.splice(s.links.indexOf(l),1);s.links.push(l)});s.linkFolders=lfolders(s).filter(x=>x.id!==id);if(ui.lsnF===id)ui.lsnF=null;
+    save();render(true);lsOpen({kind:'lmanage'});toastUndo('폴더를 삭제했어요. 링크는 "폴더 밖"에 있어요')},
+  lQueue(fid){const s=song();if(!s)return;fid=fid==='_'?'':fid;const ids=songLinks(s).filter(l=>l.kind==='yt'&&!l.gone&&lfOf(s,l)===fid).map(l=>l.id);if(!ids.length)return;
+    ui.queue={songId:s.id,folder:fid,ids,i:0};ui.sheet=null;renderSheet();qPlay()},
+  qNext(auto){const q=ui.queue;if(!q)return;if(q.i>=q.ids.length-1){if(auto!==true)toast('이 폴더의 마지막 영상이에요');return}q.i++;qPlay()},
+  ytOpen(){const s=song();if(!s)return;if(!ui.yts||ui.yts.songId!==s.id)ui.yts={songId:s.id,q:`${s.artist||''} ${s.title}`.trim(),base:`${s.artist||''} ${s.title}`.trim(),chip:'',items:[],next:'',loading:false,err:'',seq:0,searched:false};
+    lsOpen({kind:'yts'});const el=$('ytQ');if(el&&!ui.yts.searched)el.focus()},
+  ytChip(c){const st=ui.yts;if(!st)return;const el=$('ytQ');if(el)st.q=el.value;const old=YT_CHIPS.find(x=>x[0]===st.chip);let q=st.q.trim();
+    if(old&&q.toLowerCase().endsWith(' '+old[2].toLowerCase()))q=q.slice(0,-(old[2].length+1)).trim();
+    if(st.chip===c)st.chip='';else{st.chip=c;q=`${q} ${YT_CHIPS.find(x=>x[0]===c)[2]}`.trim()}st.q=q;renderSheet()},
+  ytGo(){const st=ui.yts;if(!st)return;const el=$('ytQ');if(el)st.q=el.value;ytSearch(false)},
+  ytMore(){ytSearch(true)},
+  ytPreview(id){const s=song(),st=ui.yts,x=st&&st.items.find(y=>y.id===id);if(!s||!x)return;openDock(s,{kind:'yt',mid:id,label:x.title});renderSheet()},
+  ytSave(id){const s=song(),st=ui.yts,x=st&&st.items.find(y=>y.id===id);if(!s||!x)return;const c=YT_CHIPS.find(y=>y[0]===st.chip),pf=c?lfolders(s).find(f=>f.name.toLowerCase()===c[3].toLowerCase()):null;
+    lsOpen({kind:'ldest',op:'save',item:x,sel:pf?pf.id:'',vtype:c?c[4]:''})},
+  ytToSettings(){ui.sheet=null;renderSheet();act.go('settings')},
+  saveYtKey(){const v=$('ytKeyInput').value.trim();if(!/^AIza[0-9A-Za-z_-]{35}$/.test(v)){toast('구글 API 키 형식이 아니에요. AIza로 시작하는 39자예요.');return}
+    try{localStorage.setItem(YT_KEY_STORE,v)}catch(e){toast('키를 저장하지 못했습니다.');return}ui.ytFilled=null;render(true);toast('유튜브 검색 키를 이 기기에 저장했어요')},
+  delYtKey(){if(confirm('이 기기에서 유튜브 검색 키를 삭제할까요?')){localStorage.removeItem(YT_KEY_STORE);render(true);toast('유튜브 검색 키를 삭제했어요')}},
   linkAdd(){const s=song();if(!s)return;const r=parseMedia($('mediaInput').value);if(!r){toast('유튜브나 스포티파이 링크를 붙여넣으세요.');return}
     const before=songLinks(s).length;addLink(s,r,$('newLinkLabel').value);save();render(true);toast(songLinks(s).length>before?'링크를 보관했어요':'이미 보관한 링크예요')},
   linkPlay(id){const s=song(),l=s&&songLinks(s).find(x=>x.id===id);if(l)playLink(s,l)},
@@ -1894,7 +2130,7 @@ const act={
   linkEditSave(id){const s=song(),l=s&&songLinks(s).find(x=>x.id===id);if(!l)return;const r=parseMedia($('linkUrl').value);if(!r){toast('유튜브나 스포티파이 링크를 붙여넣으세요.');return}
     if(s.links.some(x=>x!==l&&x.kind===r.kind&&x.mid===r.id)){toast('같은 링크가 이미 보관되어 있어요.');return}
     snapshot();const wasDef=isDefault(s,l);if(wasDef&&r.kind!==l.kind){if(l.kind==='yt')delete s.media.yt;else delete s.media.sp}
-    l.kind=r.kind;l.mid=r.id;if(r.type)l.type=r.type;else delete l.type;l.label=$('linkLabel').value.trim().slice(0,60);
+    if(l.mid!==r.id){delete l.title;delete l.channel;delete l.dur;delete l.gone}l.kind=r.kind;l.mid=r.id;if(r.type)l.type=r.type;else delete l.type;l.label=$('linkLabel').value.trim().slice(0,60);
     if(wasDef||!defaultLink(s,l.kind))s.media=Object.assign({},s.media,linkMedia(l));
     ui.linkEdit=null;save();render(true);toastUndo('링크를 수정했어요')},
   linkDel(id){const s=song(),l=s&&songLinks(s).find(x=>x.id===id);if(!l)return;snapshot();
@@ -2066,6 +2302,10 @@ const act={
   importPick(){$('importFile').click()},
   wipe(){if(confirm('등록한 곡, 분석, 하이라이트, 메모, 아티스트 노트, 표현 보관함을 모두 지울까요? 되돌릴 수 없습니다.')){db={lastExport:db.lastExport,songs:[],marks:{},notes:{},artists:{},exprs:[],folders:[],aliases:{},settings:db.settings};save();render();toast('모두 지웠어요')}}
 };
+LINK_ACTS.forEach(k=>{const f=act[k];if(!f)return;act[k]=function(...a){const wasEdit=ui.linkEdit;if(k==='linkDel'&&ui.sheet&&ui.sheet.kind==='lmenu'){ui.linkEdit=null;ui.sheet={kind:'lmanage'}}const r=f.apply(this,a);
+  if(k==='linkAdd'||k==='keepFound'||k==='playFound'||k==='linkEditSave'){const s=song();if(s&&ui.ytFilled)ui.ytFilled.delete(s.id)}
+  if(ui.sheet&&LSHEETS.has(ui.sheet.kind)){if(k==='linkDel'||(k==='linkEditSave'&&wasEdit&&!ui.linkEdit))ui.sheet={kind:'lmanage'};renderSheet()}
+  return r}});
 document.addEventListener('click',e=>{
   const el=e.target.closest('[data-act]');if(!el||el.disabled)return;
   const f=act[el.dataset.act];if(f)f(el.dataset.arg,el,e);
@@ -2074,6 +2314,8 @@ document.addEventListener('keydown',e=>{
   const el=e.target.closest&&e.target.closest('[role="button"][data-act]');
   if(el&&(e.key==='Enter'||e.key===' ')){e.preventDefault();act[el.dataset.act](el.dataset.arg)}
   if(e.target.id==='askInput'&&e.key==='Enter'){e.preventDefault();act.askFocus()}
+  if(e.target.id==='ytQ'&&e.key==='Enter'){e.preventDefault();act.ytGo()}
+  if(e.target.id==='lfName'&&e.key==='Enter'){e.preventDefault();act.lfSave()}
   if(e.key==='Escape'&&ui.sheet){ui.sheet=null;renderSheet()}
 });
 document.addEventListener('focusin',e=>{
@@ -2084,6 +2326,7 @@ document.addEventListener('focusin',e=>{
 document.addEventListener('input',e=>{
   if(e.target.dataset&&e.target.dataset.sug)sugUpdate(e.target);
   if(e.target.dataset&&e.target.dataset.input==='search'){ui.search=e.target.value;$('results').innerHTML=searchResults()}
+  if(e.target.dataset&&e.target.dataset.input==='ytq'&&ui.yts)ui.yts.q=e.target.value;
   if(e.target.dataset&&e.target.dataset.input==='sheetq'&&ui.sheet){ui.sheet.q=e.target.value;const l=$('sheetList');if(l)l.innerHTML=sheetList()}
   if(e.target.dataset&&e.target.dataset.input==='libsearch'){ui.lib.q=e.target.value;$('libClear').hidden=!ui.lib.q;ui.lib.picked=ui.lib.picked.filter(id=>db.songs.some(x=>x.id===id&&libMatch(x)));$('libBody').innerHTML=libraryBody()}
 });
