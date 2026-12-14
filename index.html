@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-jAK88tj18XtmvmAyS9Lzy3Kr3s0icggpBraD1ItKKOg='; style-src 'unsafe-inline'; connect-src https://api.anthropic.com https://www.googleapis.com; frame-src https://www.youtube.com https://open.spotify.com; img-src 'self' data: https://i.ytimg.com; manifest-src 'self'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-iIcuKIQzl5/d+ayC0XFqdoQqYA5xH/gWP+ER3eowQfw='; style-src 'unsafe-inline'; connect-src https://api.anthropic.com https://www.googleapis.com; frame-src https://www.youtube.com https://open.spotify.com; img-src 'self' data: https://i.ytimg.com; manifest-src 'self'; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
 <meta name="theme-color" content="#0D1018">
 <meta name="mobile-web-app-capable" content="yes">
@@ -75,6 +75,8 @@ textarea.input{min-height:180px;resize:vertical;line-height:1.6}
 .toast.show{display:block}
 .toast{z-index:40}body.sideopen .dock{z-index:31}
 @media (min-width:900px){body.sideopen .dock:not([style*="left:"]){right:520px}}
+@media (min-width:900px){.sheetbg.sidebg{background:transparent;pointer-events:none}.sheetbg.sidebg .sheet{pointer-events:auto}}
+body.sideopen.docked .sheetbg.sidebg{background:transparent}
 @media (max-width:899px){body.sideopen.docked .dock{top:8px!important;bottom:auto!important;left:8px!important;right:8px!important;width:auto!important}body.sideopen.docked .sheet{max-height:calc(100dvh - 300px)}body.sideopen.docked.dockmin .sheet{max-height:calc(100dvh - 70px)}}
 .toast .tundo{margin-left:12px;font-weight:900;text-decoration:underline;text-underline-offset:3px;color:inherit;min-height:28px}
 .folders{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
@@ -1493,7 +1495,7 @@ function lsheetHtml(S){
        ${st.items.length&&st.next?`<div style="padding:10px 6px"><button class="btn sec full" data-act="ytMore" ${st.loading?'disabled':''}>${st.loading?'불러오는 중…':'결과 더 보기'}</button></div>`:''}`;
     }
   }else return null;
-  return `<div class="sheetbg${side?' sidebg':''}" data-act="sheetClose"><div class="sheet${side?' side':''}" role="dialog" aria-modal="true" aria-label="${h(title)}" data-act="sheetStop"><div class="sh"><h3>${h(title)}</h3><button class="x" data-act="sheetClose">닫기</button></div><div class="sb">${body}</div>${foot?`<div class="sf">${foot}</div>`:''}</div></div>`;
+  return `<div class="sheetbg${side?' sidebg':''}" data-act="sheetClose"><div class="sheet${side?' side':''}" role="dialog" aria-modal="${side&&isWide()?'false':'true'}" aria-label="${h(title)}" data-act="sheetStop"><div class="sh"><h3>${h(title)}</h3><button class="x" data-act="sheetClose">닫기</button></div><div class="sb">${body}</div>${foot?`<div class="sf">${foot}</div>`:''}</div></div>`;
 }
 function lsOpen(sh){ui.sheet=sh;renderSheet();const f=document.querySelector('#sheet .sheet');if(f&&!f.contains(document.activeElement)){const b=f.querySelector('.sh .x');if(b)b.focus({preventScroll:true})}}
 /* 이어서 재생: 폴더 안 유튜브 영상을 차례로 */
