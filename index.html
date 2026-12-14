@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-bY1m+tkOPwGkPkjFg65qy+lIcdjOSk/PC6P5dFt1z18='; style-src 'unsafe-inline'; connect-src https://api.anthropic.com https://www.googleapis.com; frame-src https://www.youtube.com https://open.spotify.com; img-src 'self' data: https://i.ytimg.com; manifest-src 'self'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-CzcEiZas1QW+89c2XlJsW4sW5ohzzb+Ya6Shs2Swhdo='; style-src 'unsafe-inline'; connect-src https://api.anthropic.com https://www.googleapis.com; frame-src https://www.youtube.com https://open.spotify.com; img-src 'self' data: https://i.ytimg.com; manifest-src 'self'; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
 <meta name="theme-color" content="#0D1018">
 <meta name="mobile-web-app-capable" content="yes">
@@ -88,6 +88,11 @@ body.sideopen.docked .sheetbg.sidebg{background:transparent}
 .chk{width:24px;height:24px;flex:none;border-radius:7px;border:2px solid var(--line);display:flex;align-items:center;justify-content:center;color:var(--on)}
 .chk.on{background:var(--accent);border-color:var(--accent)}
 .folder .av.fico{background:#2B3A35;color:#9FE0C9}
+.av.fico,.av.fimg{width:46px;height:46px;border-radius:13px;display:flex;align-items:center;justify-content:center;flex:none;overflow:hidden}.av.fimg{background:var(--card2)}.av.fimg img{width:100%;height:100%;object-fit:cover;display:block}
+.av.big{width:56px;height:56px;border-radius:16px}.av .fem{font-size:24px;line-height:1}.av.big .fem{font-size:30px}
+.fsw{display:flex;gap:8px;flex-wrap:wrap}.fswb{width:44px;height:44px;border-radius:12px;font-size:16px;border:2px solid transparent}.fswb.on{border-color:var(--text)}
+label.btn{display:inline-flex;align-items:center;justify-content:center;cursor:pointer}
+.fem-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(44px,1fr));gap:6px}.femb{height:44px;border-radius:11px;font-size:22px;background:var(--card2);display:flex;align-items:center;justify-content:center;color:#9FE0C9;border:2px solid transparent}.femb.on{border-color:var(--accent)}
 .fitem{position:relative;min-width:0;display:flex}.fitem>.folder{flex:1}
 .fitem .fout{position:absolute;top:8px;right:8px;min-height:32px;padding:0 10px;border-radius:9px;font-size:12px;font-weight:700;color:var(--soft);background:var(--card2);border:1px solid var(--line)}
 .crumbs{display:flex;flex-wrap:wrap;align-items:center;gap:2px 4px;font-size:13px;color:var(--muted)}
@@ -395,10 +400,17 @@ const ICON={
 
 /* ---------- 저장 ---------- */
 /* 내 폴더: 곡은 id로, 가수는 artistKey로 가리키는 바로가기. 곡 자체에는 폴더 정보를 저장하지 않음 */
+const FCOLORS={mint:['#2B3A35','#9FE0C9'],indigo:['#2C3557','#DCE1FF'],rose:['#45283A','#FFC2DA'],amber:['#45371F','#FFD98A'],sky:['#1F3A4A','#A8E2FF'],violet:['#3A2C55','#DCC8FF'],red:['#4A2526','#FFB4AE'],gray:['#2E3340','#D3D8E4']};
+const FEMOJI=['🎤','🎧','🎸','🎹','🥁','🎻','🎵','🎶','⭐','🌸','🌙','☀️','🔥','💧','🍀','❤️','💜','🌈','🎬','📼','🗾','🇰🇷','🇯🇵','🇺🇸'];
+const FIMG_RE=/^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/]+=*$/;
+function normLook(l){if(!l||typeof l!=='object')return null;const o={};if(FCOLORS[l.color])o.color=l.color;if(FEMOJI.includes(l.emoji))o.emoji=l.emoji;if(typeof l.img==='string'&&l.img.length<=150000&&FIMG_RE.test(l.img))o.img=l.img;return Object.keys(o).length?o:null}
+function fAv(f,big){const L=f.look||{},c=FCOLORS[L.color]||FCOLORS.mint,st=`background:${c[0]};color:${c[1]}`;
+  if(L.img)return `<span class="av fimg${big?' big':''}" aria-hidden="true"><img src="${h(L.img)}" alt=""></span>`;
+  return `<span class="av fico${big?' big':''}" style="${st}" aria-hidden="true">${L.emoji?`<span class="fem">${h(L.emoji)}</span>`:ICON.folder}</span>`}
 function okFolder(f){return f&&typeof f==='object'&&typeof f.id==='string'&&f.id&&typeof f.name==='string'}
 function normF(f){return {id:f.id,name:String(f.name).trim().slice(0,40)||'이름 없는 폴더',parent:typeof f.parent==='string'&&f.parent?f.parent:null,
   songs:[...new Set(Array.isArray(f.songs)?f.songs.filter(x=>typeof x==='string'):[])],
-  artists:(Array.isArray(f.artists)?f.artists:[]).filter(a=>a&&typeof a.key==='string'&&a.key).filter((a,i,arr)=>arr.findIndex(b=>b.key===a.key)===i).map(a=>({key:a.key,name:String(a.name||a.key)})),at:+f.at||0}}
+  artists:(Array.isArray(f.artists)?f.artists:[]).filter(a=>a&&typeof a.key==='string'&&a.key).filter((a,i,arr)=>arr.findIndex(b=>b.key===a.key)===i).map(a=>({key:a.key,name:String(a.name||a.key)})),at:+f.at||0,...(normLook(f.look)?{look:normLook(f.look)}:{})}}
 function fixFolders(){
   const ids=new Set(db.folders.map(f=>f.id));db.folders.forEach(f=>{if(f.parent&&(!ids.has(f.parent)||f.parent===f.id))f.parent=null});
   db.folders.forEach(f=>{const seen=new Set([f.id]);let x=f;while(x&&x.parent){if(seen.has(x.parent)){f.parent=null;break}seen.add(x.parent);x=db.folders.find(y=>y.id===x.parent)}});
@@ -1829,7 +1841,7 @@ function fSongSet(f,deep){const set=new Set(),add=g=>{if(!g)return;g.songs.forEa
 const fPathText=f=>fPath(f).map(x=>x.name).join(' › ');
 function folderRow(f,withPath){
   const n=fKids(f.id).length,c=fSongSet(f,true).size;
-  return `<button class="folder" data-act="folder" data-arg="${h(f.id)}"><span class="av fico" aria-hidden="true">${ICON.folder}</span><span style="min-width:0;width:100%"><span class="n">${h(f.name)}</span><span class="c">${withPath&&f.parent?`${h(fPathText(fById(f.parent)))} 안 · `:''}${n?`폴더 ${n} · `:''}곡 ${c}</span></span></button>`;
+  return `<button class="folder" data-act="folder" data-arg="${h(f.id)}">${fAv(f)}<span style="min-width:0;width:100%"><span class="n">${h(f.name)}</span><span class="c">${withPath&&f.parent?`${h(fPathText(fById(f.parent)))} 안 · `:''}${n?`폴더 ${n} · `:''}곡 ${c}</span></span></button>`;
 }
 function foldersOf(test){return db.folders.filter(test).map(f=>`<button class="artistlink" data-act="folder" data-arg="${h(f.id)}">${h(fPathText(f))} ›</button>`).join('')}
 function folderRootBody(q){
@@ -1844,9 +1856,9 @@ function folderScreen(){
   const arts=[...f.artists].sort((a,b)=>aName(a).localeCompare(aName(b),'ko'));
   const songs=sortSongs(f.songs.map(id=>db.songs.find(x=>x.id===id)).filter(Boolean));
   const crumbs=`<nav class="crumbs" aria-label="폴더 위치"><button data-act="fRoot">내 폴더</button>${path.map((x,i)=>`<span aria-hidden="true">›</span>${i<path.length-1?`<button data-act="folder" data-arg="${h(x.id)}">${h(x.name)}</button>`:`<span class="cur">${h(x.name)}</span>`}`).join('')}</nav>`;
-  const head=`<div class="stack" style="gap:10px">${crumbs}<h2 class="h2">${h(f.name)}</h2>
+  const head=`<div class="stack" style="gap:10px">${crumbs}<div class="row" style="gap:12px;flex-wrap:nowrap">${fAv(f,true)}<h2 class="h2" style="margin:0;min-width:0">${h(f.name)}</h2></div>
    <span class="caps">하위 폴더 ${kids.length} · 가수 ${arts.length} · 곡 ${all.size}</span>
-   <div class="row fact"><button class="btn sm" data-act="fAddItems">＋ 곡·가수 넣기</button><button class="btn sec sm" data-act="fNew" data-arg="${h(f.id)}">＋ 하위 폴더</button><button class="btn sec sm" data-act="fRename">이름 바꾸기</button><button class="btn sec sm" data-act="fMoveSelf">다른 폴더로 옮기기</button><button class="btn danger sm" data-act="fDelete">폴더 삭제</button></div></div>`;
+   <div class="row fact"><button class="btn sm" data-act="fAddItems">＋ 곡·가수 넣기</button><button class="btn sec sm" data-act="fNew" data-arg="${h(f.id)}">＋ 하위 폴더</button><button class="btn sec sm" data-act="fRename">이름 바꾸기</button><button class="btn sec sm" data-act="fLook">모양 바꾸기</button><button class="btn sec sm" data-act="fMoveSelf">다른 폴더로 옮기기</button><button class="btn danger sm" data-act="fDelete">폴더 삭제</button></div></div>`;
   const kidsHtml=kids.length?`<section class="stack" style="gap:8px"><h3 class="fsec">폴더</h3><div class="folders">${kids.map(x=>folderRow(x)).join('')}</div></section>`:'';
   const artHtml=arts.length?`<section class="stack" style="gap:8px"><h3 class="fsec">가수<span class="sub">새로 등록한 곡도 자동으로 들어와요</span></h3><div class="folders">${arts.map(a=>{const nm=aName(a),c=aSongs(a.key).length;
     return `<div class="fitem"><button class="folder" data-act="artist" data-arg="${h(nm)}"><span class="av" style="${avStyle(nm)}" aria-hidden="true">${h([...nm.trim()][0].toUpperCase())}</span><span style="min-width:0;width:100%"><span class="n">${h(nm)}</span><span class="c">가수 · 곡 ${c}</span></span></button><button class="fout" data-act="fArtistOut" data-arg="${h(a.key)}" aria-label="${h(nm)}를 이 폴더에서 빼기">빼기</button></div>`}).join('')}</div></section>`:'';
@@ -1854,8 +1866,30 @@ function folderScreen(){
   return `<div class="inner ${isWide()?'widein':''} stack">${head}${kidsHtml}${artHtml}${songHtml}</div>`;
 }
 function fTree(pid,depth,out){fKids(pid).forEach(f=>{out.push([f,depth]);if(depth<30)fTree(f.id,depth+1,out)});return out}
+function flookHtml(S){
+  const f=fById(S.id);if(!f)return null;const L=f.look||{};
+  const body=`<div class="lform"><div class="row" style="gap:12px;flex-wrap:nowrap">${fAv(f,true)}<strong style="min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${h(f.name)}</strong></div>
+   <div class="caps">내 사진</div><div class="row" style="gap:8px"><label class="btn sec sm" for="fImgInput">사진 고르기</label><input id="fImgInput" type="file" accept="image/*" hidden>${L.img?'<button class="btn sec sm" data-act="fLookSet" data-arg="img:">사진 빼기</button>':''}</div>
+   <p class="basis" style="margin:0">사진은 가운데를 정사각형으로 잘라 작게 줄여서 이 기기에만 저장돼요. 백업 파일에도 함께 들어가요. 사진이 있으면 색·이모지 대신 사진이 보여요.</p>
+   <div class="caps">색</div><div class="fsw">${Object.entries(FCOLORS).map(([k,c])=>`<button class="fswb ${(L.color||'mint')===k?'on':''}" style="background:${c[0]};color:${c[1]}" data-act="fLookSet" data-arg="color:${k}" aria-label="색 ${k}" aria-pressed="${(L.color||'mint')===k}">●</button>`).join('')}</div>
+   <div class="caps">이모지</div><div class="fem-grid"><button class="femb ${L.emoji?'':'on'}" data-act="fLookSet" data-arg="emoji:" aria-label="폴더 아이콘">${ICON.folder}</button>${FEMOJI.map(e=>`<button class="femb ${L.emoji===e?'on':''}" data-act="fLookSet" data-arg="emoji:${e}" aria-pressed="${L.emoji===e}">${e}</button>`).join('')}</div></div>`;
+  return `<div class="sheetbg" data-act="sheetClose"><div class="sheet" role="dialog" aria-modal="true" aria-label="폴더 모양 바꾸기" data-act="sheetStop"><div class="sh"><h3>폴더 모양 바꾸기</h3><button class="x" data-act="sheetClose">닫기</button></div><div class="sb">${body}</div><div class="sf"><button class="btn sec" data-act="fLookReset">기본 모양으로</button><button class="btn" data-act="sheetClose">완료</button></div></div></div>`}
+async function fImgPick(file){
+  const S=ui.sheet,f=S&&S.kind==='flook'&&fById(S.id);if(!f||!file)return;
+  if(!/^image\//.test(file.type)){toast('사진 파일을 골라 주세요.');return}if(file.size>25e6){toast('사진이 너무 커요.');return}
+  try{
+    const url=await new Promise((ok,no)=>{const r=new FileReader();r.onload=()=>ok(r.result);r.onerror=no;r.readAsDataURL(file)});
+    const im=await new Promise((ok,no)=>{const i=new Image();i.onload=()=>ok(i);i.onerror=no;i.src=url});
+    const n=192,cv=document.createElement('canvas');cv.width=cv.height=n;const cx=cv.getContext('2d'),m=Math.min(im.naturalWidth,im.naturalHeight);
+    cx.drawImage(im,(im.naturalWidth-m)/2,(im.naturalHeight-m)/2,m,m,0,0,n,n);
+    let out=cv.toDataURL('image/jpeg',0.82);if(out.length>150000)out=cv.toDataURL('image/jpeg',0.6);
+    if(!FIMG_RE.test(out)||out.length>150000){toast('사진을 줄이지 못했어요. 다른 사진을 골라 주세요.');return}
+    snapshot();f.look=Object.assign({},f.look,{img:out});save();render(true);toastUndo('폴더 사진을 바꿨어요');
+  }catch(e){toast('사진을 읽지 못했어요. 다른 사진을 골라 주세요.')}
+}
 function sheetHtml(){
   const S=ui.sheet;if(!S)return '';
+  if(S.kind==='flook'){const x=flookHtml(S);if(x===null){ui.sheet=null;return ''}return x}
   if(LSHEETS.has(S.kind)){const x=lsheetHtml(S);if(x===null){ui.sheet=null;return ''}return x}
   let title,body,foot='';
   if(S.kind==='dest'){
@@ -2085,6 +2119,11 @@ const act={
   folder(id){if(!fById(id))return;if(ui.screen!=='detail'&&ui.screen!=='artist'&&ui.screen!=='folder')ui.from=ui.screen;ui.folderId=id;ui.screen='folder';ui.sheet=null;ui.lib.select=false;ui.lib.picked=[];render()},
   fRoot(){ui.screen='library';ui.lib.view='folder';ui.sheet=null;ui.lib.select=false;ui.lib.picked=[];render()},
   fNew(pid){pid=pid||null;const v=fNamePrompt(pid?`'${fById(pid).name}' 안에 만들 폴더 이름을 입력하세요.`:'새 폴더 이름을 입력하세요. (예: Jpop)','',pid);if(v===null)return;fCreate(v,pid);save();render(true);toast(`'${v}' 폴더를 만들었어요`)},
+  fLook(){const f=fById(ui.folderId);if(!f)return;ui.sheet={kind:'flook',id:f.id};renderSheet()},
+  fLookSet(arg){const S=ui.sheet,f=S&&S.kind==='flook'&&fById(S.id);if(!f)return;const i=String(arg).indexOf(':'),k=arg.slice(0,i),v=arg.slice(i+1);
+    const L=Object.assign({},f.look);if(k==='color'&&FCOLORS[v])L.color=v;else if(k==='emoji'){if(FEMOJI.includes(v))L.emoji=v;else delete L.emoji}else if(k==='img'){snapshot();delete L.img}else return;
+    f.look=normLook(L)||undefined;if(!f.look)delete f.look;save();render(true);if(k==='img')toastUndo('폴더 사진을 뺐어요')},
+  fLookReset(){const S=ui.sheet,f=S&&S.kind==='flook'&&fById(S.id);if(!f||!f.look)return;snapshot();delete f.look;save();render(true);toastUndo('기본 모양으로 바꿨어요')},
   fRename(){const f=fById(ui.folderId);if(!f)return;const v=fNamePrompt('폴더의 새 이름을 입력하세요.',f.name,f.parent,f.id);if(v===null||v===f.name)return;snapshot();f.name=v;save();render(true);toastUndo('이름을 바꿨어요')},
   fMoveSelf(){if(!fById(ui.folderId))return;ui.sheet={kind:'dest',op:'moveFolder',id:ui.folderId};renderSheet()},
   fDelete(){const f=fById(ui.folderId);if(!f)return;const d=fDesc(f.id);
@@ -2399,6 +2438,7 @@ document.addEventListener('focusin',e=>{
   document.querySelectorAll('.asug').forEach(b=>{if(b.id!=='sug-'+e.target.id)b.innerHTML=''});
   if(e.target.dataset&&e.target.dataset.sug)sugUpdate(e.target);
 });
+document.addEventListener('change',e=>{if(e.target.id==='fImgInput'){fImgPick(e.target.files&&e.target.files[0]);e.target.value=''}});
 document.addEventListener('input',e=>{
   if(e.target.dataset&&e.target.dataset.sug)sugUpdate(e.target);
   if(e.target.dataset&&e.target.dataset.input==='search'){ui.search=e.target.value;$('results').innerHTML=searchResults()}
