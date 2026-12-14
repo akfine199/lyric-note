@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-qKtAt8egu0kx278oB7J89lnMJq8N+Omr5uM5aB3EIqs='; style-src 'unsafe-inline'; connect-src https://api.anthropic.com https://www.googleapis.com; frame-src https://www.youtube.com https://open.spotify.com; img-src 'self' data: https://i.ytimg.com; manifest-src 'self'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-Bk7Qv6s0rqaw1mE6aJ+Ry/OHixsdss9JtdVkXlrzj8Y='; style-src 'unsafe-inline'; connect-src https://api.anthropic.com https://www.googleapis.com; frame-src https://www.youtube.com https://open.spotify.com; img-src 'self' data: https://i.ytimg.com; manifest-src 'self'; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
 <meta name="theme-color" content="#0D1018">
 <meta name="mobile-web-app-capable" content="yes">
@@ -77,7 +77,7 @@ textarea.input{min-height:180px;resize:vertical;line-height:1.6}
 @media (min-width:900px){body.sideopen .dock:not([style*="left:"]){right:520px}}
 @media (min-width:900px){.sheetbg.sidebg{background:transparent;pointer-events:none}.sheetbg.sidebg .sheet{pointer-events:auto}}
 body.sideopen.docked .sheetbg.sidebg{background:transparent}
-@media (max-width:899px){body.sideopen.docked .dock{top:8px!important;bottom:auto!important;left:8px!important;right:8px!important;width:auto!important}body.sideopen.docked .sheet{max-height:calc(100dvh - 300px)}body.sideopen.docked.dockmin .sheet{max-height:calc(100dvh - 70px)}}
+@media (max-width:899px){body.sideopen.docked .dock:not(.free){top:8px!important;bottom:auto!important;left:8px!important;right:8px!important;width:auto!important}body.sideopen.docked .sheet{max-height:calc(100dvh - 300px)}body.sideopen.docked.dockmin .sheet{max-height:calc(100dvh - 70px)}}
 .toast .tundo{margin-left:12px;font-weight:900;text-decoration:underline;text-underline-offset:3px;color:inherit;min-height:28px}
 .folders{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
 .folder{display:flex;flex-direction:column;align-items:flex-start;gap:10px;padding:14px;border-radius:16px;background:var(--card);border:1px solid var(--border);text-align:left;min-width:0}
@@ -1586,7 +1586,7 @@ function openDock(s,l,fromQ){
   el.innerHTML=`<div class="dhd" title="끌어서 옮기기 · 가장자리로 크기 조절 · 두 번 탭하면 원래대로"><span class="grip" aria-hidden="true">⠿</span><span class="dt">♪ ${h(s.title)}${l.label||l.title?` · ${h(l.label||l.title)}`:''}</span>${Q?`<span class="dq">${h(qf)} ${Q.i+1}/${Q.ids.length}</span><button data-act="qNext">다음 ›</button>`:''}${yt?`<button data-act="repeat" id="repeatBtn" aria-pressed="${rep}" class="${rep?'on':''}">🔁 반복${rep?' 켬':''}</button>`:''}<a href="${h(linkUrl(l))}" target="_blank" rel="noopener noreferrer">앱</a><button data-act="dockMin" id="dockMinBtn">접기</button><button data-act="dockClose">닫기</button></div>
    <div class="dbody ${l.kind}"><iframe class="${yt?'ytf':''}" src="${h(src)}" title="${h(s.title)} 플레이어" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" referrerpolicy="strict-origin-when-cross-origin"></iframe></div><i class="rz l" data-rz="l"></i><i class="rz r" data-rz="r"></i><i class="rz b" data-rz="b"></i><i class="rz bl" data-rz="bl"></i><i class="rz br" data-rz="br" aria-hidden="true"></i>`;
   if(yt){const f=el.querySelector('iframe');f.addEventListener('load',()=>{ytPost({event:'listening',id:1,channel:'widget'});setTimeout(()=>ytPost({event:'listening',id:1,channel:'widget'}),1500)})}
-  el.classList.remove('min');el.hidden=false;document.body.classList.add('docked');document.body.classList.remove('dockmin');dockPlace();
+  el.classList.remove('min','free');el.hidden=false;document.body.classList.add('docked');document.body.classList.remove('dockmin');dockPlace();
 }
 /* 재생 창 위치: 끌어서 옮기기. 화면 비율(0~1)로 저장해 회전·크기 변화에도 화면 안에 남음. 넓은 화면/폰 따로 기억 */
 const dockKey=()=>isWide()?'w':'n';
@@ -1642,7 +1642,7 @@ document.addEventListener('pointermove',e=>{
   if(!dockDrag||e.pointerId!==dockDrag.id)return;
   if(!dockDrag.moved&&Math.hypot(e.clientX-dockDrag.sx,e.clientY-dockDrag.sy)<6)return;
   const el=$('dock'),m=8,vw=innerWidth,vh=innerHeight;
-  if(!dockDrag.moved){dockDrag.moved=true;el.classList.add('drag');el.style.right=el.style.bottom='auto';if(!isWide()&&!dockSizeGet())el.style.width=(vw-2*m)+'px'}
+  if(!dockDrag.moved){dockDrag.moved=true;el.classList.add('drag','free');el.style.right=el.style.bottom='auto';if(!isWide()&&!dockSizeGet())el.style.width=(vw-2*m)+'px'}
   e.preventDefault();
   const r=el.getBoundingClientRect(),fw=Math.max(0,vw-r.width-2*m),fh=Math.max(0,vh-r.height-2*m);
   const x=Math.min(m+fw,Math.max(m,e.clientX-dockDrag.dx)),y=Math.min(m+fh,Math.max(m,e.clientY-dockDrag.dy));
@@ -1872,7 +1872,7 @@ function sheetList(){
 function renderSheet(){let el=$('sheet');if(!el){el=document.createElement('div');el.id='sheet';document.body.appendChild(el)}const ob=el.querySelector('.sheet .sb'),ok=el.dataset.kind||'';ui.shScroll=ui.shScroll||{};if(ob&&ok)ui.shScroll[ok]=ob.scrollTop;
   el.innerHTML=sheetHtml();const nk=ui.sheet?ui.sheet.kind:'';el.dataset.kind=nk;
   const nb=el.querySelector('.sheet .sb'),keep=ui.shScroll[nk];if(nb&&keep&&(nk===ok||nk==='yts'||nk==='lmanage'))nb.scrollTop=keep;
-  document.body.classList.toggle('sideopen',!!(ui.sheet&&ui.sheet.kind==='yts'))}
+  const so=!!(ui.sheet&&ui.sheet.kind==='yts');if(so&&!document.body.classList.contains('sideopen')){const dk=$('dock');if(dk)dk.classList.remove('free')}document.body.classList.toggle('sideopen',so)}
 function fNamePrompt(msg,def,parent,selfId){
   const v=prompt(msg,def);if(v===null)return null;const n=v.trim().slice(0,40);
   if(!n){toast('폴더 이름을 입력하세요.');return null}
