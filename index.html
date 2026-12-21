@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-D9fTttbBjpPBXdCnPxY7wQ67+1f1NEhSMuqvSP5dvhY='; style-src 'unsafe-inline'; connect-src https://api.anthropic.com https://www.googleapis.com; frame-src https://www.youtube.com https://open.spotify.com; img-src 'self' data: https://i.ytimg.com; manifest-src 'self'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-pbNF85L1x7XnwKtaxqUOlRUZKVJLY+WeOrDs5Cdkm7Q='; style-src 'unsafe-inline'; connect-src https://api.anthropic.com https://www.googleapis.com; frame-src https://www.youtube.com https://open.spotify.com; img-src 'self' data: https://i.ytimg.com; manifest-src 'self'; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
 <meta name="theme-color" content="#0D1018">
 <meta name="mobile-web-app-capable" content="yes">
@@ -534,12 +534,14 @@ async function claude(opts){
     }
   }
 }
-async function claudeOnce({model,system,messages,maxTokens=16000,effort,schema,tools,stream=true,onProgress}){
+async function claudeOnce({model,system,messages,maxTokens=16000,effort,schema,tools,stream=true,onProgress,cache}){
   const key=getKey();
   if(!key)throw new AppError('API 키가 없습니다. 설정에서 키를 먼저 입력하세요.');
   const body={model,max_tokens:maxTokens,system,messages,fallbacks:'default'};
   if(effort||schema){body.output_config={};if(effort)body.output_config.effort=effort;if(schema)body.output_config.format={type:'json_schema',schema}}
   if(tools)body.tools=tools;
+  // 프롬프트 캐싱: 같은 앞부분을 5분 안에 다시 보내면 그 부분 입력 요금이 크게 줄어든다(답 내용은 같음)
+  if(cache)body.cache_control={type:'ephemeral'};
   if(stream)body.stream=true;
   let res;
   try{
@@ -611,7 +613,7 @@ async function claudeTools(opts){
   const all=[];let r;
   for(let n=0;n<4;n++){
     const msgs=all.length?[...opts.messages,{role:'assistant',content:all}]:opts.messages;
-    r=await claude({...opts,messages:msgs});
+    r=await claude({...opts,cache:true,messages:msgs});
     all.push(...r.content);
     if(r.stop!=='pause_turn')break;
   }
@@ -1048,8 +1050,8 @@ function sendChat(s,q){
   return runTask(s.id+'chat',async()=>{
     s.chat.push(pending);render(true);
     try{
-      const r=await claude({model:db.settings.model,effort:'high',maxTokens:16000,
-        system:`당신은 노래 가사에 대한 질문에 답하는 해설가입니다. 아래 곡을 기준으로 답합니다.\n${RULES}\n가사에서 확인되는 사실과 해석을 구분해서 말합니다.\n질문에 먼저 직접 답합니다. \"왜 ~일까\" 같은 질문에는 그 이유가 되는 구체적인 지식(언어, 문화, 관습, 사물의 쓰임 등)을 먼저 말하고, 그다음 그것이 가사에서 어떤 효과를 내는지 설명합니다. 질문과 관계없는 일반론으로 돌리지 않습니다. 필요한 만큼 자세히 답하되 군더더기는 뺍니다.\n\n${lyricsBlock(s)}`,
+      const r=await claude({model:db.settings.model,effort:'high',maxTokens:16000,cache:true,
+        system:[{type:'text',cache_control:{type:'ephemeral'},text:`당신은 노래 가사에 대한 질문에 답하는 해설가입니다. 아래 곡을 기준으로 답합니다.\n${RULES}\n가사에서 확인되는 사실과 해석을 구분해서 말합니다.\n질문에 먼저 직접 답합니다. \"왜 ~일까\" 같은 질문에는 그 이유가 되는 구체적인 지식(언어, 문화, 관습, 사물의 쓰임 등)을 먼저 말하고, 그다음 그것이 가사에서 어떤 효과를 내는지 설명합니다. 질문과 관계없는 일반론으로 돌리지 않습니다. 필요한 만큼 자세히 답하되 군더더기는 뺍니다.\n\n${lyricsBlock(s)}`}],
         messages:s.chat.slice(0,-1).slice(-20).map(m=>({role:m.role,content:m.text})),
         onProgress:t=>{pending.text=t;const el=$('live-reply');if(el)el.textContent=t}});
       checkStop(r);pending.text=r.text;pending.model=r.model;
@@ -1079,7 +1081,7 @@ function checkInterpretation(s,question,target){
   return runTask(key,async()=>{
     const prev=(s.checks||[]).slice(0,5).map(c=>`- 질문: ${c.question} → 판정: ${c.verdict}`).join('\n');
     const r=await claude({model:db.settings.model,effort:'high',schema:CHECK_SCHEMA,maxTokens:16000,system:CHECK_SYS,
-      messages:[{role:'user',content:`${lyricsBlock(s)}${target?`\n\n검증 대상(앱이 제시했던 해석):\n${target.label}\n${target.text}`:''}${prev?`\n\n이전에 검증한 질문들:\n${prev}`:''}\n\n사용자가 제안하는 해석 가능성:\n${question}`}],
+      messages:[{role:'user',content:[{type:'text',text:lyricsBlock(s),cache_control:{type:'ephemeral'}},{type:'text',text:`${target?`\n\n검증 대상(앱이 제시했던 해석):\n${target.label}\n${target.text}`:''}${prev?`\n\n이전에 검증한 질문들:\n${prev}`:''}\n\n사용자가 제안하는 해석 가능성:\n${question}`.replace(/^\n+/,'')}]}],
       onProgress:t=>showProgress(key,'증거를 따져 보는 중',t)});
     checkStop(r);
     const d=parseJSON(r.text);
