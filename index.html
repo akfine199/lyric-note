@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-pbNF85L1x7XnwKtaxqUOlRUZKVJLY+WeOrDs5Cdkm7Q='; style-src 'unsafe-inline'; connect-src https://api.anthropic.com https://www.googleapis.com; frame-src https://www.youtube.com https://open.spotify.com; img-src 'self' data: https://i.ytimg.com; manifest-src 'self'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-0gpS3JvJAs0KgzIAZtQFdDd8L3H3X/rfc06kdwtNyyk='; style-src 'unsafe-inline'; connect-src https://api.anthropic.com https://www.googleapis.com; frame-src https://www.youtube.com https://open.spotify.com; img-src 'self' data: https://i.ytimg.com; manifest-src 'self'; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
 <meta name="theme-color" content="#0D1018">
 <meta name="mobile-web-app-capable" content="yes">
@@ -1261,7 +1261,7 @@ function deepTab(s){
   if(!d){
     const make=busy?'':`<div class="empty"><strong>이 곡을 깊이 읽어 볼까요?</strong>웹에서 곡의 배경과 인터뷰를 조사한 뒤, 곡 해석, 배경, 핵심 구절, 즐기기(음악·추천곡·표현)로 나눠 한 번에 정리해요.${s.analysis?'':'<br>가사 분석을 먼저 해 두면 구절을 눌러 가사로 바로 갈 수 있어요.'}</div>
     ${s.deepDraft?`<div class="alt"><div class="lbl">자료 조사는 저장돼 있어요</div><p class="dp">지난번에 웹 조사까지는 끝났어요. 다시 누르면 조사는 건너뛰고 리포트 쓰기부터 이어서 해요. (Sonnet 약 400~700원)</p></div>`:''}
-    <p class="sub">예상 비용: Sonnet 약 700~1,000원, Opus 약 1,200~1,600원 (자료 조사 포함, 한 번 만들면 저장돼요)</p>
+    <p class="sub">예상 비용: Sonnet 약 600~850원, Opus 약 1,050~1,400원 (자료 조사 포함, 한 번 만들면 저장돼요)</p>
     <div class="row"><button class="btn" style="flex:1" data-act="deep" data-arg="default">깊이 읽기 만들기 · ${h(modelName(db.settings.model))}</button>${db.settings.model!==OPUS?`<button class="btn line" style="flex:1" data-act="deep" data-arg="opus">Opus로 만들기</button>`:''}</div>`;
     const legacy=sub==='interp'?legacyBox(s,'whole',legacyWhole(s),true):sub==='bg'?legacyBox(s,'context',legacyContext(s),true):'';
     return `<div class="stack">${head}${errHtml(key)}${make}${(s.wholes||[]).length||s.context?subnav+legacy:''}${sub==='interp'&&(s.perspectives||[]).length?perspBlock(s):''}</div>`;
@@ -1325,7 +1325,7 @@ function deepTab(s){
    <div class="row"><button class="btn sec" style="flex:1" data-act="deep" data-arg="default" ${busy?'disabled':''}>전체 다시 쓰기 · ${h(modelName(db.settings.model))}</button>${db.settings.model!==OPUS?`<button class="btn line" style="flex:1" data-act="deep" data-arg="opus" ${busy?'disabled':''}>Opus로 다시 쓰기</button>`:''}</div>
    <p class="basis">리포트 전체를 새로 써요. 저장된 조사 자료를 그대로 써서 작성 비용만 들어요(Sonnet 약 450~650원, Opus 약 900~1,200원).</p>
    <hr class="sep"><button class="btn sec full" data-act="deep" data-arg="refresh" ${busy?'disabled':''}>자료부터 다시 조사하기</button>
-   <p class="basis">웹 조사부터 다시 해요. 처음 만들 때와 비용이 같아요(Sonnet 약 700~1,000원).</p></div></details></div>`;
+   <p class="basis">웹 조사부터 다시 해요. 처음 만들 때와 비용이 같아요(Sonnet 약 600~850원).</p></div></details></div>`;
 }
 function bubbles(list,key,label){
   return list.map((m,i)=>{
@@ -2021,7 +2021,7 @@ function settings(){
      <div class="row" style="margin-top:10px"><button class="btn" data-act="saveYtKey">키 저장</button>${yk?'<button class="btn danger" data-act="delYtKey">키 삭제</button>':''}<a class="btn sec" href="https://console.cloud.google.com/apis/credentials" target="_blank" rel="noopener noreferrer">구글 키 만들기 ↗</a></div></div>`})()}
    <div class="card"><div class="caps">기본 AI 모델</div><p style="margin:6px 0 10px">분석, 질문, 해석 검증에 쓰는 모델입니다. 구절별 "Opus로 다시 해석"은 항상 Opus를 씁니다.</p>
      <div class="seg">${Object.entries(MODELS).map(([k,t])=>`<button class="${st.model===k?'on':''}" data-act="model" data-arg="${k}">${t}${k==='claude-sonnet-5-5'?' (기본)':''}</button>`).join('')}</div>
-     <p style="margin-top:10px;font-size:12px;color:var(--muted)">예상 비용(Sonnet 기준, 1달러≈1,400원): 가사 분석 약 230~460원(한국어 곡 구절 해설은 약 130~160원), 깊이 읽기(곡 해석·배경·핵심 구절·즐기기) 약 700~1,000원(Opus로 쓰면 약 1,200~1,600원), 깊이 읽기 한 탭만 다시 쓰기 약 150~300원, 들을 곳 찾기 약 80~150원, 질문·해석 검증·관점 읽기 한 번 약 30~70원. 한 곡에 가사 분석과 깊이 읽기를 하면 약 900~1,400원이에요.</p></div>
+     <p style="margin-top:10px;font-size:12px;color:var(--muted)">예상 비용(Sonnet 기준, 1달러≈1,400원): 가사 분석 약 230~460원(한국어 곡 구절 해설은 약 130~160원), 깊이 읽기(곡 해석·배경·핵심 구절·즐기기) 약 600~850원(Opus로 쓰면 약 1,050~1,400원), 깊이 읽기 한 탭만 다시 쓰기 약 150~300원, 들을 곳 찾기 약 60~120원, 질문·해석 검증·관점 읽기 한 번 약 30~70원. 한 곡에 가사 분석과 깊이 읽기를 하면 약 850~1,300원이에요. 질문과 해석 검증은 5분 안에 이어서 하면 앞의 내용을 다시 읽는 값이 줄어 더 적게 들어요.</p></div>
    <div class="card"><div class="caps">가사 화면 방식</div><p style="margin:6px 0 10px">전체 읽기는 가사 전체를 이어서, 집중 읽기는 고른 구절을 크게 보여 줘요. 곡 화면 위쪽 버튼으로도 바로 바꿀 수 있어요.</p>
      <div class="seg"><button class="${st.layout==='D'?'on':''}" data-act="layout" data-arg="D">전체 읽기 (D)</button><button class="${st.layout==='E'?'on':''}" data-act="layout" data-arg="E">집중 읽기 (E)</button></div></div>
    <div class="card"><div class="caps">백업 · 기기 간 옮기기</div><h3 style="margin-top:6px">내보내기 / 가져오기</h3>
@@ -2330,7 +2330,7 @@ const act={
   reFixAll(){const s=song();if(!s||!s.analysis)return;if(!getKey()){toast('설정에서 API 키를 먼저 입력하세요.');return}
     const items=allLines(s).filter(l=>l.needsFix).map(l=>({line:l,text:l.original}));if(items.length)fixLines(s,items)},
   deep(arg){const s=song();if(!s)return;if(!getKey()){toast('설정에서 API 키를 먼저 입력하세요.');return}
-    if(arg==='refresh'&&!confirm('웹 검색으로 자료를 처음부터 다시 조사하고 리포트를 새로 써요. 약 600~900원이 들어요. 진행할까요?'))return;
+    if(arg==='refresh'&&!confirm('웹 검색으로 자료를 처음부터 다시 조사하고 리포트를 새로 써요. 약 600~850원이 들어요. 진행할까요?'))return;
     deepRead(s,arg==='opus'?OPUS:db.settings.model,arg==='refresh')},
   deepSub(k){ui.deepSub=k;render(isWide()?'left':true)},
   deepPart(part){const s=song();if(!s||!DEEP_PARTS[part])return;if(!getKey()){toast('설정에서 API 키를 먼저 입력하세요.');return}deepRead(s,db.settings.model,false,part)},
