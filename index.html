@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-wkHMvkSM5250ej/jI94LyD98q2YkV4yhLRiuxcWx9d0='; style-src 'unsafe-inline'; connect-src https://api.anthropic.com https://www.googleapis.com; frame-src https://www.youtube.com https://open.spotify.com https://vod.sooplive.com https://vod.sooplive.co.kr https://soopsong.com; img-src 'self' data: https://i.ytimg.com; manifest-src 'self'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-Aayi9GBmbhJlLss2zqPvI6ZIuTXcQIw/G2Gaw+JS+SU='; style-src 'unsafe-inline'; connect-src https://api.anthropic.com https://www.googleapis.com; frame-src https://www.youtube.com https://open.spotify.com https://vod.sooplive.com https://vod.sooplive.co.kr https://soopsong.com; img-src 'self' data: https://i.ytimg.com; manifest-src 'self'; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
 <meta name="theme-color" content="#0D1018">
 <meta name="mobile-web-app-capable" content="yes">
@@ -397,6 +397,62 @@ const FS_OK=typeof window.showDirectoryPicker==='function'&&window.isSecureConte
 function fsDb(){return new Promise((res,rej)=>{const r=indexedDB.open('lyric-note-fs',1);r.onupgradeneeded=()=>r.result.createObjectStore('h');r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)})}
 async function dirGet(){try{const d=await fsDb();return await new Promise(res=>{const q=d.transaction('h').objectStore('h').get('dir');q.onsuccess=()=>res(q.result||null);q.onerror=()=>res(null)})}catch(err){return null}}
 async function dirSet(v){const d=await fsDb();await new Promise((res,rej)=>{const t=d.transaction('h','readwrite'),st=t.objectStore('h');if(v)st.put(v,'dir');else st.delete('dir');t.oncomplete=res;t.onerror=()=>rej(t.error)})}
+/* 자동 백업: 지정한 폴더에 하루 파일 하나(lyric-note-auto-날짜.json). 그날 더 바뀌면 같은 파일을 새로 씀. 최근 14개만 남김.
+   곡이 없거나 갑자기 줄었으면 저장하지 않고 알려서, 멀쩡한 백업을 빈 내용으로 덮지 않음. 키와 설정은 넣지 않음 */
+const AUTO_STORE='lyric-note-auto',AUTO_RE=/^lyric-note-auto-\d{8}\.json$/,AUTO_KEEP=14,AUTO_GAP=3600e3;
+const autoMeta=()=>{try{const m=JSON.parse(localStorage.getItem(AUTO_STORE)||'{}');return m&&typeof m==='object'?m:{}}catch(e){return {}}};
+function autoSet(x){const a=autoMeta(),m=Object.assign({},a,x);try{localStorage.setItem(AUTO_STORE,JSON.stringify(m))}catch(e){}
+  const f=document.activeElement;if((a.state!==m.state||a.at!==m.at)&&['home','settings'].includes(ui.screen)&&!ui.sheet&&!(f&&/^(INPUT|TEXTAREA)$/.test(f.tagName)))render(true);return m}
+const backupBody=()=>({songs:db.songs,marks:db.marks,notes:db.notes,artists:db.artists,exprs:db.exprs,folders:db.folders,lists:db.lists,aliases:db.aliases});
+const backupJson=()=>JSON.stringify(Object.assign({app:'lyric-note',version:1,exportedAt:new Date().toISOString()},backupBody()));
+function strHash(t){let a=0xdeadbeef,b=0x41c6ce57;for(let i=0;i<t.length;i++){const c=t.charCodeAt(i);a=Math.imul(a^c,2654435761);b=Math.imul(b^c,1597334677)}return (a>>>0).toString(36)+(b>>>0).toString(36)+t.length.toString(36)}
+async function autoFiles(dir,re){const out=[];for await(const [n,f] of dir.entries())if(f.kind==='file'&&re.test(n))out.push([n,f]);return out.sort((x,y)=>x[0]<y[0]?1:-1)}
+async function autoRead(f){try{const t=await (await f.getFile()).text(),d=JSON.parse(t);return d&&d.app==='lyric-note'&&Array.isArray(d.songs)?{n:d.songs.length,len:t.length}:null}catch(e){return null}}
+async function autoBackup(force){
+  if(!FS_OK||db.settings.autoBk===false||ui.autoBusy)return '';ui.autoBusy=true;
+  try{
+    const dir=await dirGet();if(!dir){ui.backupDir=null;return ''}
+    const m=autoMeta(),hs=strHash(JSON.stringify(backupBody()).replace(/"openedAt":\d+/g,'')),d=new Date(),day=`${d.getFullYear()}${String(d.getMonth()+1).padStart(2,'0')}${String(d.getDate()).padStart(2,'0')}`;
+    if(!force&&m.state==='ok'&&(m.hash===hs||m.day===day&&Date.now()-m.at<AUTO_GAP))return 'ok';
+    let perm=await dir.queryPermission({mode:'readwrite'});if(perm!=='granted'&&force)perm=await dir.requestPermission({mode:'readwrite'});
+    if(perm!=='granted')return autoSet({state:'perm'}).state;
+    const files=await autoFiles(dir,AUTO_RE);let prev=null;for(const [,f] of files){prev=await autoRead(f);if(prev)break}
+    const now=db.songs.length,json=backupJson();
+    if(!now){
+      if(!prev)for(const [,f] of await autoFiles(dir,/^lyric-note-backup-.*\.json$/)){prev=await autoRead(f);if(prev&&prev.n)break}
+      return autoSet({state:prev&&prev.n?'empty':'none',prevN:prev?prev.n:0}).state}
+    if(force!=='go'&&prev&&(prev.n-now>=3&&now<prev.n*.8||json.length<prev.len*.6))return autoSet({state:'hold',prevN:prev.n}).state;
+    const name=`lyric-note-auto-${day}.json`,fh=await dir.getFileHandle(name,{create:true}),w=await fh.createWritable(),blob=new Blob([json],{type:'application/json'});
+    await w.write(blob);await w.close();if((await fh.getFile()).size!==blob.size)throw new Error('size');
+    for(const [n] of (await autoFiles(dir,AUTO_RE)).slice(AUTO_KEEP))try{await dir.removeEntry(n)}catch(e){}
+    return autoSet({state:'ok',at:Date.now(),day,hash:hs,n:now,prevN:0,snooze:0}).state;
+  }catch(e){return autoSet({state:e&&e.name==='NotFoundError'?'lost':'fail'}).state}
+  finally{ui.autoBusy=false}
+}
+async function autoRestore(){
+  try{const dir=await dirGet();if(!dir)return;let perm=await dir.queryPermission({mode:'readwrite'});if(perm!=='granted')perm=await dir.requestPermission({mode:'readwrite'});if(perm!=='granted')return;
+    for(const re of [AUTO_RE,/^lyric-note-backup-.*\.json$/])for(const [,f] of await autoFiles(dir,re)){const r=await autoRead(f);if(r&&r.n){await importFrom(await f.getFile());autoBackup();return}}
+    toast('폴더에서 백업 파일을 찾지 못했어요.')}catch(e){toast('백업 파일을 읽지 못했어요. 설정의 "가져오기"로 파일을 골라 주세요.')}
+}
+const daysAgo=t=>Math.floor((Date.now()-t)/864e5);
+function autoBanner(all){
+  const m=autoMeta(),n=db.songs.length;if(db.settings.autoBk===false||!all&&m.snooze>Date.now())return '';
+  const box=(t,b,late=true)=>`<div class="notice autobk" role="status"><p style="margin:0 0 10px;color:var(--text)">${t}</p><div class="row" style="gap:8px">${b.map(([k,l],i)=>`<button class="btn sm ${i?'sec':''}" data-act="${k}">${l}</button>`).join('')}${late&&!all?'<button class="btn sec sm" data-act="autoLater">나중에</button>':''}</div></div>`;
+  if(!FS_OK){const d=db.lastExport?daysAgo(db.lastExport):-1;return !n||all||d>=0&&d<7?'':box(d<0?'아직 백업한 적이 없어요. 사이트 데이터가 지워지면 곡도 사라지니 파일로 저장해 두세요.':`마지막 백업이 ${d}일 전이에요. 한 번 저장해 두세요.`,[['exportData','내보내기']])}
+  if(!ui.dirKnown)return '';
+  if(!ui.backupDir)return n&&!all?box('자동 백업을 켜 두세요. 폴더를 한 번 정하면 하루 한 번 알아서 저장해요.',[['pickBackupDir','폴더 정하기']]):'';
+  if(m.state==='perm')return n?box('자동 백업을 하려면 폴더 사용을 허용해 주세요. 물어보면 "항상 허용"을 고르면 덜 물어봐요.',[['autoNow','허용하기']]):'';
+  if(m.state==='lost')return box('백업 폴더를 찾을 수 없어요. 폴더를 다시 정해 주세요.',[['pickBackupDir','폴더 다시 정하기']]);
+  if(m.state==='fail')return box('자동 백업을 저장하지 못했어요.',[['autoNow','다시 시도'],['exportData','내보내기']]);
+  if(m.state==='hold')return box(`백업에는 곡이 ${m.prevN}개인데 지금은 ${n}개예요. 내용이 많이 줄어서 자동 백업을 멈췄어요.`,[['autoRestore','백업에서 되살리기'],['autoGo','지금 내용으로 백업']]);
+  if(m.state==='empty'&&!n)return box(`백업 폴더에 곡 ${m.prevN}개가 있어요. 되살릴까요?`,[['autoRestore','되살리기']]);
+  return '';
+}
+function autoStatus(){
+  if(!FS_OK)return '';const on=db.settings.autoBk!==false,m=autoMeta();
+  return `${autoBanner(true)?`<div style="margin-top:12px">${autoBanner(true)}</div>`:''}<div class="bkdir"><div style="flex:1;min-width:180px"><div class="lbl">자동 백업</div><p style="margin-top:2px">${!on?'꺼져 있어요':!ui.backupDir?'폴더를 지정하면 하루 한 번 자동으로 저장해요':m.at?`마지막 저장: ${h(new Date(m.at).toLocaleString('ko-KR'))} · 곡 ${Number(m.n)||0}개`:'아직 저장한 백업이 없어요'}</p></div>${on&&ui.backupDir?'<button class="btn sec sm" data-act="autoNow">지금 백업</button>':''}<button class="btn sec sm" data-act="autoTog" aria-pressed="${on}">${on?'끄기':'켜기'}</button></div>
+     <p class="basis">최근 ${AUTO_KEEP}일치를 남기고 오래된 자동 백업 파일만 지워요. 직접 내보낸 파일은 지우지 않아요.</p>`;
+}
 const LAYOUT_NAME={D:'전체 읽기',E:'집중 읽기'};
 const ICON={
  back:'<svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg>',
@@ -2021,6 +2077,7 @@ function home(){
   const recent=[...db.songs].sort((a,b)=>(b.openedAt||0)-(a.openedAt||0)).slice(0,isWide()?6:3);
   return `<div class="inner ${isWide()?'widein':''} stack">
    <div style="padding:10px 0 4px"><div class="caps" style="color:var(--accent);font-size:11px">READ THE LYRICS, FEEL THE STORY</div><h2 class="h2" style="font-size:28px;line-height:1.35;margin-top:10px">가사 너머의<br>이야기를 읽다.</h2><p class="sub" style="margin-top:8px">J-POP과 팝송을 한 줄씩, 가수와 노래를 더 깊이.</p></div>
+   ${autoBanner()}
    ${getKey()||db.songs.length?'':'<div class="card"><h3>시작하려면 API 키가 필요해요</h3><p>설정에서 Anthropic API 키를 입력하면 이 기기에만 저장됩니다.</p><button class="btn full" style="margin-top:12px" data-act="go" data-arg="settings">키 입력하러 가기</button></div>'}
    <button class="btn ${isWide()?'':'full'}" style="${isWide()?'justify-self:start;padding:0 28px':''}" data-act="newSong">＋ 새 노래 등록</button>
    <div><h3 style="margin:6px 0 10px;font-size:15px">최근 읽은 노래</h3>
@@ -2293,6 +2350,7 @@ function settings(){
      <div class="bkdir"><div style="flex:1;min-width:180px"><div class="lbl">백업 저장 위치</div><p style="margin-top:2px">${FS_OK?(ui.backupDir?`"${h(ui.backupDir)}" 폴더`:'다운로드 폴더 (기본)'):'다운로드 폴더 · 이 브라우저는 폴더 지정을 지원하지 않아요'}</p></div>
      ${FS_OK?`<button class="btn sec sm" data-act="pickBackupDir">${ui.backupDir?'폴더 바꾸기':'폴더 지정'}</button>${ui.backupDir?'<button class="btn sec sm" data-act="clearBackupDir">기본으로</button>':''}`:''}</div>
      ${FS_OK?'<p class="basis">폴더를 지정하면 내보내기 때마다 그 폴더에 날짜·시간이 붙은 파일로 저장돼요. 브라우저가 가끔 저장 허용을 다시 물어볼 수 있어요.</p>':''}
+     ${autoStatus()}
      <label class="sr" for="importFile">백업 파일 선택</label><input class="sr" type="file" id="importFile" accept=".json,application/json" tabindex="-1">
      <p class="basis" style="margin-top:10px">가져오기는 지금 내용에 합칩니다. 같은 곡은 파일 쪽 내용으로 바뀌어요.${db.lastExport?` 마지막 내보내기: ${h(new Date(db.lastExport).toLocaleString('ko-KR'))}${db.lastExportWhere?` (${h(db.lastExportWhere)})`:''}`:''}</p></div>
    <div class="card"><div class="caps">안전하게 쓰기</div><p>1. Anthropic 콘솔에서 이 앱 전용 키를 만들고 월 사용 한도를 걸어 두세요.\n2. 기기 화면 잠금을 켜 두세요.\n3. 키가 의심되면 여기서 삭제하고, 콘솔에서도 키를 폐기하세요.\n4. 크롬에서 사이트 데이터를 지우면 키와 등록한 곡이 함께 지워집니다.\n5. 등록한 곡은 기기마다 따로 저장돼요. 다른 기기로 옮길 때나 사이트 데이터를 지우기 전에는 백업을 내보내 두세요.</p></div>
@@ -2710,8 +2768,7 @@ qNext(auto){const q=ui.queue;if(!q)return;auto=auto===true;
     try{localStorage.setItem(KEY_STORE,v)}catch(e){toast('키를 저장하지 못했습니다.');return}render(true);toast('키를 이 기기에 저장했어요')},
   delKey(){if(confirm('이 기기에서 API 키를 삭제할까요?')){localStorage.removeItem(KEY_STORE);render(true);toast('키를 삭제했어요')}},
   async exportData(){
-    const data={app:'lyric-note',version:1,exportedAt:new Date().toISOString(),songs:db.songs,marks:db.marks,notes:db.notes,artists:db.artists,exprs:db.exprs,folders:db.folders,lists:db.lists,aliases:db.aliases};
-    const json=JSON.stringify(data),d=new Date(),p=n=>String(n).padStart(2,'0');
+    const json=backupJson(),d=new Date(),p=n=>String(n).padStart(2,'0');
     const name=`lyric-note-backup-${d.getFullYear()}${p(d.getMonth()+1)}${p(d.getDate())}-${p(d.getHours())}${p(d.getMinutes())}.json`;
     let where='',fail=false;
     const dir=FS_OK?await dirGet():null;
@@ -2735,10 +2792,16 @@ qNext(auto){const q=ui.queue;if(!q)return;auto=auto===true;
   },
   async pickBackupDir(){
     if(!FS_OK){toast('이 브라우저는 폴더 지정을 지원하지 않아요. 다운로드 폴더에 저장돼요.');return}
-    try{const dir=await window.showDirectoryPicker({id:'lyric-note-backup',mode:'readwrite'});await dirSet(dir);ui.backupDir=dir.name;render(true);toast(`백업 폴더를 "${dir.name}"(으)로 정했어요`)}
+    try{const dir=await window.showDirectoryPicker({id:'lyric-note-backup',mode:'readwrite'});await dirSet(dir);ui.backupDir=dir.name;ui.dirKnown=true;try{localStorage.removeItem(AUTO_STORE)}catch(e){}
+      const r=await autoBackup();render(true);toast(r==='ok'?`백업 폴더를 "${dir.name}"(으)로 정하고 곡 ${db.songs.length}개를 저장했어요`:`백업 폴더를 "${dir.name}"(으)로 정했어요`)}
     catch(err){if(err&&err.name!=='AbortError')toast('폴더를 지정하지 못했어요. 다시 시도해 주세요.')}
   },
-  async clearBackupDir(){try{await dirSet(null)}catch(err){}ui.backupDir=null;render(true);toast('백업 위치를 다운로드 폴더로 되돌렸어요')},
+  async autoNow(){const r=await autoBackup(true);render(true);if(r==='ok')toast(`곡 ${db.songs.length}개를 백업했어요`);else if(r==='perm')toast('폴더 사용을 허용해야 백업할 수 있어요.')},
+  async autoGo(){if(!confirm(`지금 있는 곡 ${db.songs.length}개로 백업할까요? 이전 날짜의 백업 파일은 그대로 남아요.`))return;const r=await autoBackup('go');render(true);if(r==='ok')toast(`곡 ${db.songs.length}개를 백업했어요`)},
+  autoRestore(){return autoRestore()},
+  autoLater(){const m=autoMeta();autoSet({snooze:Date.now()+(FS_OK&&!ui.backupDir?7:1)*864e5});render(true)},
+  autoTog(){db.settings.autoBk=db.settings.autoBk===false;save();render(true);if(db.settings.autoBk)autoBackup()},
+  async clearBackupDir(){try{await dirSet(null);localStorage.removeItem(AUTO_STORE)}catch(err){}ui.backupDir=null;render(true);toast('백업 위치를 다운로드 폴더로 되돌렸어요')},
   importPick(){$('importFile').click()},
   wipe(){if(confirm('등록한 곡, 분석, 하이라이트, 메모, 아티스트 노트, 표현 보관함, 플레이리스트를 모두 지울까요? 되돌릴 수 없습니다.')){db={lastExport:db.lastExport,songs:[],marks:{},notes:{},artists:{},exprs:[],folders:[],lists:[],aliases:{},settings:db.settings};save();render();toast('모두 지웠어요')}}
 };
@@ -2787,7 +2850,9 @@ document.addEventListener('input',e=>{
 });
 document.addEventListener('change',async e=>{
   if(e.target.id!=='importFile'||!e.target.files||!e.target.files[0])return;
-  const f=e.target.files[0];e.target.value='';
+  const f=e.target.files[0];e.target.value='';await importFrom(f);
+});
+async function importFrom(f){
   if(f.size>20*1024*1024){toast('파일이 너무 큽니다.');return}
   let d;try{d=JSON.parse(await f.text())}catch(err){toast('백업 파일을 읽지 못했습니다.');return}
   const okSong=x=>x&&typeof x==='object'&&typeof x.id==='string'&&typeof x.title==='string'&&typeof x.raw==='string'&&(!x.analysis||(typeof x.analysis==='object'&&Array.isArray(x.analysis.sections)));
@@ -2804,11 +2869,15 @@ document.addEventListener('change',async e=>{
   Object.entries(normAliases(d.aliases)).forEach(([k,v])=>{db.aliases[k]=[...new Set([...(db.aliases[k]||[]),...v])].slice(0,12)});
   try{localStorage.setItem(DATA_STORE,JSON.stringify(db))}catch(err){db=JSON.parse(backup);toast('기기 저장 공간이 부족해 가져오지 못했습니다.');render(true);return}
   render(true);toast(`곡 ${d.songs.length}개를 가져왔어요`);
-});
+}
 wideMQ.addEventListener('change',()=>render(true));
 window.addEventListener('storage',e=>{if(e.key===DATA_STORE){db=load();fixFolders();fixLists();render(true)}});
 render();soopFail();
-if(FS_OK)dirGet().then(d=>{if(d){ui.backupDir=d.name;if(ui.screen==='settings')render(true)}});
+if(FS_OK){
+  dirGet().then(d=>{ui.dirKnown=true;if(d)ui.backupDir=d.name;const f=document.activeElement;if(['home','settings'].includes(ui.screen)&&!ui.sheet&&!(f&&/^(INPUT|TEXTAREA)$/.test(f.tagName)))render(true)});
+  setTimeout(()=>autoBackup(),4000);setInterval(()=>{if(!document.hidden)autoBackup()},300000);
+  document.addEventListener('visibilitychange',()=>{if(document.hidden)autoBackup()});
+}
 if(navigator.storage&&navigator.storage.persist)navigator.storage.persisted().then(p=>p||navigator.storage.persist()).catch(()=>{});
 </script>
 </body>
