@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-z/kmXyahD+6qXtXZ+6g8Grl6XAJWAV7bitModlXvdYg='; style-src 'unsafe-inline'; connect-src https://api.anthropic.com https://www.googleapis.com; frame-src https://www.youtube.com https://open.spotify.com https://vod.sooplive.com https://vod.sooplive.co.kr https://soopsong.com; img-src 'self' data: https://i.ytimg.com; manifest-src 'self'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-wkHMvkSM5250ej/jI94LyD98q2YkV4yhLRiuxcWx9d0='; style-src 'unsafe-inline'; connect-src https://api.anthropic.com https://www.googleapis.com; frame-src https://www.youtube.com https://open.spotify.com https://vod.sooplive.com https://vod.sooplive.co.kr https://soopsong.com; img-src 'self' data: https://i.ytimg.com; manifest-src 'self'; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
 <meta name="theme-color" content="#0D1018">
 <meta name="mobile-web-app-capable" content="yes">
@@ -1522,15 +1522,15 @@ function soopHtml(s){
    ${busyHtml(key,'다른 표기 찾는 중')}${errHtml(key)}`;
 }
 /* SOOP Song을 앱 안 칸에 그대로 띄움. 칸 안의 사이트는 이 앱의 데이터를 읽을 수 없고(다른 출처), 이 화면을 다른 곳으로 옮길 수도 없음(sandbox) */
-function paneOpen(t){const s=song();if(!s)return;ui.sheet=null;renderSheet();ui.clip=null;ui.pane={songId:s.id,q:t};paneDraw()}
+function paneOpen(t){const s=song();if(!s)return;ui.sheet=null;renderSheet();ui.clip=null;ui.soopP={songId:s.id,q:t};paneDraw()}
 function paneDraw(){
-  const P=ui.pane,s=P&&db.songs.find(x=>x.id===P.songId);if(!s){paneClose();return}
+  const P=ui.soopP,s=P&&db.songs.find(x=>x.id===P.songId);if(!s){paneClose();return}
   let el=$('soopPane');if(!el){el=document.createElement('section');el.id='soopPane';el.setAttribute('aria-label','SOOP Song');el.innerHTML='<div class="sph"></div><iframe title="SOOP Song" sandbox="allow-scripts allow-same-origin allow-forms allow-popups allow-popups-to-escape-sandbox" allow="autoplay; fullscreen; encrypted-media"></iframe>';document.body.appendChild(el)}
   document.body.classList.add('soopon');
   el.querySelector('.sph').innerHTML=`<div class="r"><strong>SOOP Song</strong><button class="btn sm" data-act="clipPaste">복사한 링크 추가</button><button class="btn sec sm" data-act="paneClose">닫기</button></div><div class="nm" role="group" aria-label="제목 표기">${soopNames(s).map(x=>`<button class="mode ${x.t===P.q?'on':''}" data-act="paneFind" data-arg="${h(x.t)}" aria-pressed="${x.t===P.q}">${h(x.t)}</button>`).join('')}</div>`;
   const u=SOOP_SRC.song[1](encodeURIComponent(P.q)),f=el.querySelector('iframe');if(f.dataset.u!==u){f.dataset.u=u;f.src=u}
 }
-function paneClose(){ui.pane=null;const el=$('soopPane');if(el)el.remove();document.body.classList.remove('soopon')}
+function paneClose(){ui.soopP=null;const el=$('soopPane');if(el)el.remove();document.body.classList.remove('soopon')}
 const CLIP_WAIT=30*60*1000;
 function linksIn(s,ps){
   const snap=JSON.stringify(db),n=addLinks(s,ps,'');
@@ -2309,7 +2309,7 @@ function render(keep){
   if(ui.cKey&&$('ptabs'))ui.rScroll[ui.cKey]=ys.c;
   const s=ui.screen==='detail'?song():null;
   if(ui.screen==='detail'&&!s)ui.screen='home';
-  if(ui.pane&&(!s||s.id!==ui.pane.songId))paneClose();
+  if(ui.soopP&&(!s||s.id!==ui.soopP.songId))paneClose();
   $('app').className='app'+(wide?' wide':'');
   if(ui.screen==='folder'&&!fById(ui.folderId)){ui.screen='library';ui.lib.view='folder'}
   if(ui.screen==='list'&&!lById(ui.listId))ui.screen='lists';
@@ -2548,7 +2548,7 @@ qNext(auto){const q=ui.queue;if(!q)return;auto=auto===true;
   soopOpen(){if(song())lsOpen({kind:'soop'})},
   soopAi(){const s=song();if(s)findSoopNames(s)},
   paneClose(){paneClose()},
-  paneFind(t){if(!ui.pane)return;ui.pane.q=t;paneDraw()},
+  paneFind(t){if(!ui.soopP)return;ui.soopP.q=t;paneDraw()},
   soopSrc(k){if(!SOOP_SRC[k])return;db.settings.soopSrc=k;ui.soopTried={};save();renderSheet()},
   soopBr(k){if(!SOOP_BR[k])return;db.settings.soopBr=k;save();renderSheet()},
   soopWin(k){if(!SOOP_WIN[k])return;db.settings.soopView=k;save();renderSheet()},
@@ -2755,7 +2755,7 @@ addEventListener('popstate',()=>{
   if(soopFail())return;
   if(!backArmed)return;backArmed=false;
   if(ui.sheet){ui.sheet=null;renderSheet();return}
-  if(ui.pane){paneClose();return}
+  if(ui.soopP){paneClose();return}
   toast('뒤로가기를 한 번 더 누르면 앱이 닫혀요');
 });
 document.addEventListener('click',e=>{
