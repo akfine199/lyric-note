@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-0gpS3JvJAs0KgzIAZtQFdDd8L3H3X/rfc06kdwtNyyk='; style-src 'unsafe-inline'; connect-src https://api.anthropic.com https://www.googleapis.com; frame-src https://www.youtube.com https://open.spotify.com; img-src 'self' data: https://i.ytimg.com; manifest-src 'self'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-bwUSUDpXTYILBZ9mXTlApCEphbfHfENcYCi9yYUJfmM='; style-src 'unsafe-inline'; connect-src https://api.anthropic.com https://www.googleapis.com; frame-src https://www.youtube.com https://open.spotify.com; img-src 'self' data: https://i.ytimg.com; manifest-src 'self'; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
 <meta name="theme-color" content="#0D1018">
 <meta name="mobile-web-app-capable" content="yes">
@@ -369,8 +369,10 @@ hr.sep{border:0;border-top:1px solid var(--border);margin:6px 0}
 <script>
 'use strict';
 const KEY_STORE='lyric-note-key',DATA_STORE='lyric-note-data-v1',API='https://api.anthropic.com/v1/messages';
-const MODELS={'claude-sonnet-5-5':'Sonnet 5.5','claude-opus-5-5':'Opus 5.5'};
-const OPUS='claude-opus-5-5';
+const MODELS={'claude-sonnet-5-6':'Sonnet 5.6','claude-opus-5-6':'Opus 5.6'};
+/* 예전 분석 기록의 모델 이름 표시용 */
+const OLD_MODELS={'claude-sonnet-5-5':'Sonnet 5.5','claude-opus-5-5':'Opus 5.5'};
+const OPUS='claude-opus-5-6',SONNET='claude-sonnet-5-6';
 const PERSPECTIVES=['연애','성장','상실과 이별','팬에게 하는 말','사회와 시대'];
 const $=id=>document.getElementById(id);
 const h=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -416,10 +418,12 @@ function fixFolders(){
   db.folders.forEach(f=>{const seen=new Set([f.id]);let x=f;while(x&&x.parent){if(seen.has(x.parent)){f.parent=null;break}seen.add(x.parent);x=db.folders.find(y=>y.id===x.parent)}});
 }
 function normAliases(a){const o={};if(a&&typeof a==='object'&&!Array.isArray(a))Object.keys(a).forEach(k=>{const v=Array.isArray(a[k])?[...new Set(a[k].filter(x=>typeof x==='string').map(x=>x.trim().slice(0,60)).filter(Boolean))].slice(0,12):[];if(k&&v.length)o[k]=v});return o}
+/* 저장된 모델이 지금 목록에 없으면(예: 5.5) 같은 종류의 최신 모델로 바꾼다 */
+function normModel(st){if(!MODELS[st.model])st.model=/opus/.test(String(st.model||''))?OPUS:SONNET;return st}
 function load(){
   let d={};try{d=JSON.parse(localStorage.getItem(DATA_STORE)||'{}')}catch(e){d={}}
   return {lastExport:d.lastExport||0,lastExportWhere:typeof d.lastExportWhere==='string'?d.lastExportWhere:'',songs:Array.isArray(d.songs)?d.songs:[],marks:d.marks||{},notes:d.notes||{},artists:d.artists||{},exprs:Array.isArray(d.exprs)?d.exprs:[],folders:(Array.isArray(d.folders)?d.folders:[]).filter(okFolder).map(normF),aliases:normAliases(d.aliases),
-    settings:Object.assign({model:'claude-sonnet-5-5',layout:'D',reading:true,pron:true,mode:'both'},d.settings||{})};
+    settings:normModel(Object.assign({model:SONNET,layout:'D',reading:true,pron:true,mode:'both'},d.settings||{}))};
 }
 let db=load();fixFolders();
 function save(){try{localStorage.setItem(DATA_STORE,JSON.stringify(db))}catch(e){toast('기기 저장 공간이 부족해 저장하지 못했습니다.')}}
@@ -623,9 +627,10 @@ async function claudeTools(opts){
 function checkStop(r){
   if(r.stop==='refusal')throw new AppError('AI가 이 요청을 처리하지 않았습니다(안전 정책). 다시 시도하거나 다른 모델을 써 보세요.');
   if(r.stop==='max_tokens')throw new AppError('응답이 너무 길어 중간에 끊겼습니다.');
+  if(r.stop==='schema_enforcement_failed')throw new AppError('AI가 답변 형식을 끝까지 지키지 못했습니다. 다시 시도해 주세요.');
 }
 function parseJSON(t){try{return JSON.parse(t)}catch(e){throw new AppError('AI 응답을 읽지 못했습니다. 다시 시도하세요.')}}
-const modelName=m=>MODELS[m]||(/opus/.test(m||'')?'Opus':/sonnet/.test(m||'')?'Sonnet':m||'');
+const modelName=m=>MODELS[m]||OLD_MODELS[m]||(/opus/.test(m||'')?'Opus':/sonnet/.test(m||'')?'Sonnet':m||'');
 
 /* ---------- 프롬프트 ---------- */
 const STR={type:'string'};
@@ -723,7 +728,7 @@ async function lyrSplit(id){
   const src=ta.value.replace(/\r\n/g,'\n').trim();if(!src)return;
   st.busy=true;st.err='';lyrHint(id);
   try{
-    const r=await claude({model:'claude-sonnet-5-5',maxTokens:12000,effort:'low',schema:LYR_SCHEMA,
+    const r=await claude({model:SONNET,maxTokens:12000,effort:'low',schema:LYR_SCHEMA,
       system:`당신은 노래 가사의 줄바꿈을 복원합니다. 입력은 줄바꿈이 빠졌거나 여러 줄이 한 줄로 붙은 가사입니다.
 - 실제 가사집처럼 한 소절(노래로 부르는 한 줄)마다 줄을 바꿉니다.
 - 절, 후렴, 브리지가 바뀌는 곳에는 빈 줄 하나를 넣습니다.
@@ -924,7 +929,7 @@ function deepRead(s,model,refresh,only){
     let notes=prev?prev.notes:'',sources=prev?prev.sources||[]:[],researchedAt=prev?prev.researchedAt:0;
     if(!notes){
       ui.deepPhase[s.id]='1/2 자료 조사 중 (웹 검색)';render(true);
-      const r=await claudeTools({model:'claude-sonnet-5-5',maxTokens:16000,
+      const r=await claudeTools({model:SONNET,maxTokens:16000,
         tools:[{type:'web_search_20260318',name:'web_search',max_uses:10}],system:DEEP_RESEARCH_SYS,
         messages:[{role:'user',content:`곡명: ${s.title}\n아티스트: ${s.artist||'모름'}\n가사 첫 부분: ${splitLines(s.raw).slice(0,4).join(' / ')}`}]});
       checkStop(r);
@@ -993,7 +998,7 @@ limits: 이 관점으로는 설명이 잘 안 되는 부분이나 무리한 점 
 function findMedia(s){
   const key=s.id+'find';
   return runTask(key,async()=>{
-    const r=await claudeTools({model:'claude-sonnet-5-5',maxTokens:4000,effort:'low',
+    const r=await claudeTools({model:SONNET,maxTokens:4000,effort:'low',
       tools:[{type:'web_search_20260318',name:'web_search',max_uses:4}],
       system:`당신은 노래의 공식 재생 링크를 찾는 도우미입니다. 웹 검색으로 다음 곡의 링크를 찾습니다.
 - 유튜브: 아티스트 공식 채널이나 레이블 채널의 뮤직비디오, 공식 오디오(Topic 채널 포함)를 우선합니다. 커버, 가사 영상, 라이브 클립은 공식 영상이 없을 때만 고릅니다.
@@ -1503,7 +1508,7 @@ const ytBase=s=>`${s.artist||''} ${songNames(s)[0]}`.trim();
 function ensureNames(s){
   ui.namesP=ui.namesP||{};if(Array.isArray(s.ytNames)||!getKey())return Promise.resolve();if(ui.namesP[s.id])return ui.namesP[s.id];
   const p=(async()=>{try{
-    const r=await claude({model:'claude-sonnet-5-5',maxTokens:2000,effort:'low',schema:NAMES_SCHEMA,
+    const r=await claude({model:SONNET,maxTokens:2000,effort:'low',schema:NAMES_SCHEMA,
       system:`노래의 제목 표기를 정리합니다. names에는 이 곡을 유튜브에서 찾을 때 영상 제목에 쓰이는 표기를 넣습니다.
 - 첫 번째는 원래 언어의 공식 제목(예: 일본 곡이면 일본어 제목)입니다.
 - 이어서 널리 쓰이는 로마자 표기, 한국어 제목, 영어 제목을 넣습니다. 확실한 것만, 최대 5개, 각 40자 이하.
@@ -2020,7 +2025,7 @@ function settings(){
      <div class="field" style="margin-top:12px"><label for="ytKeyInput">${yk?'새 키로 바꾸기':'구글 API 키 입력'}</label><input class="input" id="ytKeyInput" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="AIza..."></div>
      <div class="row" style="margin-top:10px"><button class="btn" data-act="saveYtKey">키 저장</button>${yk?'<button class="btn danger" data-act="delYtKey">키 삭제</button>':''}<a class="btn sec" href="https://console.cloud.google.com/apis/credentials" target="_blank" rel="noopener noreferrer">구글 키 만들기 ↗</a></div></div>`})()}
    <div class="card"><div class="caps">기본 AI 모델</div><p style="margin:6px 0 10px">분석, 질문, 해석 검증에 쓰는 모델입니다. 구절별 "Opus로 다시 해석"은 항상 Opus를 씁니다.</p>
-     <div class="seg">${Object.entries(MODELS).map(([k,t])=>`<button class="${st.model===k?'on':''}" data-act="model" data-arg="${k}">${t}${k==='claude-sonnet-5-5'?' (기본)':''}</button>`).join('')}</div>
+     <div class="seg">${Object.entries(MODELS).map(([k,t])=>`<button class="${st.model===k?'on':''}" data-act="model" data-arg="${k}">${t}${k===SONNET?' (기본)':''}</button>`).join('')}</div>
      <p style="margin-top:10px;font-size:12px;color:var(--muted)">예상 비용(Sonnet 기준, 1달러≈1,400원): 가사 분석 약 230~460원(한국어 곡 구절 해설은 약 130~160원), 깊이 읽기(곡 해석·배경·핵심 구절·즐기기) 약 600~850원(Opus로 쓰면 약 1,050~1,400원), 깊이 읽기 한 탭만 다시 쓰기 약 150~300원, 들을 곳 찾기 약 60~120원, 질문·해석 검증·관점 읽기 한 번 약 30~70원. 한 곡에 가사 분석과 깊이 읽기를 하면 약 850~1,300원이에요. 질문과 해석 검증은 5분 안에 이어서 하면 앞의 내용을 다시 읽는 값이 줄어 더 적게 들어요.</p></div>
    <div class="card"><div class="caps">가사 화면 방식</div><p style="margin:6px 0 10px">전체 읽기는 가사 전체를 이어서, 집중 읽기는 고른 구절을 크게 보여 줘요. 곡 화면 위쪽 버튼으로도 바로 바꿀 수 있어요.</p>
      <div class="seg"><button class="${st.layout==='D'?'on':''}" data-act="layout" data-arg="D">전체 읽기 (D)</button><button class="${st.layout==='E'?'on':''}" data-act="layout" data-arg="E">집중 읽기 (E)</button></div></div>
