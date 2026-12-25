@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-EvejV7aLk8LKGK1wnVSa/q/YTvElk17aZbrpAQIzpRk='; style-src 'unsafe-inline'; connect-src https://api.anthropic.com https://www.googleapis.com; frame-src https://www.youtube.com https://open.spotify.com https://vod.sooplive.com https://vod.sooplive.co.kr; img-src 'self' data: https://i.ytimg.com; manifest-src 'self'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-PpElqpJYpDtUk0muqYK7tPYIvNjIWYWCbA/es73PRAg='; style-src 'unsafe-inline'; connect-src https://api.anthropic.com https://www.googleapis.com; frame-src https://www.youtube.com https://open.spotify.com https://vod.sooplive.com https://vod.sooplive.co.kr; img-src 'self' data: https://i.ytimg.com; manifest-src 'self'; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
 <meta name="theme-color" content="#0D1018">
 <meta name="mobile-web-app-capable" content="yes">
@@ -1453,14 +1453,18 @@ function addLink(s,p,label){
 function addLinks(s,ps,label){const n0=songLinks(s).length;label=String(label||'').trim();ps.forEach((p,i)=>addLink(s,p,label&&ps.length>1?`${label.slice(0,54)} ${i+1}`:label));return songLinks(s).length-n0}
 /* SOOP에서 찾기: SOOP VOD 검색(유저클립)을 열고, 돌아왔을 때 복사한 주소를 딱 한 번만 읽음.
    SOOP 영상 주소가 아니면 바로 버리고, 읽은 내용은 저장하거나 보내지 않음 */
-const CLIP_SEARCH={so:q=>`https://www.sooplive.co.kr/search?szLocation=total_search&szSearchType=vod&szFileType=CLIP&szKeyword=${q}`};
+/* 찾는 곳: SOOP Song(노래별로 클립을 모은 비공식 사이트, 클립은 vod.sooplive.com 주소로 연결) 또는 SOOP 직접 검색 */
+const SOOP_SRC={song:['SOOP Song',q=>`https://soopsong.com/search?q=${q}`],soop:['SOOP 직접 검색',q=>`https://www.sooplive.co.kr/search?szLocation=total_search&szSearchType=vod&szFileType=CLIP&szKeyword=${q}`]};
+const soopSrc=()=>SOOP_SRC[db.settings.soopSrc]?db.settings.soopSrc:'song';
 /* SOOP을 옆 창에 열기: 안드로이드 크롬이 intent 링크의 LAUNCH_ADJACENT(0x1000)|NEW_TASK(0x10000000) 표시를 옆 창 열기로 넘겨줌.
    크롬 자신은 대상이 될 수 없어서(같은 앱이면 이 화면이 SOOP으로 바뀜) 다른 앱으로만 연다. 그 앱이 못 열면 #nosoop으로 돌아와 전체 화면으로 바꿈 */
 const SOOP_WIN={sbi:['분할 · 삼성 인터넷','com.sec.android.app.sbrowser'],app:['분할 · SOOP 앱','kr.co.nowcom.mobile.afreeca'],full:['전체 화면','']};
 const canSplit=()=>navigator.maxTouchPoints>0&&/Android|Linux/.test(navigator.userAgent);
-const soopWin=()=>!canSplit()?'full':SOOP_WIN[db.settings.soopWin]?db.settings.soopWin:'sbi';
+/* SOOP Song은 SOOP 앱으로 열 수 없으므로 그때는 삼성 인터넷으로 */
+const winKeys=()=>Object.keys(SOOP_WIN).filter(k=>k!=='app'||soopSrc()==='soop');
+const soopWin=()=>!canSplit()?'full':winKeys().includes(db.settings.soopWin)?db.settings.soopWin:'sbi';
 function soopHref(q){
-  const u=CLIP_SEARCH.so(encodeURIComponent(q)),pkg=SOOP_WIN[soopWin()][1];if(!pkg)return u;
+  const u=SOOP_SRC[soopSrc()][1](encodeURIComponent(q)),pkg=SOOP_WIN[soopWin()][1];if(!pkg)return u;
   return `intent://${u.slice(8)}#Intent;scheme=https;package=${pkg};launchFlags=0x10001000;S.browser_fallback_url=${encodeURIComponent(location.origin+location.pathname+'#nosoop')};end`;
 }
 function soopFail(){
@@ -1495,12 +1499,14 @@ function findSoopNames(s){return runTask(s.id+'soop',async()=>{
   if(!Array.isArray(s.ytNames)){const y=['orig','roma','ko','en'].flatMap(k=>names.filter(x=>x.k===k).map(x=>x.t)).slice(0,5);if(names.some(x=>x.k==='orig'))s.ytNames=y}
 })}
 function soopHtml(s){
-  const key=s.id+'soop',L=soopNames(s),withA=!!db.settings.soopArtist,ar=soopArtist(s),tried=(ui.soopTried||{})[s.id]||[],ai=!!(s.clipNames&&s.clipNames.ai);
+  const key=s.id+'soop',L=soopNames(s),direct=soopSrc()==='soop',ar=direct?soopArtist(s):'',withA=!!db.settings.soopArtist,tried=(ui.soopTried||{})[s.id]||[],ai=!!(s.clipNames&&s.clipNames.ai);
   return `<p class="sub" style="margin:4px 6px 8px">${h(s.title)} · 위에서부터 눌러 보세요. 결과가 없으면 돌아와서 다음 것을 누르면 돼요.</p>
+   <div class="modes" role="group" aria-label="찾는 곳" style="margin:0 6px 10px">${Object.keys(SOOP_SRC).map(k=>`<button class="mode ${soopSrc()===k?'on':''}" data-act="soopSrc" data-arg="${k}" aria-pressed="${soopSrc()===k}">${SOOP_SRC[k][0]}</button>`).join('')}</div>
    ${L.map(x=>{const q=withA&&ar?`${x.t} ${ar}`:x.t;return `<div class="row" style="gap:4px;flex-wrap:nowrap"><a class="lopt" style="min-width:0;text-decoration:none;color:inherit" href="${h(soopHref(q))}" ${soopWin()==='full'?'target="_blank" ':''}rel="noopener noreferrer" data-act="clipFind" data-arg="${h(x.t)}"><span class="pltx"><span class="t">${h(q)}</span><span class="m" style="margin:3px 0 0">${NK[x.k]}</span></span><span class="m">${tried.includes(x.t)?'✓ 찾아봄 ':''}↗</span></a>${x.k==='me'?`<button class="plb" data-act="soopDel" data-arg="${h(x.t)}" aria-label="${h(x.t)} 빼기">✕</button>`:''}</div>`}).join('')}
    ${ar?`<button class="lopt ${withA?'on':''}" data-act="soopArtist" aria-pressed="${withA}"><span class="rd"></span>가수 이름도 붙이기<span class="m">${h(ar)}</span></button>`:''}
    <button class="lopt" data-act="soopAdd">＋ 표기 직접 추가</button>
-   ${canSplit()?`<p class="sub" style="margin:12px 6px 6px">SOOP 여는 방법</p><div class="modes" role="group" aria-label="SOOP 여는 방법" style="margin:0 6px">${Object.keys(SOOP_WIN).map(k=>`<button class="mode ${soopWin()===k?'on':''}" data-act="soopWin" data-arg="${k}" aria-pressed="${soopWin()===k}">${SOOP_WIN[k][0]}</button>`).join('')}</div>${soopWin()==='sbi'?'<p class="basis" style="margin:8px 6px 0">앱을 고르는 창이 뜨면 삼성 인터넷을 누르세요.</p>':''}`:''}
+   ${canSplit()?`<p class="sub" style="margin:12px 6px 6px">여는 방법</p><div class="modes" role="group" aria-label="여는 방법" style="margin:0 6px">${winKeys().map(k=>`<button class="mode ${soopWin()===k?'on':''}" data-act="soopWin" data-arg="${k}" aria-pressed="${soopWin()===k}">${SOOP_WIN[k][0]}</button>`).join('')}</div>${soopWin()==='sbi'?'<p class="basis" style="margin:8px 6px 0">앱을 고르는 창이 뜨면 삼성 인터넷을 누르세요.</p>':''}`:''}
+   ${direct?'':'<p class="basis" style="margin:10px 6px 0">노래를 고른 뒤 마음에 드는 영상을 길게 눌러 링크를 복사하고 돌아오세요. 원래 제목으로도 찾을 수 있으니, 안 나올 때만 AI를 쓰세요.</p>'}
    ${ai||ui.busy[key]?'':getKey()?`<button class="btn full" style="margin-top:12px" data-act="soopAi">AI로 다른 표기 찾기 (${SOOP_COST})</button><p class="basis" style="margin:8px 6px 0">한국어 제목, 한글 발음, 영어·일본어 제목을 찾아요. 곡마다 한 번만 하면 저장돼서 다음부터는 무료예요.</p>`:'<p class="basis" style="margin:10px 6px 0">설정에 API 키를 넣으면 AI가 다른 표기를 찾아 줘요.</p>'}
    ${busyHtml(key,'다른 표기 찾는 중')}${errHtml(key)}`;
 }
@@ -2501,6 +2507,7 @@ qNext(auto){const q=ui.queue;if(!q)return;auto=auto===true;
   delYtKey(){if(confirm('이 기기에서 유튜브 검색 키를 삭제할까요?')){localStorage.removeItem(YT_KEY_STORE);render(true);toast('유튜브 검색 키를 삭제했어요')}},
   soopOpen(){if(song())lsOpen({kind:'soop'})},
   soopAi(){const s=song();if(s)findSoopNames(s)},
+  soopSrc(k){if(!SOOP_SRC[k])return;db.settings.soopSrc=k;ui.soopTried={};save();renderSheet()},
   soopWin(k){if(!SOOP_WIN[k])return;db.settings.soopWin=k;save();renderSheet()},
   soopArtist(){db.settings.soopArtist=!db.settings.soopArtist;save();renderSheet()},
   soopAdd(){const s=song();if(!s)return;const v=prompt('SOOP에서 찾을 제목을 적어 주세요.');if(v===null)return;const t=v.trim().replace(/\s+/g,' ').slice(0,40);if(!t)return;
