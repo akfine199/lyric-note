@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-tYDP6JXMr2xLftng+sj8QFKv2RQklTwcAJH1iElsYf8='; style-src 'unsafe-inline'; connect-src https://api.anthropic.com https://www.googleapis.com; frame-src https://www.youtube.com https://open.spotify.com https://vod.sooplive.com https://vod.sooplive.co.kr https://soopsong.com; img-src 'self' data: https://i.ytimg.com; manifest-src 'self'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-l1uWYYxC7mWenRrJdTAth3LBv8zioZS2DrsIqgZvOH4='; style-src 'unsafe-inline'; connect-src https://api.anthropic.com https://www.googleapis.com; frame-src https://www.youtube.com https://open.spotify.com https://vod.sooplive.com https://vod.sooplive.co.kr https://soopsong.com; img-src 'self' data: https://i.ytimg.com; manifest-src 'self'; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
 <meta name="theme-color" content="#0D1018">
 <meta name="mobile-web-app-capable" content="yes">
@@ -1978,7 +1978,11 @@ function askLen(l){const v=prompt('영상 길이를 적어 주세요. (예: 1:30
 /* 끝난 것을 알 수 없는 영상: 적어 둔 길이만큼 시간을 재서 넘김. 버튼을 누르면 잠시 멈춤 */
 let qT=null;
 function qTStop(){if(qT){clearInterval(qT.iv);qT=null}const b=$('qTimer');if(b)b.hidden=true}
-function qTStart(sec){qTStop();qT={left:sec+2,at:Date.now(),run:true};qT.iv=setInterval(qTick,500);qTick()}
+function qTStart(sec){qTStop();qT={left:sec+2,at:Date.now(),run:!document.hidden,hid:document.hidden};qT.iv=setInterval(qTick,500);qTick()}
+/* 화면이 꺼지거나 다른 앱으로 가면 Chrome이 영상을 멈추고 돌아오면 이어서 틀므로, 시간 재기도 같이 멈췄다 이어감. 직접 멈춘 것은 그대로 둠 */
+document.addEventListener('visibilitychange',()=>{if(!qT)return;
+  if(document.hidden){if(qT.run){qT.left=qTLeft();qT.run=false;qT.hid=true}}
+  else if(qT.hid){qT.hid=false;qT.left+=1;qT.at=Date.now();qT.run=true;qTick()}});
 const qTLeft=()=>qT.run?qT.left-(Date.now()-qT.at)/1000:qT.left;
 function qTick(){if(!qT)return;const n=qTLeft();if(qT.run&&n<=0){qTStop();act.qNext(true);return}const b=$('qTimer');if(b){b.hidden=false;b.textContent=`${qT.run?'⏱':'⏸'} ${fmtDur(Math.max(1,Math.ceil(n)))}`;b.setAttribute('aria-label',qT.run?'다음으로 넘어가기까지 남은 시간. 누르면 멈춤':'시간 재기 멈춤. 누르면 계속')}}
 function playLink(s,l){s.media=Object.assign({},s.media,linkMedia(l));save();openDock(s,l);render(true)}
