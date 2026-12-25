@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-5ksoV0mhGHlxkGsC74RjzogZu4K6lv2//Y1dZ10jhqE='; style-src 'unsafe-inline'; connect-src https://api.anthropic.com https://www.googleapis.com; frame-src https://www.youtube.com https://open.spotify.com https://vod.sooplive.com https://vod.sooplive.co.kr; img-src 'self' data: https://i.ytimg.com; manifest-src 'self'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-z/kmXyahD+6qXtXZ+6g8Grl6XAJWAV7bitModlXvdYg='; style-src 'unsafe-inline'; connect-src https://api.anthropic.com https://www.googleapis.com; frame-src https://www.youtube.com https://open.spotify.com https://vod.sooplive.com https://vod.sooplive.co.kr https://soopsong.com; img-src 'self' data: https://i.ytimg.com; manifest-src 'self'; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
 <meta name="theme-color" content="#0D1018">
 <meta name="mobile-web-app-capable" content="yes">
@@ -257,6 +257,12 @@ rt{font-size:.55em;color:var(--muted2);font-weight:400;letter-spacing:0}
 @keyframes flash{0%,60%{background:rgba(143,211,193,.16)}100%{background:transparent}}
 .dline.flash .hit,.efocus.flash{animation:flash 1.8s ease-out}
 .mark{background:linear-gradient(transparent 60%,var(--mark) 60%)}
+#soopPane{position:fixed;left:0;right:0;bottom:0;top:14vh;top:14dvh;z-index:20;display:flex;flex-direction:column;background:var(--card);border:1px solid var(--line);border-radius:16px 16px 0 0;overflow:hidden;box-shadow:0 -10px 40px rgba(0,0,0,.5)}
+#soopPane .sph{flex:none;padding:8px 10px;border-bottom:1px solid var(--line)}#soopPane .r{display:flex;align-items:center;gap:6px}#soopPane .r strong{flex:1;min-width:0;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#soopPane .nm{display:flex;gap:6px;overflow-x:auto;margin-top:8px;scrollbar-width:none}#soopPane .nm .mode{flex:none;max-width:220px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#soopPane iframe{flex:1;min-height:0;width:100%;border:0;background:#111}
+body.soopon .dock{z-index:21}
+@media (min-width:900px){#soopPane{top:0;left:calc(88px + (100% - 88px)*.524);border-radius:0;border-width:0 0 0 1px;box-shadow:-12px 0 40px rgba(0,0,0,.4)}}
 .dropping body::after{content:'여기에 놓으면 이 곡에 추가돼요';position:fixed;inset:8px;z-index:9999;pointer-events:none;border:3px dashed var(--accent);border-radius:18px;display:grid;place-items:center;font-size:18px;font-weight:800;color:var(--accent);background:rgba(13,16,24,.72)}
 .modes{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
 .msep{flex-basis:100%;height:0}
@@ -1461,11 +1467,11 @@ const soopSrc=()=>SOOP_SRC[db.settings.soopSrc]?db.settings.soopSrc:'song';
    크롬 자신은 대상이 될 수 없어서(같은 앱이면 이 화면이 SOOP으로 바뀜) 다른 앱으로만 연다. 그 앱이 못 열면 #nosoop으로 돌아와 전체 화면으로 바꿈 */
 const SOOP_BR={sbi:['삼성 인터넷','com.sec.android.app.sbrowser'],whale:['네이버 웨일','com.naver.whale'],edge:['Edge','com.microsoft.emmx'],firefox:['Firefox','org.mozilla.firefox'],opera:['Opera','com.opera.browser'],brave:['Brave','com.brave.browser']};
 const soopBr=()=>SOOP_BR[db.settings.soopBr]?db.settings.soopBr:'sbi';
-const SOOP_WIN={sbi:['분할 · 브라우저',''],app:['분할 · SOOP 앱','kr.co.nowcom.mobile.afreeca'],full:['전체 화면','']};
+const SOOP_WIN={in:['앱 안에서',''],sbi:['분할 · 브라우저',''],app:['분할 · SOOP 앱','kr.co.nowcom.mobile.afreeca'],full:['전체 화면','']};
 const canSplit=()=>navigator.maxTouchPoints>0&&/Android|Linux/.test(navigator.userAgent);
 /* SOOP Song은 SOOP 앱으로 열 수 없으므로 그때는 삼성 인터넷으로 */
-const winKeys=()=>Object.keys(SOOP_WIN).filter(k=>k!=='app'||soopSrc()==='soop');
-const soopWin=()=>!canSplit()?'full':winKeys().includes(db.settings.soopWin)?db.settings.soopWin:'sbi';
+const winKeys=()=>[...(soopSrc()==='song'?['in']:[]),...(canSplit()?['sbi',...(soopSrc()==='soop'?['app']:[])]:[]),'full'];
+const soopWin=()=>{const k=winKeys(),v=db.settings.soopView;return k.includes(v)?v:k.includes('in')?'in':'full'};
 function soopHref(q){
   const u=SOOP_SRC[soopSrc()][1](encodeURIComponent(q)),w=soopWin(),pkg=w==='sbi'?SOOP_BR[soopBr()][1]:SOOP_WIN[w][1];if(!pkg)return u;
   return `intent://${u.slice(8)}#Intent;scheme=https;package=${pkg};launchFlags=0x10001000;S.browser_fallback_url=${encodeURIComponent(location.origin+location.pathname+'#nosoop')};end`;
@@ -1473,7 +1479,7 @@ function soopHref(q){
 function soopFail(){
   if(location.hash!=='#nosoop')return false;try{history.replaceState({ln:1},'',location.pathname);backArmed=true}catch(e){}
   ui.clip=null;const was=soopWin(),br=soopBr(),alt=was==='sbi'&&br!=='sbi';
-  if(alt)db.settings.soopBr='sbi';else db.settings.soopWin='full';
+  if(alt)db.settings.soopBr='sbi';else db.settings.soopView='full';
   save();render(true);toast(`${was==='app'?'SOOP 앱':SOOP_BR[br][0]}으로 열 수 없어서 '${alt?'삼성 인터넷':'전체 화면'}'으로 바꿨어요. 다시 눌러 주세요.`);return true;
 }
 const clipBtns=()=>'<button class="btn sec sm" data-act="soopOpen">SOOP에서 찾기</button>';
@@ -1504,17 +1510,27 @@ function findSoopNames(s){return runTask(s.id+'soop',async()=>{
   if(!Array.isArray(s.ytNames)){const y=['orig','roma','ko','en'].flatMap(k=>names.filter(x=>x.k===k).map(x=>x.t)).slice(0,5);if(names.some(x=>x.k==='orig'))s.ytNames=y}
 })}
 function soopHtml(s){
-  const key=s.id+'soop',L=soopNames(s),direct=soopSrc()==='soop',ar=direct?soopArtist(s):'',withA=!!db.settings.soopArtist,tried=(ui.soopTried||{})[s.id]||[],ai=!!(s.clipNames&&s.clipNames.ai);
+  const key=s.id+'soop',L=soopNames(s),inApp=soopWin()==='in',direct=soopSrc()==='soop',ar=direct?soopArtist(s):'',withA=!!db.settings.soopArtist,tried=(ui.soopTried||{})[s.id]||[],ai=!!(s.clipNames&&s.clipNames.ai);
   return `<p class="sub" style="margin:4px 6px 8px">${h(s.title)} · 위에서부터 눌러 보세요. 결과가 없으면 돌아와서 다음 것을 누르면 돼요.</p>
    <div class="modes" role="group" aria-label="찾는 곳" style="margin:0 6px 10px">${Object.keys(SOOP_SRC).map(k=>`<button class="mode ${soopSrc()===k?'on':''}" data-act="soopSrc" data-arg="${k}" aria-pressed="${soopSrc()===k}">${SOOP_SRC[k][0]}</button>`).join('')}</div>
-   ${L.map(x=>{const q=withA&&ar?`${x.t} ${ar}`:x.t;return `<div class="row" style="gap:4px;flex-wrap:nowrap"><a class="lopt" style="min-width:0;text-decoration:none;color:inherit" href="${h(soopHref(q))}" ${soopWin()==='full'?'target="_blank" ':''}rel="noopener noreferrer" data-act="clipFind" data-arg="${h(x.t)}"><span class="pltx"><span class="t">${h(q)}</span><span class="m" style="margin:3px 0 0">${NK[x.k]}</span></span><span class="m">${tried.includes(x.t)?'✓ 찾아봄 ':''}↗</span></a>${x.k==='me'?`<button class="plb" data-act="soopDel" data-arg="${h(x.t)}" aria-label="${h(x.t)} 빼기">✕</button>`:''}</div>`}).join('')}
+   ${L.map(x=>{const q=withA&&ar?`${x.t} ${ar}`:x.t;return `<div class="row" style="gap:4px;flex-wrap:nowrap">${inApp?`<button class="lopt" style="min-width:0" data-act="clipFind" data-arg="${h(x.t)}">`:`<a class="lopt" style="min-width:0;text-decoration:none;color:inherit" href="${h(soopHref(q))}" ${soopWin()==='full'?'target="_blank" ':''}rel="noopener noreferrer" data-act="clipFind" data-arg="${h(x.t)}">`}<span class="pltx"><span class="t">${h(q)}</span><span class="m" style="margin:3px 0 0">${NK[x.k]}</span></span><span class="m">${tried.includes(x.t)?'✓ 찾아봄 ':''}${inApp?'›':'↗'}</span>${inApp?'</button>':'</a>'}${x.k==='me'?`<button class="plb" data-act="soopDel" data-arg="${h(x.t)}" aria-label="${h(x.t)} 빼기">✕</button>`:''}</div>`}).join('')}
    ${ar?`<button class="lopt ${withA?'on':''}" data-act="soopArtist" aria-pressed="${withA}"><span class="rd"></span>가수 이름도 붙이기<span class="m">${h(ar)}</span></button>`:''}
    <button class="lopt" data-act="soopAdd">＋ 표기 직접 추가</button>
-   ${canSplit()?`<p class="sub" style="margin:12px 6px 6px">여는 방법</p><div class="modes" role="group" aria-label="여는 방법" style="margin:0 6px">${winKeys().map(k=>`<button class="mode ${soopWin()===k?'on':''}" data-act="soopWin" data-arg="${k}" aria-pressed="${soopWin()===k}">${SOOP_WIN[k][0]}</button>`).join('')}</div>${soopWin()==='sbi'?`<div class="modes" role="group" aria-label="브라우저 고르기" style="margin:8px 6px 0">${Object.keys(SOOP_BR).map(k=>`<button class="mode ${soopBr()===k?'on':''}" data-act="soopBr" data-arg="${k}" aria-pressed="${soopBr()===k}">${SOOP_BR[k][0]}</button>`).join('')}</div><p class="basis" style="margin:8px 6px 0">앱을 고르는 창이 뜨면 ${SOOP_BR[soopBr()][0]}을(를) 누르세요. Chrome을 누르면 이 화면이 바뀌어요.</p>`:''}`:''}
-   ${direct?'':'<p class="basis" style="margin:10px 6px 0">화면을 나눴다면 영상을 길게 눌러 가사 노트 쪽으로 끌어다 놓으세요. 안 끌리면 링크를 복사하고 돌아오면 돼요. 원래 제목으로도 찾을 수 있으니, 안 나올 때만 AI를 쓰세요.</p>'}
+   ${winKeys().length>1?`<p class="sub" style="margin:12px 6px 6px">여는 방법</p><div class="modes" role="group" aria-label="여는 방법" style="margin:0 6px">${winKeys().map(k=>`<button class="mode ${soopWin()===k?'on':''}" data-act="soopWin" data-arg="${k}" aria-pressed="${soopWin()===k}">${SOOP_WIN[k][0]}</button>`).join('')}</div>${soopWin()==='sbi'?`<div class="modes" role="group" aria-label="브라우저 고르기" style="margin:8px 6px 0">${Object.keys(SOOP_BR).map(k=>`<button class="mode ${soopBr()===k?'on':''}" data-act="soopBr" data-arg="${k}" aria-pressed="${soopBr()===k}">${SOOP_BR[k][0]}</button>`).join('')}</div><p class="basis" style="margin:8px 6px 0">앱을 고르는 창이 뜨면 ${SOOP_BR[soopBr()][0]}을(를) 누르세요. Chrome을 누르면 이 화면이 바뀌어요. 태블릿에 따라 화면이 안 나뉠 수 있어요.</p>`:''}`:''}
+   ${direct?'':`<p class="basis" style="margin:10px 6px 0">${inApp?'영상을 길게 눌러 링크를 복사한 다음 위쪽의 "복사한 링크 추가"를 누르세요.':'화면을 나눴다면 영상을 길게 눌러 가사 노트 쪽으로 끌어다 놓으세요. 안 끌리면 링크를 복사하고 돌아오면 돼요.'} 원래 제목으로도 찾을 수 있으니, 안 나올 때만 AI를 쓰세요.</p>`}
    ${ai||ui.busy[key]?'':getKey()?`<button class="btn full" style="margin-top:12px" data-act="soopAi">AI로 다른 표기 찾기 (${SOOP_COST})</button><p class="basis" style="margin:8px 6px 0">한국어 제목, 한글 발음, 영어·일본어 제목을 찾아요. 곡마다 한 번만 하면 저장돼서 다음부터는 무료예요.</p>`:'<p class="basis" style="margin:10px 6px 0">설정에 API 키를 넣으면 AI가 다른 표기를 찾아 줘요.</p>'}
    ${busyHtml(key,'다른 표기 찾는 중')}${errHtml(key)}`;
 }
+/* SOOP Song을 앱 안 칸에 그대로 띄움. 칸 안의 사이트는 이 앱의 데이터를 읽을 수 없고(다른 출처), 이 화면을 다른 곳으로 옮길 수도 없음(sandbox) */
+function paneOpen(t){const s=song();if(!s)return;ui.sheet=null;renderSheet();ui.clip=null;ui.pane={songId:s.id,q:t};paneDraw()}
+function paneDraw(){
+  const P=ui.pane,s=P&&db.songs.find(x=>x.id===P.songId);if(!s){paneClose();return}
+  let el=$('soopPane');if(!el){el=document.createElement('section');el.id='soopPane';el.setAttribute('aria-label','SOOP Song');el.innerHTML='<div class="sph"></div><iframe title="SOOP Song" sandbox="allow-scripts allow-same-origin allow-forms allow-popups allow-popups-to-escape-sandbox" allow="autoplay; fullscreen; encrypted-media"></iframe>';document.body.appendChild(el)}
+  document.body.classList.add('soopon');
+  el.querySelector('.sph').innerHTML=`<div class="r"><strong>SOOP Song</strong><button class="btn sm" data-act="clipPaste">복사한 링크 추가</button><button class="btn sec sm" data-act="paneClose">닫기</button></div><div class="nm" role="group" aria-label="제목 표기">${soopNames(s).map(x=>`<button class="mode ${x.t===P.q?'on':''}" data-act="paneFind" data-arg="${h(x.t)}" aria-pressed="${x.t===P.q}">${h(x.t)}</button>`).join('')}</div>`;
+  const u=SOOP_SRC.song[1](encodeURIComponent(P.q)),f=el.querySelector('iframe');if(f.dataset.u!==u){f.dataset.u=u;f.src=u}
+}
+function paneClose(){ui.pane=null;const el=$('soopPane');if(el)el.remove();document.body.classList.remove('soopon')}
 const CLIP_WAIT=30*60*1000;
 function linksIn(s,ps){
   const snap=JSON.stringify(db),n=addLinks(s,ps,'');
@@ -2293,6 +2309,7 @@ function render(keep){
   if(ui.cKey&&$('ptabs'))ui.rScroll[ui.cKey]=ys.c;
   const s=ui.screen==='detail'?song():null;
   if(ui.screen==='detail'&&!s)ui.screen='home';
+  if(ui.pane&&(!s||s.id!==ui.pane.songId))paneClose();
   $('app').className='app'+(wide?' wide':'');
   if(ui.screen==='folder'&&!fById(ui.folderId)){ui.screen='library';ui.lib.view='folder'}
   if(ui.screen==='list'&&!lById(ui.listId))ui.screen='lists';
@@ -2530,14 +2547,16 @@ qNext(auto){const q=ui.queue;if(!q)return;auto=auto===true;
   delYtKey(){if(confirm('이 기기에서 유튜브 검색 키를 삭제할까요?')){localStorage.removeItem(YT_KEY_STORE);render(true);toast('유튜브 검색 키를 삭제했어요')}},
   soopOpen(){if(song())lsOpen({kind:'soop'})},
   soopAi(){const s=song();if(s)findSoopNames(s)},
+  paneClose(){paneClose()},
+  paneFind(t){if(!ui.pane)return;ui.pane.q=t;paneDraw()},
   soopSrc(k){if(!SOOP_SRC[k])return;db.settings.soopSrc=k;ui.soopTried={};save();renderSheet()},
   soopBr(k){if(!SOOP_BR[k])return;db.settings.soopBr=k;save();renderSheet()},
-  soopWin(k){if(!SOOP_WIN[k])return;db.settings.soopWin=k;save();renderSheet()},
+  soopWin(k){if(!SOOP_WIN[k])return;db.settings.soopView=k;save();renderSheet()},
   soopArtist(){db.settings.soopArtist=!db.settings.soopArtist;save();renderSheet()},
   soopAdd(){const s=song();if(!s)return;const v=prompt('SOOP에서 찾을 제목을 적어 주세요.');if(v===null)return;const t=v.trim().replace(/\s+/g,' ').slice(0,40);if(!t)return;
     const c=s.clipNames&&typeof s.clipNames==='object'?s.clipNames:{};c.names=[{t,k:'me'},...(Array.isArray(c.names)?c.names:[]).filter(x=>x&&!(x.k==='me'&&normName(x.t)===normName(t)))];s.clipNames=c;save();renderSheet()},
   soopDel(t){const s=song();if(!s||!s.clipNames)return;s.clipNames.names=s.clipNames.names.filter(x=>!(x.k==='me'&&x.t===t));save();renderSheet()},
-  clipFind(t){const s=song();if(!s)return;ui.soopTried=ui.soopTried||{};ui.soopTried[s.id]=[...new Set([...(ui.soopTried[s.id]||[]),t])];ui.clip={songId:s.id,at:Date.now(),left:false,split:soopWin()!=='full'};ui.clipRow=s.id;setTimeout(()=>render(true),0)},
+  clipFind(t){const s=song();if(!s)return;ui.soopTried=ui.soopTried||{};ui.soopTried[s.id]=[...new Set([...(ui.soopTried[s.id]||[]),t])];if(soopWin()==='in'){paneOpen(t);return}ui.clip={songId:s.id,at:Date.now(),left:false,split:soopWin()!=='full'};ui.clipRow=s.id;setTimeout(()=>render(true),0)},
   clipPaste(){const s=song();if(!s)return;ui.clip=null;clipRead(s.id,false)},
   linkAdd(){const s=song();if(!s)return;const t=$('mediaInput').value,rs=parseMediaAll(t);if(!rs.length){toast(linkHint(t)||'유튜브, 스포티파이, SOOP 링크를 붙여 넣으세요.');return}
     const snap=JSON.stringify(db),n=addLinks(s,rs,$('newLinkLabel').value);save();render(true);
@@ -2736,6 +2755,7 @@ addEventListener('popstate',()=>{
   if(soopFail())return;
   if(!backArmed)return;backArmed=false;
   if(ui.sheet){ui.sheet=null;renderSheet();return}
+  if(ui.pane){paneClose();return}
   toast('뒤로가기를 한 번 더 누르면 앱이 닫혀요');
 });
 document.addEventListener('click',e=>{
