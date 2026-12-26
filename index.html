@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-l1uWYYxC7mWenRrJdTAth3LBv8zioZS2DrsIqgZvOH4='; style-src 'unsafe-inline'; connect-src https://api.anthropic.com https://www.googleapis.com; frame-src https://www.youtube.com https://open.spotify.com https://vod.sooplive.com https://vod.sooplive.co.kr https://soopsong.com; img-src 'self' data: https://i.ytimg.com; manifest-src 'self'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-YxznNpTcFx+mL7RCL/G/0VHtQFp+j7U0Mdj/yF6qvao='; style-src 'unsafe-inline'; connect-src https://api.anthropic.com https://www.googleapis.com https://openapi.sooplive.com; frame-src https://www.youtube.com https://open.spotify.com https://vod.sooplive.com https://vod.sooplive.co.kr https://soopsong.com; img-src 'self' data: https://i.ytimg.com; manifest-src 'self'; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
 <meta name="theme-color" content="#0D1018">
 <meta name="mobile-web-app-capable" content="yes">
@@ -1611,12 +1611,12 @@ const cfSel=F=>`<select class="input" data-input="cfsong" aria-label="커버로 
 const PL_MAX=500;
 function manyRows(F){
   const p=lById(F.lid),all=parseMediaAll(F.text),L=all.filter(q=>CLIP_KIND[q.kind]),fresh=L.filter(q=>p&&!pHasMid(p,q)),old=F.rows;
-  F.rows=fresh.map(q=>old.find(r=>r.p.id===q.id)||cfNew(q));F.dup=L.length-fresh.length;F.other=all.length-L.length;F.full=all.length>=50;
+  F.rows=fresh.map(q=>old.find(r=>r.p.id===q.id)||cfAuto(cfNew(q)));F.dup=L.length-fresh.length;F.other=all.length-L.length;F.full=all.length>=50;
 }
 function manyNote(F){const n=F.rows.length,c=F.rows.filter(r=>r.sid).length;
   if(!n)return F.dup?'모두 이미 이 플레이리스트에 있는 영상이에요.':F.text.trim()?linkHint(F.text)||'SOOP 영상 링크를 찾지 못했어요.':'SOOP 영상 링크만 넣을 수 있어요.';
-  return `영상 ${n}개${c?` · 커버에도 ${c}개`:''}${F.dup?` · 이미 있는 ${F.dup}개는 뺐어요`:''}${F.other?` · SOOP이 아닌 ${F.other}개는 뺐어요`:''}. ${F.full?'한 번에 50개까지 읽어요. ':''}이름과 길이는 비워 두고 나중에 적어도 돼요. 길이를 적어야 다음 영상으로 저절로 넘어가요.`}
-const manyList=F=>F.rows.map((r,i)=>`<div class="cfi" data-i="${i}"><div class="cfr"><button class="plb" data-act="cfPeek" data-arg="${i}" aria-label="${i+1}번째 영상 확인하기">▶ ${i+1}</button><input class="input" data-input="cfname" value="${h(r.name)}" maxlength="60" placeholder="영상 이름" aria-label="${i+1}번째 영상 이름" autocomplete="off"><input class="input len" data-input="cflen" value="${h(r.len)}" maxlength="12" placeholder="길이 3:13" aria-label="${i+1}번째 영상 길이" autocomplete="off"></div><div class="cfr">${cfSel(r)}<button class="plb" data-act="cfDrop" data-arg="${i}" aria-label="${i+1}번째 영상 빼기">✕</button></div></div>`).join('');
+  return `영상 ${n}개${c?` · 커버에도 ${c}개`:''}${F.dup?` · 이미 있는 ${F.dup}개는 뺐어요`:''}${F.other?` · SOOP이 아닌 ${F.other}개는 뺐어요`:''}. ${F.full?'한 번에 50개까지 읽어요. ':''}제목은 자동으로 채워요. 길이는 나중에 적어도 되지만, 적어야 다음 영상으로 저절로 넘어가요.`}
+const manyList=F=>F.rows.map((r,i)=>`<div class="cfi" data-i="${i}"><div class="cfr"><button class="plb" data-act="cfPeek" data-arg="${i}" aria-label="${i+1}번째 영상 확인하기">▶ ${i+1}</button><input class="input" data-input="cfname" value="${h(r.name)}" maxlength="60" placeholder="${h(cfPh(r))}" aria-label="${i+1}번째 영상 이름" autocomplete="off"><input class="input len" data-input="cflen" value="${h(r.len)}" maxlength="12" placeholder="길이 3:13" aria-label="${i+1}번째 영상 길이" autocomplete="off"></div><div class="cfr">${cfSel(r)}<button class="plb" data-act="cfDrop" data-arg="${i}" aria-label="${i+1}번째 영상 빼기">✕</button></div></div>`).join('');
 const manyHtml=F=>`<div class="cf"><textarea class="input cft" data-input="cfmany" placeholder="여기에 링크를 붙여 넣으세요. 여러 개를 이어서 붙여도 알아서 나눠요." aria-label="링크 여러 개" autocapitalize="off" spellcheck="false">${h(F.text)}</textarea><div class="cfm">${manyList(F)}</div><p class="basis cfh">${h(manyNote(F))}</p><div class="cfr"><button class="btn sm" style="flex:1" data-act="cfAll" ${F.rows.length?'':'disabled'}>모두 넣기${F.rows.length?` (${F.rows.length}개)`:''}</button><button class="btn sec sm" data-act="cfCancel">취소</button></div></div>`;
 function manyDraw(box,F,list){if(list)box.querySelector('.cfm').innerHTML=manyList(F);box.querySelector('.cfh').textContent=manyNote(F);const b=box.querySelector('[data-act=cfAll]');b.disabled=!F.rows.length;b.textContent='모두 넣기'+(F.rows.length?` (${F.rows.length}개)`:'')}
 function manyOpen(lid,add){
@@ -1632,22 +1632,53 @@ function manySave(el){
 }
 /* 길이: 비었으면 0, 잘못 적었으면 null */
 const cfLen=F=>{if(!F.len.trim())return 0;const d=parseLen(F.len);return d>=1&&d<=86400?d:null};
-function cfHtml(F){if(F.many)return manyHtml(F);return `<div class="cf"><div class="cfr"><input class="input" data-input="cfname" value="${h(F.name)}" maxlength="60" placeholder="영상 이름 (예: 스트리머 - 노래 제목)" aria-label="영상 이름" autocomplete="off"><input class="input len" data-input="cflen" value="${h(F.len)}" maxlength="12" placeholder="길이 3:13" aria-label="영상 길이" autocomplete="off"></div>
+function cfHtml(F){if(F.many)return manyHtml(F);return `<div class="cf"><div class="cfr"><input class="input" data-input="cfname" value="${h(F.name)}" maxlength="60" placeholder="${h(cfPh(F))}" aria-label="영상 이름" autocomplete="off"><input class="input len" data-input="cflen" value="${h(F.len)}" maxlength="12" placeholder="길이 3:13" aria-label="영상 길이" autocomplete="off"></div>
    <div class="cfr">${cfSel(F)}<button class="btn sm" data-act="cfSave">${F.key?'저장':'넣기'}</button><button class="btn sec sm" data-act="cfCancel">취소</button></div><p class="basis cfh">${h(cfHint(F))}</p></div>`}
 const cfOf=el=>el&&el.closest('#soopPane')?ui.soopP&&ui.soopP.F:ui.sheet&&ui.sheet.F;
 function cfNew(p){const o=db.songs.find(s=>songLinks(s).some(l=>l.kind===p.kind&&l.mid===p.id)),known=o?o.id:'';return {p,name:'',len:'',sid:known,known,touched:!!known,key:''}}
+const cfAuto=F=>{cfFill(F);return F};
 function cfInput(el){
   let F=cfOf(el);const M=F&&F.many?F:null,k=el.dataset.input;let box=el.closest('.cf');if(!F||!box)return;
   if(k==='cfmany'){F.text=el.value;manyRows(F);manyDraw(box,F,true);return}
   const top=box;if(M){box=el.closest('.cfi');F=M.rows[+box.dataset.i];if(!F)return}
-  if(k==='cfname'){F.name=el.value;if(!F.touched){F.sid=cfMatch(F.name);box.querySelector('select').value=F.sid}}else if(k==='cflen')F.len=el.value;else{F.sid=el.value;F.touched=true}
+  if(k==='cfname'){F.name=el.value;F.nameT=true;if(!F.touched){F.sid=cfMatch(F.name);box.querySelector('select').value=F.sid}}else if(k==='cflen')F.len=el.value;else{F.sid=el.value;F.touched=true}
   if(M)manyDraw(top,M);else box.querySelector('.cfh').textContent=cfHint(F);
+}
+/* SOOP 공식 oEmbed(개발자 문서 공개 기능, 키 없음)로 영상 제목만 가져옴. 보내는 것은 영상 주소뿐이고 받은 HTML은 쓰지 않음. 없는 영상은 빈 값, 연결 실패는 1분 뒤 다시 */
+const SOOP_INFO='https://openapi.sooplive.com/oembed/embedinfo?vod_url=',ttlC=new Map(),ttlQ=[];let ttlN=0;
+const ttlGet=mid=>{const c=ttlC.get(mid);return c&&typeof c.t==='string'?c.t:null};
+function soopTitle(mid){
+  const c=ttlC.get(mid);if(c&&(c.p||c.t!==null||Date.now()-c.at<60e3))return c.p||Promise.resolve(c.t);
+  const e={t:null,at:0,p:null};e.p=new Promise(res=>ttlQ.push(async()=>{
+    const ac=new AbortController(),tm=setTimeout(()=>ac.abort(),8000);
+    try{const r=await fetch(SOOP_INFO+encodeURIComponent('https://vod.sooplive.com/player/'+mid),{signal:ac.signal,credentials:'omit',referrerPolicy:'no-referrer'});if(r.ok){const j=await r.json();e.t=j&&typeof j.title==='string'?decEnt(j.title.slice(0,300)).replace(/\s+/g,' ').trim().slice(0,60):''}}catch(x){}
+    clearTimeout(tm);e.at=Date.now();e.p=null;res(e.t)}));
+  ttlC.set(mid,e);const p=e.p;ttlRun();return p;
+}
+function ttlRun(){while(ttlN<4&&ttlQ.length){ttlN++;ttlQ.shift()().finally(()=>{ttlN--;ttlRun()})}}
+/* 적는 칸: 아직 이름을 적지 않았을 때만 채우고, 제목으로 곡도 고름 */
+function cfFill(F){
+  if(F.p.kind!=='so'||F.nameT||F.name)return;
+  const put=t=>{F.wait=false;if(t&&!F.nameT&&!F.name){F.name=t;if(!F.touched)F.sid=cfMatch(t)}cfShow(F,t)};
+  const t=ttlGet(F.p.id);if(t!==null){F.name=t;F.none=!t;if(!F.touched&&t)F.sid=cfMatch(t);return}
+  F.wait=true;soopTitle(F.p.id).then(put);
+}
+function cfShow(F,t){
+  F.none=!t;document.querySelectorAll('.cf').forEach(box=>{const C=cfOf(box);if(!C)return;const i=C.many?C.rows.indexOf(F):C===F?0:-1;if(i<0)return;
+    const at=C.many?box.querySelectorAll('.cfi')[i]:box;if(!at)return;const el=at.querySelector('[data-input=cfname]');if(el.value!==F.name)el.value=F.name;el.placeholder=cfPh(F);at.querySelector('select').value=F.sid;if(C.many)manyDraw(box,C);else box.querySelector('.cfh').textContent=cfHint(F)})
+}
+const cfPh=F=>F.wait?'제목 가져오는 중…':F.none?'제목을 못 찾았어요. 직접 적어 주세요':'영상 이름';
+/* 이름 없이 넣어 둔 SOOP 영상("SOOP 영상 1")의 제목을 화면을 열 때 채움 */
+const noTtl=l=>l.kind==='so'&&!l.label&&/^SOOP 영상( \d+)?$/.test(l.title||'SOOP 영상');
+function soopFill(get){
+  if(!navigator.onLine)return;const L=get().filter(l=>noTtl(l)&&ttlGet(l.mid)!=='').slice(0,50);if(!L.length)return;
+  Promise.all([...new Set(L.map(l=>l.mid))].map(soopTitle)).then(()=>{let n=0;get().forEach(l=>{const t=noTtl(l)&&ttlGet(l.mid);if(t){l.title=t;n++}});if(!n)return;save();if(['detail','list'].includes(ui.screen)&&!ui.sheet&&!typing())render(true)});
 }
 const pHasMid=(p,q)=>pItems(p).some(r=>r.l.kind===q.kind&&r.l.mid===q.id);
 function clipAsk(lid,ps){
   const p=lById(lid);if(!p)return;const L=ps.filter(q=>!pHasMid(p,q));if(!L.length){toast('이미 이 플레이리스트에 있는 영상이에요');return}
   if(L.length>1){manyOpen(lid,ps.map(q=>linkUrl({kind:q.kind,mid:q.id})).join('\n'));return}
-  const F=cfNew(L[0]);if(ui.soopP&&ui.soopP.listId===lid){ui.soopP.F=F;paneDraw()}else lsOpen({kind:'plclip',id:lid,F});
+  const F=cfAuto(cfNew(L[0]));if(ui.soopP&&ui.soopP.listId===lid){ui.soopP.F=F;paneDraw()}else lsOpen({kind:'plclip',id:lid,F});
 }
 function cfDone(el){if(el.closest('#soopPane')){ui.soopP.F=null;paneDraw()}else{ui.sheet=null;renderSheet()}}
 /* 클립 하나를 플레이리스트에 넣거나(at<0) 고침. 곡을 골랐으면 그 곡의 커버 폴더에 링크로 저장 */
@@ -1724,7 +1755,7 @@ function fmtDur(n){n=Math.round(+n||0);if(!n)return '';const hh=Math.floor(n/360
 function isoDur(t){const m=String(t||'').match(/^P(?:(\d+)D)?T?(?:(\d+)H)?(?:(\d+)M)?(?:(\d+)S)?$/);return m?((+m[1]||0)*86400+(+m[2]||0)*3600+(+m[3]||0)*60+(+m[4]||0)):0}
 function fmtViews(n){n=+n;if(!isFinite(n)||n<0)return '';if(n>=1e8)return `조회수 ${(n/1e8).toFixed(n<1e9?1:0).replace(/\.0$/,'')}억회`;if(n>=1e4)return `조회수 ${(n/1e4).toFixed(n<1e5?1:0).replace(/\.0$/,'')}만회`;return `조회수 ${n.toLocaleString()}회`}
 function fmtAgo(iso){const t=Date.parse(iso);if(!t)return '';const d=(Date.now()-t)/864e5;return d<1?'오늘':d<30?`${Math.floor(d)}일 전`:d<365?`${Math.floor(d/30)}개월 전`:`${Math.floor(d/365)}년 전`}
-const decEnt=t=>new DOMParser().parseFromString(String(t||''),'text/html').documentElement.textContent;
+const decEnt=t=>new DOMParser().parseFromString(String(t||'').replace(/</g,'&lt;'),'text/html').documentElement.textContent;
 function ytCard(s,l){const pl=isPlaying(s,l),def=isDefault(s,l),t=linkTitle(l);
   return `<div class="ycard${pl?' on':''}${l.gone?' gone':''}"><button class="yplay" data-act="linkPlay" data-arg="${h(l.id)}" aria-label="재생: ${h(t)}"><span class="yth"><img src="${h(ytThumb(l))}" alt="" loading="lazy" referrerpolicy="no-referrer">${l.dur?`<span class="ydur">${fmtDur(l.dur)}</span>`:''}</span>
    <span class="ymeta"><span class="yflags">${VTYPES[l.vtype]?`<span class="yf">${VTYPES[l.vtype]}</span>`:''}${def?'<span class="yf">기본</span>':''}${pl?'<span class="yf">▶ 재생 중</span>':''}${l.gone?'<span class="yf warn">볼 수 없음</span>':''}</span><span class="yt1">${h(t)}</span><span class="ych">${h(l.channel||'')}</span></span></button><button class="ymore" data-act="lMenu" data-arg="${h(l.id)}" aria-label="${h(t)} 메뉴">⋯</button></div>`}
@@ -2477,6 +2508,7 @@ function render(keep){
   $('bottom').innerHTML=wide?'':showAsk
     ?`<div class="ask"><label class="sr" for="askInput">이 구절에 대해 질문</label><input id="askInput" placeholder="이 구절 질문하기 · 질문 탭에 저장돼요" autocomplete="off"><button data-act="askFocus" aria-label="질문 보내기">${ICON.up}</button></div>`
     :`<nav class="nav" aria-label="하단 메뉴">${NAV.map(([k,t,i])=>`<button class="${navOn(k)?'on':''}" data-act="go" data-arg="${k}">${i}${t}</button>`).join('')}</nav>`;
+  if(s)soopFill(()=>{const x=db.songs.find(y=>y.id===s.id);return x?songLinks(x):[]});else if(ui.screen==='list'){const id=ui.listId;soopFill(()=>{const p=lById(id);return p?pItems(p).map(r=>r.l):[]})}
   c.scrollTop=keep?ys.c:0;
   const pt=$('ptabs'),ck=pt?['p',ui.songId,ui.tab,ui.tab==='deep'?ui.deepSub:ui.tab==='talk'?ui.talk:''].join('|'):null;
   if(ck){const same=ui.cKey&&ui.cKey.split('|')[1]===ui.songId,top=pt.offsetTop-18;
@@ -2699,11 +2731,11 @@ qNext(auto){const q=ui.queue;if(!q)return;auto=auto===true;
   soopAi(){const s=song();if(s)findSoopNames(s)},
   paneClose(){paneClose()},
   plSoop(id){const p=lById(id);if(!p||p.songId)return;if(ui.screen!=='list'||ui.listId!==id)act.plOpen(id);ui.sheet=null;renderSheet();ui.clip=null;ui.soopP={listId:id,F:null};paneDraw()},
-  cfSave(a,el){cfSave(el)},cfCancel(a,el){const F=cfOf(el);if(!F)return;if(F.many){if(F.rows.some(r=>r.name.trim()||r.len.trim())&&!confirm('적은 내용을 지울까요?'))return;ui.manyF=null}cfDone(el)},
+  cfSave(a,el){cfSave(el)},cfCancel(a,el){const F=cfOf(el);if(!F)return;if(F.many){if(F.rows.some(r=>r.nameT&&r.name.trim()||r.len.trim())&&!confirm('적은 내용을 지울까요?'))return;ui.manyF=null}cfDone(el)},
   cfAll(a,el){manySave(el)},plMany(id){manyOpen(id)},
   cfPeek(i,el){const F=cfOf(el),r=F&&F.rows&&F.rows[+i];if(!r)return;const l={id:'peek',kind:r.p.kind,mid:r.p.id,label:r.name.trim(),title:`${+i+1}번째 영상`};openDock({id:'@',title:l.label||l.title,free:true},l)},
   cfDrop(i,el){const F=cfOf(el),r=F&&F.rows&&F.rows[+i];if(!r)return;F.text=parseMediaAll(F.text).filter(q=>!(q.kind===r.p.kind&&q.id===r.p.id)).map(q=>linkUrl({kind:q.kind,mid:q.id,type:q.type})).join('\n');manyRows(F);const box=el.closest('.cf');box.querySelector('.cft').value=F.text;manyDraw(box,F,true)},
-  cfEdit(){const S=ui.sheet,p=S&&lById(S.id),r=p&&pItems(p).find(r=>pKey(r.x)===S.key);if(!r||!r.s.free)return;const F=cfNew({kind:r.l.kind,id:r.l.mid});Object.assign(F,{name:r.l.label||'',len:r.l.dur?fmtDur(r.l.dur):'',key:S.key});if(!F.touched)F.sid=cfMatch(F.name);lsOpen({kind:'plclip',id:p.id,F})},
+  cfEdit(){const S=ui.sheet,p=S&&lById(S.id),r=p&&pItems(p).find(r=>pKey(r.x)===S.key);if(!r||!r.s.free)return;const F=cfNew({kind:r.l.kind,id:r.l.mid});Object.assign(F,{name:r.l.label||'',len:r.l.dur?fmtDur(r.l.dur):'',key:S.key});if(!F.touched)F.sid=cfMatch(F.name);cfFill(F);lsOpen({kind:'plclip',id:p.id,F})},
   paneFind(t){if(!ui.soopP)return;ui.soopP.q=t;paneDraw()},
   soopSrc(k){if(!SOOP_SRC[k])return;db.settings.soopSrc=k;ui.soopTried={};save();renderSheet()},
   soopBr(k){if(!SOOP_BR[k])return;db.settings.soopBr=k;save();renderSheet()},
