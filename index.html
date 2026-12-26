@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-YxznNpTcFx+mL7RCL/G/0VHtQFp+j7U0Mdj/yF6qvao='; style-src 'unsafe-inline'; connect-src https://api.anthropic.com https://www.googleapis.com https://openapi.sooplive.com; frame-src https://www.youtube.com https://open.spotify.com https://vod.sooplive.com https://vod.sooplive.co.kr https://soopsong.com; img-src 'self' data: https://i.ytimg.com; manifest-src 'self'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-vmEUc0lev4QmOZBVgotYGk0LgpvvDdOoP1mJ3+mu/9Y='; style-src 'unsafe-inline'; connect-src https://api.anthropic.com https://www.googleapis.com https://openapi.sooplive.com; frame-src https://www.youtube.com https://open.spotify.com https://vod.sooplive.com https://vod.sooplive.co.kr https://soopsong.com; img-src 'self' data: https://i.ytimg.com; manifest-src 'self'; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
 <meta name="theme-color" content="#0D1018">
 <meta name="mobile-web-app-capable" content="yes">
@@ -185,6 +185,11 @@ a.btn{display:inline-flex;align-items:center;justify-content:center;text-decorat
 .mfb{padding:6px 6px 4px;display:grid;gap:8px}
 .mgrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.mgrid .ycard{width:auto}
 .lform{display:grid;gap:10px;padding:8px 6px}
+[data-dz]{user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}[data-dz] input{user-select:text;-webkit-user-select:text}[data-dz] img{-webkit-user-drag:none}
+.lchip.em{display:none}.lsdrag .lchip.em{display:block;border-style:dashed}.lsdrag,.lsdrag *{cursor:grabbing!important}.lsdrag #toast{visibility:hidden}
+.lift{opacity:.35;outline:2px dashed var(--accent);outline-offset:-2px;border-radius:14px}.lover{outline:2px solid var(--accent)!important;background:var(--accentbg)!important;color:var(--accent)}
+.lghost{position:fixed!important;left:0;top:0;z-index:400;margin:0!important;pointer-events:none;box-shadow:0 14px 34px rgba(0,0,0,.65);outline:2px solid var(--accent);opacity:.95;transform-origin:0 0}
+.lghost.nm{padding:10px 16px;border-radius:999px;background:var(--card2);color:var(--text);font-size:13px;font-weight:800;white-space:nowrap}
 .lopt{display:flex;align-items:center;gap:10px;width:100%;min-height:46px;padding:0 12px;border-radius:12px;border:1px solid var(--border);text-align:left;font-weight:700;margin-top:6px}
 .lopt.on{background:var(--accentbg);border-color:var(--accent)}.lopt .m{margin-left:auto;font-size:12px;color:var(--muted);font-weight:600}.lopt:disabled{opacity:.45}
 .lopt .rd{width:16px;height:16px;border-radius:50%;border:2px solid var(--muted);flex:none}.lopt.on .rd{border-color:var(--accent);background:radial-gradient(var(--accent) 45%,transparent 50%)}
@@ -1757,20 +1762,96 @@ function fmtViews(n){n=+n;if(!isFinite(n)||n<0)return '';if(n>=1e8)return `조�
 function fmtAgo(iso){const t=Date.parse(iso);if(!t)return '';const d=(Date.now()-t)/864e5;return d<1?'오늘':d<30?`${Math.floor(d)}일 전`:d<365?`${Math.floor(d/30)}개월 전`:`${Math.floor(d/365)}년 전`}
 const decEnt=t=>new DOMParser().parseFromString(String(t||'').replace(/</g,'&lt;'),'text/html').documentElement.textContent;
 function ytCard(s,l){const pl=isPlaying(s,l),def=isDefault(s,l),t=linkTitle(l);
-  return `<div class="ycard${pl?' on':''}${l.gone?' gone':''}"><button class="yplay" data-act="linkPlay" data-arg="${h(l.id)}" aria-label="재생: ${h(t)}"><span class="yth"><img src="${h(ytThumb(l))}" alt="" loading="lazy" referrerpolicy="no-referrer">${l.dur?`<span class="ydur">${fmtDur(l.dur)}</span>`:''}</span>
+  return `<div class="ycard${pl?' on':''}${l.gone?' gone':''}" data-dl="${h(l.id)}"><button class="yplay" data-act="linkPlay" data-arg="${h(l.id)}" aria-label="재생: ${h(t)}"><span class="yth"><img src="${h(ytThumb(l))}" alt="" loading="lazy" referrerpolicy="no-referrer">${l.dur?`<span class="ydur">${fmtDur(l.dur)}</span>`:''}</span>
    <span class="ymeta"><span class="yflags">${VTYPES[l.vtype]?`<span class="yf">${VTYPES[l.vtype]}</span>`:''}${def?'<span class="yf">기본</span>':''}${pl?'<span class="yf">▶ 재생 중</span>':''}${l.gone?'<span class="yf warn">볼 수 없음</span>':''}</span><span class="yt1">${h(t)}</span><span class="ych">${h(l.channel||'')}</span></span></button><button class="ymore" data-act="lMenu" data-arg="${h(l.id)}" aria-label="${h(t)} 메뉴">⋯</button></div>`}
 function spRow(s,l,note){const pl=isPlaying(s,l),def=isDefault(s,l),t=linkTitle(l);
-  return `<div class="sprow"><button class="spplay" data-act="linkPlay" data-arg="${h(l.id)}"><span class="fk ${l.kind}">${CLIP_KIND[l.kind]||'Spotify'}</span><span class="t">${h(t)}${note?` <span class="sub">· ${h(note)}</span>`:''}</span>${l.dur?`<span class="sub">${fmtDur(l.dur)}</span>`:''}${def?'<span class="tag">기본</span>':''}${pl?'<span class="tag">재생 중</span>':''}</button><button class="ymore" data-act="lMenu" data-arg="${h(l.id)}" aria-label="${h(t)} 메뉴">⋯</button></div>`}
+  return `<div class="sprow" data-dl="${h(l.id)}"><button class="spplay" data-act="linkPlay" data-arg="${h(l.id)}"><span class="fk ${l.kind}">${CLIP_KIND[l.kind]||'Spotify'}</span><span class="t">${h(t)}${note?` <span class="sub">· ${h(note)}</span>`:''}</span>${l.dur?`<span class="sub">${fmtDur(l.dur)}</span>`:''}${def?'<span class="tag">기본</span>':''}${pl?'<span class="tag">재생 중</span>':''}</button><button class="ymore" data-act="lMenu" data-arg="${h(l.id)}" aria-label="${h(t)} 메뉴">⋯</button></div>`}
 function lsnHtml(s){
   const L=songLinks(s);if(!L.length)return '';
   const closed=!!db.settings.lsnClosed,yts=L.filter(l=>l.kind==='yt').length,sps=L.filter(l=>l.kind==='sp').length,cls=L.length-yts-sps;
-  const head=`<div class="lsnh"><h3>들을 곳</h3><p class="sub">${closed?`영상 ${yts}${sps?` · 스포티파이 ${sps}`:''}${cls?` · SOOP ${cls}`:''}`:''}</p><button class="btn sec sm" data-act="lsnToggle" aria-expanded="${!closed}">${closed?'펼치기 ▾':'접기 ▴'}</button></div>`;
+  const head=`<div class="lsnh"><h3>들을 곳</h3><p class="sub">${closed?`영상 ${yts}${sps?` · 스포티파이 ${sps}`:''}${cls?` · SOOP ${cls}`:''}`:L.length>1||lfolders(s).length?'길게 눌러 끌면 옮겨져요':''}</p><button class="btn sec sm" data-act="lsnToggle" aria-expanded="${!closed}">${closed?'펼치기 ▾':'접기 ▴'}</button></div>`;
   if(closed)return `<section class="lsn">${head}</section>`;
   const gs=lgroups(s).filter(g=>g.links.length),hasF=lfolders(s).length>0,f=hasF&&gs.some(g=>g.id===ui.lsnF)?ui.lsnF:null,show=f===null?gs:gs.filter(g=>g.id===f);
-  const chips=hasF?`<div class="lchips"><button class="lchip ${f===null?'on':''}" data-act="lsnF" data-arg="*">전체</button>${gs.map(g=>`<button class="lchip ${f===g.id?'on':''}" data-act="lsnF" data-arg="${h(g.id)}">${h(g.name)}</button>`).join('')}</div>`:'';
-  const row=show.filter(g=>g.links.some(l=>l.kind==='yt')).map(g=>`<div class="lgrp">${hasF?`<div class="lgh">${h(g.name)}</div>`:''}<div class="lcards">${g.links.filter(l=>l.kind==='yt').map(l=>ytCard(s,l)).join('')}</div></div>`).join('');
+  const chips=hasF?`<div class="lchips"><button class="lchip ${f===null?'on':''}" data-act="lsnF" data-arg="*">전체</button>${lgroups(s).map(g=>`<button class="lchip ${f===g.id?'on':''}${g.links.length?'':' em'}" data-df="${h(g.id)}" data-act="lsnF" data-arg="${h(g.id)}">${h(g.name)}</button>`).join('')}</div>`:'';
+  const row=show.filter(g=>g.links.some(l=>l.kind==='yt')).map(g=>`<div class="lgrp" data-dg="${h(g.id)}">${hasF?`<div class="lgh" data-dh="${h(g.id)}">${h(g.name)}</div>`:''}<div class="lcards">${g.links.filter(l=>l.kind==='yt').map(l=>ytCard(s,l)).join('')}</div></div>`).join('');
   const sp=show.flatMap(g=>g.links.filter(l=>l.kind!=='yt').map(l=>spRow(s,l,hasF?g.name:''))).join('');
-  return `<section class="lsn">${head}${chips}${row?`<div class="lsnrow">${row}</div>`:''}${sp}</section>`;
+  return `<section class="lsn" data-dz="1">${head}${chips}${row?`<div class="lsnrow">${row}</div>`:''}${sp}</section>`;
+}
+/* 끌어서 옮기기: 손가락·펜은 길게 눌러(그냥 밀면 스크롤), 마우스는 바로 끌어서. 끄는 동안에는 화면을 새로 그리지 않고, 놓을 때 순서와 폴더를 한 번만 저장 */
+let LD=null,ldEat=0;
+const ldNoScroll=e=>{if(LD&&LD.on&&e.cancelable)e.preventDefault()};
+function ldBind(){document.querySelectorAll('[data-dz]').forEach(z=>{if(z.ldOn)return;z.ldOn=true;z.addEventListener('touchmove',ldNoScroll,{passive:false})})}
+document.addEventListener('pointerdown',e=>{
+  ldEat=0;if(LD){ldEnd(false);return}if(!e.isPrimary||e.button>0)return;const t=e.target,z=t.closest&&t.closest('[data-dz]'),s=z&&song();if(!s||t.closest('.ymore,input'))return;
+  const it=t.closest('[data-dl]'),fo=!it&&t.closest('[data-df],[data-dh]'),fid=fo&&(fo.dataset.df||fo.dataset.dh);if(!it&&!fid)return;
+  const el=it||(fo.dataset.df?fo:fo.closest('[data-dg]'));
+  LD={pid:e.pointerId,touch:e.pointerType!=='mouse',z,s,el,fid:fid||'',lid:it?it.dataset.dl:'',x:e.clientX,y:e.clientY,x0:e.clientX,y0:e.clientY,on:false,over:null,pos:null,lock:0,home:[el.parentNode,el.nextSibling]};
+  if(LD.touch)LD.t=setTimeout(ldGo,320);
+});
+document.addEventListener('pointermove',e=>{const d=LD;if(!d||e.pointerId!==d.pid)return;d.x=e.clientX;d.y=e.clientY;
+  if(!d.touch&&!e.buttons){ldEnd(d.on);return}
+  if(!d.on&&Math.hypot(d.x-d.x0,d.y-d.y0)>(d.touch?10:6)){if(d.touch)ldEnd(false);else ldGo()}});
+document.addEventListener('pointerup',e=>{if(LD&&e.pointerId===LD.pid){LD.x=e.clientX;LD.y=e.clientY;ldEnd(true)}});
+document.addEventListener('pointercancel',e=>{if(LD&&e.pointerId===LD.pid)ldEnd(false)});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&LD&&LD.on){e.preventDefault();e.stopImmediatePropagation();ldEnd(false)}},true);
+document.addEventListener('visibilitychange',()=>{if(document.hidden&&LD)ldEnd(false)});
+document.addEventListener('click',e=>{if(Date.now()<ldEat){ldEat=0;e.preventDefault();e.stopImmediatePropagation()}},true);
+document.addEventListener('contextmenu',e=>{if(LD&&LD.touch)e.preventDefault()},true);
+document.addEventListener('dragstart',e=>{const t=e.target;if(t&&t.closest&&t.closest('[data-dz]')&&!t.closest('input')){e.preventDefault();e.stopImmediatePropagation()}},true);
+function ldGo(){const d=LD;if(!d||d.on)return;if(!d.el.isConnected){LD=null;return}clearTimeout(d.t);d.on=true;
+  const r=d.el.getBoundingClientRect();let g;
+  if(d.lid){g=d.el.cloneNode(true);g.style.width=r.width+'px';d.dx=d.x0-r.left;d.dy=d.y0-r.top}
+  else{g=document.createElement('div');g.className='nm';g.textContent=(lfById(d.s,d.fid)||{}).name||'';}
+  g.classList.add('lghost');g.setAttribute('aria-hidden','true');document.body.appendChild(g);if(!d.lid){d.dx=g.offsetWidth/2;d.dy=g.offsetHeight+6}d.g=g;
+  d.el.classList.add('lift');document.body.classList.add('lsdrag');if(d.touch&&navigator.vibrate)try{navigator.vibrate(15)}catch(x){}
+  const ae=document.activeElement;if(ae&&ae.matches('input,textarea'))ae.blur();getSelection().removeAllRanges();ldTick();
+}
+function ldTick(){const d=LD;if(!d||!d.on)return;d.g.style.transform=d.lid&&d.over?`translate(${Math.max(8,Math.min(d.x+6,innerWidth-d.g.offsetWidth*.55-8))}px,${d.y+26}px) scale(.55)`:`translate(${d.x-d.dx}px,${d.y-d.dy}px)`;ldScroll(d);if(Date.now()>=d.lock)ldHit(d);d.raf=requestAnimationFrame(ldTick)}
+/* 가장자리 쪽으로 끌고 가서 잠깐 머물면 그쪽으로 천천히 밀기(처음 잡은 자리가 가장자리면 밀지 않음) */
+function ldScroll(d){
+  const sp=(p,p0,a,b,max)=>{const m=Math.min(max,(b-a)/4);return p<a+m&&p<p0-20?-Math.min(1,(a+m-p)/m):p>b-m&&p>p0+20?Math.min(1,(p-b+m)/m):0};let hx=null,vx=0,vy=0,v=d.z;
+  d.z.querySelectorAll('.lsnrow,.lchips').forEach(e=>{const r=e.getBoundingClientRect();if(d.y>=r.top-4&&d.y<=r.bottom+4){hx=e;vx=sp(d.x,d.x0,r.left,r.right,e.classList.contains('lchips')?26:48)}});
+  while(v&&v!==document.body&&!(v.scrollHeight>v.clientHeight+1&&/auto|scroll/.test(getComputedStyle(v).overflowY)))v=v.parentElement;
+  if(v&&v!==document.body){const r=v.getBoundingClientRect();vy=sp(d.y,d.y0,Math.max(0,r.top),Math.min(innerHeight,r.bottom),56)}
+  if(!vx&&!vy){d.edge=0;return}if(!d.edge)d.edge=Date.now()+280;if(Date.now()<d.edge)return;
+  if(vx)hx.scrollLeft+=Math.sign(vx)*Math.ceil(Math.abs(vx)*10);if(vy)v.scrollTop+=Math.sign(vy)*Math.ceil(Math.abs(vy)*9);
+}
+function ldOver(d,el,g){if(d.over&&d.over.el===el)return;if(d.over)d.over.el.classList.remove('lover');d.over=el?{el,g}:null;if(el)el.classList.add('lover')}
+function ldHit(d){
+  const t=document.elementFromPoint(d.x,d.y);if(!t||!d.z.contains(t)){ldOver(d,null);return}
+  if(d.el.contains(t)){ldOver(d,null);return}
+  if(d.fid){const o=t.closest(d.el.matches('[data-df]')?'[data-df]':'[data-dg]');if(!o||o.parentNode!==d.el.parentNode)return;const g=o.dataset.df!==undefined?o.dataset.df:o.dataset.dg,r=o.getBoundingClientRect(),v=o.classList.contains('mf'),after=!!g&&(v?d.y>r.top+r.height/2:d.x>r.left+r.width/2);
+    d.pos={ref:g,after};ldPut(d,o,after);return}
+  const chip=t.closest('[data-df]');if(chip){ldOver(d,chip,chip.dataset.df);return}
+  const grp=t.closest('[data-dg]'),o=t.closest('[data-dl]'),yt=d.el.classList.contains('ycard');
+  if(o&&o.classList.contains('ycard')===yt){ldOver(d,null);const l=d.s.links.find(x=>x.id===o.dataset.dl);if(!l)return;const r=o.getBoundingClientRect(),after=yt?d.x>r.left+r.width/2:d.y>r.top+r.height/2;
+    d.pos={ref:l.id,after,g:lfOf(d.s,l)};ldPut(d,o,after);return}
+  if(!grp||grp===d.el.closest('[data-dg]')){ldOver(d,null);return}
+  ldOver(d,grp,grp.dataset.dg);
+}
+function ldPut(d,o,after){
+  const want=after?o.nextSibling:o;if(want===d.el||(after?d.el.previousElementSibling===o:d.el.nextElementSibling===o))return;
+  const sib=[...new Set([...o.parentNode.children,...d.el.parentNode.children])].filter(x=>x!==d.el),was=sib.map(x=>x.getBoundingClientRect());
+  o.parentNode.insertBefore(d.el,want);d.lock=Date.now()+170;
+  if(matchMedia('(prefers-reduced-motion: reduce)').matches)return;
+  sib.forEach((x,i)=>{const r=x.getBoundingClientRect(),a=was[i].left-r.left,b=was[i].top-r.top;if((a||b)&&x.animate)x.animate([{transform:`translate(${a}px,${b}px)`},{transform:'none'}],{duration:150,easing:'ease-out'})});
+}
+function ldEnd(ok){
+  const d=LD;if(!d)return;clearTimeout(d.t);if(!d.on){LD=null;return}
+  if(ok){d.lock=0;ldHit(d)}cancelAnimationFrame(d.raf);LD=null;ldEat=Date.now()+350;d.g.remove();document.body.classList.remove('lsdrag');if(d.over)d.over.el.classList.remove('lover');d.el.classList.remove('lift');
+  const s=d.s,cur=JSON.stringify(db);let msg='';
+  if(ok&&db.songs.includes(s)){
+    if(d.fid){const fs=lfolders(s),f=lfById(s,d.fid);if(f&&d.pos&&d.pos.ref!==f.id){const L=fs.filter(x=>x!==f),i=d.pos.ref?L.findIndex(x=>x.id===d.pos.ref):-1;L.splice(i<0?L.length:i+(d.pos.after?1:0),0,f);s.linkFolders=L}}
+    else{const l=s.links.find(x=>x.id===d.lid),p=d.over?{ref:'',g:d.over.g}:d.pos;
+      if(l&&p&&p.ref!==l.id){const from=lfOf(s,l),g=p.g&&lfById(s,p.g)?p.g:'';if(p.ref||g!==from){
+        if(g)l.folder=g;else delete l.folder;s.links.splice(s.links.indexOf(l),1);const i=p.ref?s.links.findIndex(x=>x.id===p.ref):-1;s.links.splice(i<0?s.links.length:i+(p.after?1:0),0,l);
+        if(g!==from)msg=`'${g?lfById(s,g).name:'폴더 밖'}'(으)로 옮겼어요`}}}
+  }
+  if(JSON.stringify(db)!==cur){save();msg=msg||'순서를 바꿨어요';ui.undo=cur}else msg='';
+  const keepX=['.lsnrow','.lchips'].map(q=>{const e=document.querySelector(q);return e?e.scrollLeft:0}),typed=['mediaInput','newLinkLabel'].map(i=>$(i)?$(i).value:'');
+  render(true);if(ui.sheet||d.late)renderSheet();
+  ['.lsnrow','.lchips'].forEach((q,i)=>{const e=document.querySelector(q);if(e)e.scrollLeft=keepX[i]});['mediaInput','newLinkLabel'].forEach((id,i)=>{if($(id)&&typed[i])$(id).value=typed[i]});
+  if(msg)toastUndo(msg);
 }
 /* 저장한 영상의 제목·채널·길이를 유튜브에서 채우고, 지워졌거나 비공개면 표시(키가 있을 때만, 곡마다 한 번) */
 function ytFill(s){
@@ -1848,9 +1929,10 @@ function lsheetHtml(S){
     const gs=lgroups(s).filter(g=>g.id||g.links.length||!lfolders(s).length);
     if(ui.lfOpen[s.id]===undefined)ui.lfOpen[s.id]=gs.length?gs[0].id:'';
     body=`<p class="sub" style="margin:4px 6px 8px">${h(s.title)}</p><div class="row" style="gap:6px;margin:0 4px 8px"><button class="btn sm" data-act="lfNew">＋ 새 폴더</button><button class="btn sec sm" data-act="ytOpen">유튜브 검색</button><button class="btn sec sm" data-act="lFind">AI 들을 곳 찾기</button><button class="btn sec sm" data-act="clipPaste">복사한 링크 추가</button></div>
-     ${gs.map(g=>{const open=ui.lfOpen[s.id]===g.id,ytn=g.links.filter(l=>l.kind==='yt'&&!l.gone).length;
-      return `<div class="mf"><div class="mfh"><button class="mfsum" data-act="lfToggle" data-arg="${h(g.id||'_')}" aria-expanded="${open}">${h(g.name)}<span>${g.links.length}개 ${open?'▴':'▾'}</span></button>${g.id?`<button class="ymore" data-act="lfMenu" data-arg="${h(g.id)}" aria-label="${h(g.name)} 폴더 메뉴">⋯</button>`:''}</div>
-       ${open?`<div class="mfb">${ytn>1?`<button class="btn sec sm" data-act="lQueue" data-arg="${h(g.id||'_')}">▶ 이어서 재생</button>`:''}${g.links.some(l=>l.kind==='yt')?`<div class="mgrid">${g.links.filter(l=>l.kind==='yt').map(l=>ytCard(s,l)).join('')}</div>`:''}${g.links.filter(l=>l.kind!=='yt').map(l=>spRow(s,l)).join('')}${g.links.length?'':`<p class="sub" style="margin:4px 6px">${g.id?'비어 있어요. 유튜브 검색이나 다른 폴더의 ⋯ → "다른 폴더로 옮기기"로 넣을 수 있어요.':'폴더에 넣지 않은 링크가 여기에 모여요.'}</p>`}</div>`:''}</div>`}).join('')}
+     <p class="sub" style="margin:0 6px 4px">영상이나 폴더 이름을 길게 눌러 끌면 순서와 폴더를 바꿀 수 있어요.</p>
+     <div data-dz="1">${gs.map(g=>{const open=ui.lfOpen[s.id]===g.id,ytn=g.links.filter(l=>l.kind==='yt'&&!l.gone).length;
+      return `<div class="mf" data-dg="${h(g.id)}"><div class="mfh" data-dh="${h(g.id)}"><button class="mfsum" data-act="lfToggle" data-arg="${h(g.id||'_')}" aria-expanded="${open}">${h(g.name)}<span>${g.links.length}개 ${open?'▴':'▾'}</span></button>${g.id?`<button class="ymore" data-act="lfMenu" data-arg="${h(g.id)}" aria-label="${h(g.name)} 폴더 메뉴">⋯</button>`:''}</div>
+       ${open?`<div class="mfb">${ytn>1?`<button class="btn sec sm" data-act="lQueue" data-arg="${h(g.id||'_')}">▶ 이어서 재생</button>`:''}${g.links.some(l=>l.kind==='yt')?`<div class="mgrid">${g.links.filter(l=>l.kind==='yt').map(l=>ytCard(s,l)).join('')}</div>`:''}${g.links.filter(l=>l.kind!=='yt').map(l=>spRow(s,l)).join('')}${g.links.length?'':`<p class="sub" style="margin:4px 6px">${g.id?'비어 있어요. 유튜브 검색이나 다른 폴더의 ⋯ → "다른 폴더로 옮기기"로 넣을 수 있어요.':'폴더에 넣지 않은 링크가 여기에 모여요.'}</p>`}</div>`:''}</div>`}).join('')}</div>
      <div class="lform" style="border-top:1px solid var(--border);margin-top:10px"><strong style="font-size:13px">링크 직접 붙여 넣기</strong>
       <input class="input" id="newLinkLabel" placeholder="이름 (선택): 공식 MV, 라이브 등" autocomplete="off">
       <input class="input" id="mediaInput" placeholder="유튜브·스포티파이·SOOP 주소 (여러 개도 돼요)" autocomplete="off" autocapitalize="off" spellcheck="false">
@@ -2387,10 +2469,10 @@ function sheetList(){
   if(!gs.length)return '<p class="sub" style="padding:10px">맞는 가수가 없어요.</p>';
   return gs.map(g=>{const inF=f.artists.some(a=>a.key===g.key),on=S.artists.includes(g.key);return `<button class="fopt" data-act="sheetToggle" data-arg="a:${h(g.key)}" ${inF?'disabled':`aria-pressed="${on}"`}><span class="chk${on||inF?' on':''}">${on||inF?ICON.check:''}</span><span class="t">${h(g.name)}</span><span class="m">${inF?'들어 있음':`곡 ${g.songs.length}`}</span></button>`}).join('');
 }
-function renderSheet(){let el=$('sheet');if(!el){el=document.createElement('div');el.id='sheet';document.body.appendChild(el)}const ob=el.querySelector('.sheet .sb'),ok=el.dataset.kind||'';ui.shScroll=ui.shScroll||{};if(ob&&ok)ui.shScroll[ok]=ob.scrollTop;
+function renderSheet(){if(LD&&LD.on){LD.late=true;return}let el=$('sheet');if(!el){el=document.createElement('div');el.id='sheet';document.body.appendChild(el)}const ob=el.querySelector('.sheet .sb'),ok=el.dataset.kind||'';ui.shScroll=ui.shScroll||{};if(ob&&ok)ui.shScroll[ok]=ob.scrollTop;
   el.innerHTML=sheetHtml();const nk=ui.sheet?ui.sheet.kind:'';el.dataset.kind=nk;
   const nb=el.querySelector('.sheet .sb'),keep=ui.shScroll[nk];if(nb&&keep&&(nk===ok||nk==='yts'||nk==='lmanage'))nb.scrollTop=keep;
-  const so=!!(ui.sheet&&ui.sheet.kind==='yts');if(so&&!document.body.classList.contains('sideopen')){const dk=$('dock');if(dk)dk.classList.remove('free')}document.body.classList.toggle('sideopen',so)}
+  const so=!!(ui.sheet&&ui.sheet.kind==='yts');if(so&&!document.body.classList.contains('sideopen')){const dk=$('dock');if(dk)dk.classList.remove('free')}document.body.classList.toggle('sideopen',so);ldBind()}
 function fNamePrompt(msg,def,parent,selfId){
   const v=prompt(msg,def);if(v===null)return null;const n=v.trim().slice(0,40);
   if(!n){toast('폴더 이름을 입력하세요.');return null}
@@ -2484,6 +2566,7 @@ function settings(){
 /* ---------- 렌더 ---------- */
 const NAV=[['home','홈',ICON.home],['search','찾기·등록',ICON.search],['library','보관함',ICON.lib],['lists','플레이리스트',ICON.list],['settings','설정',ICON.gear]];
 function render(keep){
+  if(LD&&LD.on){LD.late=true;return}
   const wide=isWide(),c=$('content');
   const ys={c:c.scrollTop,l:$('paneL')?$('paneL').scrollTop:0,r:$('paneR')?$('paneR').scrollTop:0};
   if(ui.rKey&&$('paneR'))ui.rScroll[ui.rKey]=ys.r;
@@ -2509,6 +2592,7 @@ function render(keep){
     ?`<div class="ask"><label class="sr" for="askInput">이 구절에 대해 질문</label><input id="askInput" placeholder="이 구절 질문하기 · 질문 탭에 저장돼요" autocomplete="off"><button data-act="askFocus" aria-label="질문 보내기">${ICON.up}</button></div>`
     :`<nav class="nav" aria-label="하단 메뉴">${NAV.map(([k,t,i])=>`<button class="${navOn(k)?'on':''}" data-act="go" data-arg="${k}">${i}${t}</button>`).join('')}</nav>`;
   if(s)soopFill(()=>{const x=db.songs.find(y=>y.id===s.id);return x?songLinks(x):[]});else if(ui.screen==='list'){const id=ui.listId;soopFill(()=>{const p=lById(id);return p?pItems(p).map(r=>r.l):[]})}
+  ldBind();
   c.scrollTop=keep?ys.c:0;
   const pt=$('ptabs'),ck=pt?['p',ui.songId,ui.tab,ui.tab==='deep'?ui.deepSub:ui.tab==='talk'?ui.talk:''].join('|'):null;
   if(ck){const same=ui.cKey&&ui.cKey.split('|')[1]===ui.songId,top=pt.offsetTop-18;
